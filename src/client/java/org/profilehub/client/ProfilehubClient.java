@@ -2,6 +2,7 @@ package org.profilehub.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import org.profilehub.file.RootFileGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,6 +13,10 @@ public class ProfilehubClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (!RootFileGenerator.isRootFileExist()) {
+            RootFileGenerator.createRootDirectory();
+        }
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!initscreen) {
                 ticks++;
