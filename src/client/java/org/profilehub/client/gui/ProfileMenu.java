@@ -91,9 +91,7 @@ public class ProfileMenu extends Screen {
             int x = BOX_X + BOX_PADDING + col * (buttonWidth + gapX);
             int y = BOX_Y + BOX_PADDING + row * (buttonHeight + gapY);
 
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(profileName), button -> {
-                MinecraftClient.getInstance().setScreen(new SubMenu(profileName));
-            }).dimensions(x, y, buttonWidth, buttonHeight).build());
+            this.addDrawableChild(ButtonWidget.builder(Text.literal(profileName), button -> MinecraftClient.getInstance().setScreen(new SubMenu(profileName))).dimensions(x, y, buttonWidth, buttonHeight).build());
         }
 
         MutableText literal = Text.literal("选择要覆盖本客户端options的配置");
