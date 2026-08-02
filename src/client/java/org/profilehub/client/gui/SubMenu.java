@@ -36,7 +36,7 @@ public class SubMenu extends Screen {
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            this.close();
+            MinecraftClient.getInstance().setScreen(new RestartConfirmScreen());
         }).dimensions(width / 2 - 140, height / 2 + 50, 80, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("删除配置"), button -> {
             Path targetPath = RootFileGenerator.ROOT_PATH.resolve(profileName + ".json");
