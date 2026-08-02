@@ -2,14 +2,15 @@ package org.profilehub.parser;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * options.txt 解析器。
@@ -182,5 +183,120 @@ public final class OptionsParser {
             obj.addProperty(entry.getKey(), entry.getValue());
         }
         return obj;
+    }
+
+    /**
+     * 从 JSON 文件读取配置，还原为 Result 对象。
+     *
+     * 读取之前 saveToJson 保存的 JSON 文件，将其中的四个分类
+     * 重新解析为 Map，并组装成 Result 返回。
+     *
+     * @param filePath JSON 文件的路径
+     * @return 解析后的 Result（仅包含 JSON 中的 key，且都在白名单范围内）
+     * @throws IOException 如果文件读取失败
+     */
+    public static Result loadFromJson(Path filePath) throws IOException {
+        // 读取整个 JSON 文件为字符串
+        String json = Files.readString(filePath, StandardCharsets.UTF_8);
+        // JsonParser.parseString 将字符串解析为 JsonElement，再转为 JsonObject
+        JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+
+        // 将四个分类的 JSON 对象分别转为 Map<String, String>
+        Map<String, String> video = jsonObjectToMap(root.getAsJsonObject("video"));
+        Map<String, String> audio = jsonObjectToMap(root.getAsJsonObject("audio"));
+        Map<String, String> language = jsonObjectToMap(root.getAsJsonObject("language"));
+        Map<String, String> accessibility = jsonObjectToMap(root.getAsJsonObject("accessibility"));
+
+        // 将四个分类合并到 all 中，方便后续查找
+        Map<String, String> all = new LinkedHashMap<>();
+        all.putAll(video);
+        all.putAll(audio);
+        all.putAll(language);
+        all.putAll(accessibility);
+
+        return new Result(all, video, audio, language, accessibility);
+    }
+
+    /**
+     * 辅助方法：将 JsonObject 转换为 Map<String, String>。
+     *
+     * 例如 JsonObject{"fov": "0.8", "gamma": "1.0"}
+     *   → Map{"fov": "0.8", "gamma": "1.0"}
+     *
+     * 每个 JSON 属性的值通过 getAsString() 取出来作为 Map 的 value。
+     */
+    private static Map<String, String> jsonObjectToMap(JsonObject obj) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (obj != null) {
+            // entrySet() 返回 JSON 对象中所有键值对
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                // entry.getValue() 是 JsonElement，getAsString() 取出字符串值
+                map.put(entry.getKey(), entry.getValue().getAsString());
+            }
+        }
+        return map;
+    }
+
+    /**
+     * 将 Result 中的配置写回本客户端的 options.txt。
+     *
+     * 工作原理：
+     * 1. 逐行读取现有的 options.txt
+     * 2. 如果某行的 key 在 Result 中存在，则替换其 value
+     * 3. 如果 Result 中有 options.txt 里不存在的 key，则追加到文件末尾
+     * 4. 不在 Result 中的 key 保持原样不动
+     *
+     * 这样只覆盖白名单中的配置项，不会影响其他行（如注释、非白名单 key）。
+     *
+     * @param result     要应用的配置结果
+     * @param optionsFile 本客户端 options.txt 的路径
+     * @throws IOException 如果文件读写失败
+     */
+    public static void applyToOptions(Result result, Path optionsFile) throws IOException {
+        // 读取现有 options.txt 的所有行
+        List<String> lines = Files.readAllLines(optionsFile);
+        // 记录哪些 key 已经被替换过了，避免重复追加
+        Set<String> appliedKeys = new HashSet<>();
+
+        // 新行列表，用于存放修改后的内容
+        List<String> newLines = new ArrayList<>();
+
+        for (String line : lines) {
+            String trimmed = line.trim();
+            // 空行和注释行原样保留
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                newLines.add(line);
+                continue;
+            }
+
+            // 解析 key:value 格式
+            int colonIndex = trimmed.indexOf(':');
+            if (colonIndex < 0) {
+                // 不是有效键值对，原样保留
+                newLines.add(line);
+                continue;
+            }
+
+            // 提取 key（冒号前面的部分）
+            String key = trimmed.substring(0, colonIndex);
+            if (result.all.containsKey(key)) {
+                // 这个 key 在加载的配置中存在，替换为新值
+                newLines.add(key + ":" + result.all.get(key));
+                appliedKeys.add(key);
+            } else {
+                // 不在加载配置中，原样保留
+                newLines.add(line);
+            }
+        }
+
+        // 追加 Result 中有但 options.txt 中原本没有的 key
+        for (Map.Entry<String, String> entry : result.all.entrySet()) {
+            if (!appliedKeys.contains(entry.getKey())) {
+                newLines.add(entry.getKey() + ":" + entry.getValue());
+            }
+        }
+
+        // 写回 options.txt
+        Files.write(optionsFile, newLines, StandardCharsets.UTF_8);
     }
 }
