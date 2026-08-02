@@ -1,7 +1,6 @@
 package org.profilehub.client;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextWidget;
@@ -40,11 +39,5 @@ public class InitScreen extends Screen {
         Text text = Text.literal("检测到您第一次在此客户端使用Profilehub，是否快速同步配置？");
         int width1 = textRenderer.getWidth(text);
         this.addDrawableChild(new TextWidget(width / 2 - width1 / 2, height / 2 - 60, width1, 20, text, textRenderer));
-    }
-
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-        this.renderBackground(context, mouseX, mouseY, deltaTicks);
-        super.render(context, mouseX, mouseY, deltaTicks);
     }
 }
