@@ -22,6 +22,10 @@ public final class OptionsCategory {
     public static final String AUDIO = "audio";
     public static final String LANGUAGE = "language";
     public static final String ACCESSIBILITY = "accessibility";
+    public static final String IRIS = "iris";
+    public static final String SODIUM = "sodium";
+    public static final String SODIUM_EXTRA = "sodium_extra";
+    public static final String MODMENU = "modmenu";
 
     /**
      * 白名单：只有在这张表里的 key 才会被同步。

@@ -21,12 +21,8 @@ public class RestartConfirmScreen extends Screen {
         int messageWidth = textRenderer.getWidth(MESSAGE);
         this.addDrawableChild(new TextWidget(width / 2 - messageWidth / 2, height / 2 - 40, messageWidth, 20, MESSAGE, textRenderer));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("确定"), button -> {
-            MinecraftClient.getInstance().scheduleStop();
-        }).dimensions(width / 2 - 90, height / 2 + 10, 80, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("确定"), button -> MinecraftClient.getInstance().scheduleStop()).dimensions(width / 2 - 90, height / 2 + 10, 80, 20).build());
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), button -> {
-            this.close();
-        }).dimensions(width / 2 + 10, height / 2 + 10, 80, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), button -> this.close()).dimensions(width / 2 + 10, height / 2 + 10, 80, 20).build());
     }
 }
