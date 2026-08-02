@@ -1,6 +1,11 @@
 package org.profilehub.parser;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -126,5 +131,56 @@ public final class OptionsParser {
     private static Result emptyResult() {
         Map<String, String> empty = Map.of();
         return new Result(empty, empty, empty, empty, empty);
+    }
+
+    /**
+     * 将 Result 保存为 JSON 文件。
+     *
+     * JSON 格式如下：
+     * {
+     *   "video": { "fov": "0.8", "gamma": "1.0", ... },
+     *   "audio": { "soundCategory_master": "1.0", ... },
+     *   "language": { "lang": "zh_cn" },
+     *   "accessibility": { "autoJump": "false", ... }
+     * }
+     *
+     * @param result   解析结果
+     * @param filePath 目标 JSON 文件路径
+     * @throws IOException 如果写入失败
+     */
+    public static void saveToJson(Result result, Path filePath) throws IOException {
+        // 创建 Gson 实例，setPrettyPrinting() 让 JSON 输出带缩进和换行，方便人眼阅读
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+        // 构建 JSON 的根对象，里面包含四个分类：video、audio、language、accessibility
+        JsonObject root = new JsonObject();
+        // 将每个分类的 Map<String, String> 转为 JsonObject 并添加到根对象中
+        root.add("video", mapToJsonObject(result.video));
+        root.add("audio", mapToJsonObject(result.audio));
+        root.add("language", mapToJsonObject(result.language));
+        root.add("accessibility", mapToJsonObject(result.accessibility));
+
+        // Gson 将整个 JsonObject 树序列化为字符串
+        String json = gson.toJson(root);
+        // 以 UTF-8 编码写入文件，StandardCharsets.UTF_8 确保中文等字符不会乱码
+        Files.writeString(filePath, json, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 辅助方法：将 Map<String, String> 转换为 JsonObject。
+     *
+     * 例如 Map{"fov": "0.8", "gamma": "1.0"}
+     *   → JsonObject{"fov": "0.8", "gamma": "1.0"}
+     *
+     * addProperty 会把 key 和 value 作为 JSON 字符串属性添加进去。
+     */
+    private static JsonObject mapToJsonObject(Map<String, String> map) {
+        JsonObject obj = new JsonObject();
+        // 遍历 Map 中的每一个键值对
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            // addProperty(key, value) 向 JSON 对象中添加一个 "key": "value" 的属性
+            obj.addProperty(entry.getKey(), entry.getValue());
+        }
+        return obj;
     }
 }
