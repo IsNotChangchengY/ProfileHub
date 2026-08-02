@@ -22,7 +22,7 @@ import java.util.*;
  * options.txt 格式：每行一条 "key:value"
  * 例如：fov:0.8、lang:zh_cn、gamma:1.0
  *
- * 同时支持解析 iris.properties、sodium-options.json、modmenu.json
+ * 同时支持解析 sodium-options.json、sodium-extra-options.json、modmenu.json
  * 这些模组的配置文件，全部纳入同步范围。
  */
 public final class OptionsParser {
@@ -39,7 +39,6 @@ public final class OptionsParser {
         public final Map<String, String> audio;
         public final Map<String, String> language;
         public final Map<String, String> accessibility;
-        public final Map<String, String> iris;
         public final JsonObject sodium;
         public final JsonObject sodiumExtra;
         public final JsonObject modmenu;
@@ -49,7 +48,6 @@ public final class OptionsParser {
                        Map<String, String> audio,
                        Map<String, String> language,
                        Map<String, String> accessibility,
-                       Map<String, String> iris,
                        JsonObject sodium,
                        JsonObject sodiumExtra,
                        JsonObject modmenu) {
@@ -58,7 +56,6 @@ public final class OptionsParser {
             this.audio = audio;
             this.language = language;
             this.accessibility = accessibility;
-            this.iris = iris;
             this.sodium = sodium;
             this.sodiumExtra = sodiumExtra;
             this.modmenu = modmenu;
@@ -100,41 +97,11 @@ public final class OptionsParser {
 
         Path configDir = optionsFile.getParent().resolve("config");
 
-        Map<String, String> iris = parsePropertiesFile(configDir.resolve("iris.properties"));
         JsonObject sodium = parseJsonFile(configDir.resolve("sodium-options.json"));
         JsonObject sodiumExtra = parseJsonFile(configDir.resolve("sodium-extra-options.json"));
         JsonObject modmenu = parseJsonFile(configDir.resolve("modmenu.json"));
 
-        return categorize(all, iris, sodium, sodiumExtra, modmenu);
-    }
-
-    /**
-     * 解析 properties 格式的文件（key=value，每行一条）。
-     * 文件不存在时返回空 Map。
-     */
-    private static Map<String, String> parsePropertiesFile(Path filePath) {
-        Map<String, String> result = new LinkedHashMap<>();
-        if (!Files.exists(filePath)) {
-            return result;
-        }
-        try {
-            for (String line : Files.readAllLines(filePath)) {
-                String trimmed = line.trim();
-                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
-                    continue;
-                }
-                int eqIndex = trimmed.indexOf('=');
-                if (eqIndex < 0) {
-                    continue;
-                }
-                String key = trimmed.substring(0, eqIndex);
-                String value = trimmed.substring(eqIndex + 1);
-                result.put(key, value);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return result;
+        return categorize(all, sodium, sodiumExtra, modmenu);
     }
 
     /**
@@ -157,7 +124,7 @@ public final class OptionsParser {
     /**
      * 将已解析的 key-value 按白名单分类整理。
      */
-    private static Result categorize(Map<String, String> all, Map<String, String> iris,
+    private static Result categorize(Map<String, String> all,
                                       JsonObject sodium, JsonObject sodiumExtra, JsonObject modmenu) {
         Map<String, String> video = new LinkedHashMap<>();
         Map<String, String> audio = new LinkedHashMap<>();
@@ -180,7 +147,7 @@ public final class OptionsParser {
             }
         }
 
-        return new Result(all, video, audio, language, accessibility, iris, sodium, sodiumExtra, modmenu);
+        return new Result(all, video, audio, language, accessibility, sodium, sodiumExtra, modmenu);
     }
 
     /**
@@ -188,7 +155,7 @@ public final class OptionsParser {
      */
     private static Result emptyResult() {
         Map<String, String> empty = Map.of();
-        return new Result(empty, empty, empty, empty, empty, empty, new JsonObject(), new JsonObject(), new JsonObject());
+        return new Result(empty, empty, empty, empty, empty, new JsonObject(), new JsonObject(), new JsonObject());
     }
 
     /**
@@ -217,7 +184,6 @@ public final class OptionsParser {
         root.add("audio", mapToJsonObject(result.audio));
         root.add("language", mapToJsonObject(result.language));
         root.add("accessibility", mapToJsonObject(result.accessibility));
-        root.add("iris", mapToJsonObject(result.iris));
         root.add("sodium", result.sodium);
         root.add("sodium_extra", result.sodiumExtra);
         root.add("modmenu", result.modmenu);
@@ -252,7 +218,6 @@ public final class OptionsParser {
         Map<String, String> audio = jsonObjectToMap(root.getAsJsonObject("audio"));
         Map<String, String> language = jsonObjectToMap(root.getAsJsonObject("language"));
         Map<String, String> accessibility = jsonObjectToMap(root.getAsJsonObject("accessibility"));
-        Map<String, String> iris = jsonObjectToMap(root.getAsJsonObject("iris"));
 
         JsonObject sodium = root.getAsJsonObject("sodium");
         if (sodium == null) {
@@ -273,7 +238,7 @@ public final class OptionsParser {
         all.putAll(language);
         all.putAll(accessibility);
 
-        return new Result(all, video, audio, language, accessibility, iris, sodium, sodiumExtra, modmenu);
+        return new Result(all, video, audio, language, accessibility, sodium, sodiumExtra, modmenu);
     }
 
     /**
@@ -332,63 +297,9 @@ public final class OptionsParser {
         Files.write(optionsFile, newLines, StandardCharsets.UTF_8);
 
         Path configDir = optionsFile.getParent().resolve("config");
-        applyToPropertiesFile(result.iris, configDir.resolve("iris.properties"));
         applyToJsonFile(result.sodium, configDir.resolve("sodium-options.json"));
         applyToJsonFile(result.sodiumExtra, configDir.resolve("sodium-extra-options.json"));
         applyToJsonFile(result.modmenu, configDir.resolve("modmenu.json"));
-    }
-
-    /**
-     * 将 Map 写回 properties 格式的文件（key=value）。
-     * 如果文件不存在则创建，如果已存在则替换对应 key 的值，追加新 key。
-     */
-    private static void applyToPropertiesFile(Map<String, String> data, Path filePath) throws IOException {
-        if (data.isEmpty()) {
-            return;
-        }
-
-        if (!Files.exists(filePath)) {
-            List<String> lines = new ArrayList<>();
-            for (Map.Entry<String, String> entry : data.entrySet()) {
-                lines.add(entry.getKey() + "=" + entry.getValue());
-            }
-            Files.write(filePath, lines, StandardCharsets.UTF_8);
-            return;
-        }
-
-        List<String> lines = Files.readAllLines(filePath);
-        Set<String> appliedKeys = new HashSet<>();
-        List<String> newLines = new ArrayList<>();
-
-        for (String line : lines) {
-            String trimmed = line.trim();
-            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
-                newLines.add(line);
-                continue;
-            }
-
-            int eqIndex = trimmed.indexOf('=');
-            if (eqIndex < 0) {
-                newLines.add(line);
-                continue;
-            }
-
-            String key = trimmed.substring(0, eqIndex);
-            if (data.containsKey(key)) {
-                newLines.add(key + "=" + data.get(key));
-                appliedKeys.add(key);
-            } else {
-                newLines.add(line);
-            }
-        }
-
-        for (Map.Entry<String, String> entry : data.entrySet()) {
-            if (!appliedKeys.contains(entry.getKey())) {
-                newLines.add(entry.getKey() + "=" + entry.getValue());
-            }
-        }
-
-        Files.write(filePath, newLines, StandardCharsets.UTF_8);
     }
 
     /**

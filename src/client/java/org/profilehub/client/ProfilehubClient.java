@@ -3,6 +3,7 @@ package org.profilehub.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
+import org.profilehub.client.gui.InitScreen;
 import org.profilehub.file.RootFileGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

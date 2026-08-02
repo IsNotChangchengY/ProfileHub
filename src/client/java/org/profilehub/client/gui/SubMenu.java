@@ -45,13 +45,7 @@ public class SubMenu extends Screen {
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            try {
-                OptionsParser.Result result = OptionsParser.parse(MinecraftClient.getInstance().runDirectory.toPath().resolve("options.txt"));
-                MinecraftClient.getInstance().setScreen(new ProfileMenu(result));
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-
+            MinecraftClient.getInstance().setScreen(new ProfileMenu());
         }).dimensions(width / 2 + 60, height / 2 + 50, 80, 20).build());
         super.init();
     }

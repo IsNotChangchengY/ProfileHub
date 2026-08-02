@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public class ProfileMenu extends Screen {
-    private final OptionsParser.Result result;
     private TextFieldWidget fileNameField;
 
     // 框的坐标和尺寸
@@ -30,14 +29,13 @@ public class ProfileMenu extends Screen {
     private int boxWidth;
     private int boxHeight;
 
-    public ProfileMenu(OptionsParser.Result result) {
+    public ProfileMenu() {
         super(Text.literal("Profile Menu"));
-        this.result = result;
     }
 
     @Override
     protected void init() {
-        // 保存按钮：将当前客户端的 options 配置保存为 JSON 文件
+        // 保存按钮：点击时才读取当前客户端的 options 配置并保存为 JSON 文件
         this.addDrawableChild(ButtonWidget.builder(Text.literal("保存该客户端的配置"), button -> {
             String fileName = fileNameField.getText().trim();
             if (fileName.isEmpty()) {
@@ -46,8 +44,9 @@ public class ProfileMenu extends Screen {
 
             Path targetPath = RootFileGenerator.ROOT_PATH.resolve(fileName + ".json");
             try {
+                OptionsParser.Result result = OptionsParser.parse(MinecraftClient.getInstance().runDirectory.toPath().resolve("options.txt"));
                 OptionsParser.saveToJson(result, targetPath);
-                MinecraftClient.getInstance().setScreen(new ProfileMenu(result));
+                MinecraftClient.getInstance().setScreen(new ProfileMenu());
             } catch (IOException e) {
                 e.printStackTrace();
             }
