@@ -10,6 +10,8 @@ import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import org.profilehub.file.RootFileGenerator;
 import org.profilehub.parser.OptionsParser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,10 +20,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+/**
+ * ProfileHub 的主菜单界面。
+ *
+ * 功能：
+ * - 上方提供输入框和"保存"按钮，可将当前客户端的 options 配置保存为 JSON 文件
+ * - 中间区域以网格形式列出了所有已保存的配置，点击即可进入该配置的详情页 {@link SubMenu}
+ * - 底部提供"返回"按钮，关闭当前界面
+ */
 public class ProfileMenu extends Screen {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfileMenu.class.getName());
+
     private TextFieldWidget fileNameField;
 
-    // 框的坐标和尺寸
+    // 按钮展示区域的边框坐标和尺寸
     private static final int BOX_X = 10;
     private static final int BOX_Y = 40;
     private static final int BOX_PADDING = 5;
@@ -35,6 +47,9 @@ public class ProfileMenu extends Screen {
 
     @Override
     protected void init() {
+        // Minecraft 运行目录的 Path 对象，多次使用故提取为变量
+        Path runDir = MinecraftClient.getInstance().runDirectory.toPath();
+
         // 保存按钮：点击时才读取当前客户端的 options 配置并保存为 JSON 文件
         this.addDrawableChild(ButtonWidget.builder(Text.literal("保存该客户端的配置"), button -> {
             String fileName = fileNameField.getText().trim();
@@ -44,14 +59,15 @@ public class ProfileMenu extends Screen {
 
             Path targetPath = RootFileGenerator.ROOT_PATH.resolve(fileName + ".json");
             try {
-                OptionsParser.Result result = OptionsParser.parse(MinecraftClient.getInstance().runDirectory.toPath().resolve("options.txt"));
+                OptionsParser.Result result = OptionsParser.parse(runDir.resolve("options.txt"));
                 OptionsParser.saveToJson(result, targetPath);
                 MinecraftClient.getInstance().setScreen(new ProfileMenu());
             } catch (IOException e) {
-                e.printStackTrace();
+                LOGGER.error("Failed to save profile", e);
             }
         }).dimensions(10, 10, 120, 20).build());
 
+        // 配置名称输入框
         fileNameField = new TextFieldWidget(textRenderer, 140, 10, 120, 20, Text.literal("配置名称"));
         fileNameField.setPlaceholder(Text.literal("配置名称"));
         this.addDrawableChild(fileNameField);
@@ -68,15 +84,15 @@ public class ProfileMenu extends Screen {
                         .sorted(String.CASE_INSENSITIVE_ORDER)
                         .toList();
             } catch (IOException e) {
-                e.printStackTrace();
+                LOGGER.error("Failed to scan profile directory", e);
             }
         }
 
-        // 计算框的尺寸
+        // 计算按钮展示区域的尺寸
         boxWidth = width - BOX_X * 2;
         boxHeight = height - BOX_Y - BOX_BOTTOM_MARGIN;
 
-        // 在框内整齐排列配置按钮
+        // 在框内以网格形式整齐排列配置按钮
         int buttonWidth = 80;
         int buttonHeight = 20;
         int gapX = 4;
@@ -98,9 +114,7 @@ public class ProfileMenu extends Screen {
         int width1 = textRenderer.getWidth(literal);
         this.addDrawableChild(new TextWidget(width / 2 - width1 / 2, height - 30, width1, 20, literal, textRenderer));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 返回"), button -> {
-            this.close();
-        }).dimensions(10, height - 30, 60, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 返回"), button -> this.close()).dimensions(10, height - 30, 60, 20).build());
     }
 
     @Override

@@ -1,10 +1,8 @@
 package org.profilehub.parser;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +24,8 @@ import java.util.*;
  * 这些模组的配置文件，全部纳入同步范围。
  */
 public final class OptionsParser {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(OptionsParser.class.getName());
 
     private OptionsParser() {}
 
@@ -106,7 +106,7 @@ public final class OptionsParser {
 
     /**
      * 解析 JSON 格式的文件，返回 JsonObject。
-     * 文件不存在或解析失败时返回空的 JsonObject。
+     * 文件不存在、解析失败或根节点不是对象时返回空的 JsonObject。
      */
     private static JsonObject parseJsonFile(Path filePath) {
         if (!Files.exists(filePath)) {
@@ -115,8 +115,8 @@ public final class OptionsParser {
         try {
             String json = Files.readString(filePath, StandardCharsets.UTF_8);
             return JsonParser.parseString(json).getAsJsonObject();
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (IOException | JsonSyntaxException | IllegalStateException e) {
+            LOGGER.error("Failed to parse JSON file: {}", filePath, e);
             return new JsonObject();
         }
     }

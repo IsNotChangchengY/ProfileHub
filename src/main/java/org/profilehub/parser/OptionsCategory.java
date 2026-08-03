@@ -27,7 +27,7 @@ public final class OptionsCategory {
      * 白名单：只有在这张表里的 key 才会被同步。
      * key 不在表中 → 直接忽略，不做任何处理。
      */
-    private static final Map<String, String> WHITELIST = Map.ofEntries(
+    private static final Map<String, String> WHITELIST = Map.<String, String>ofEntries(
             // ========== language ==========
             Map.entry("lang", LANGUAGE),
 
