@@ -53,6 +53,7 @@ public class ProfileMenu extends Screen {
         }).dimensions(10, 10, 120, 20).build());
 
         fileNameField = new TextFieldWidget(textRenderer, 140, 10, 120, 20, Text.literal("配置名称"));
+        fileNameField.setPlaceholder(Text.literal("配置名称"));
         this.addDrawableChild(fileNameField);
 
         // 扫描 ROOT_PATH 目录下所有 .json 文件，按字母顺序排列
@@ -96,6 +97,10 @@ public class ProfileMenu extends Screen {
         MutableText literal = Text.literal("选择要覆盖本客户端options的配置");
         int width1 = textRenderer.getWidth(literal);
         this.addDrawableChild(new TextWidget(width / 2 - width1 / 2, height - 30, width1, 20, literal, textRenderer));
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("← 返回"), button -> {
+            this.close();
+        }).dimensions(10, height - 30, 60, 20).build());
     }
 
     @Override
