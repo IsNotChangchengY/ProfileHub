@@ -22,13 +22,6 @@ public class RootFileGenerator {
     public static final Path ROOT_PATH = Paths.get(System.getProperty("user.home"), "ProfileHub");
 
     /**
-     * 检查根目录是否已存在。
-     */
-    public static boolean isRootFileExist() {
-        return Files.exists(ROOT_PATH);
-    }
-
-    /**
      * 创建根目录（如果不存在）。
      */
     public static void createRootDirectory() {
