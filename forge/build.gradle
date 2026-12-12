@@ -1,0 +1,16 @@
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+loom {
+    forge {
+        mixinConfig 'profilehub.client.mixins.json'
+    }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+apply from: rootProject.file('gradle/platform.gradle')

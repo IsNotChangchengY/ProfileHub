@@ -1,0 +1,45 @@
+// 开发环境直接依赖 common，发行包只合入当前平台转换后的代码和资源。
+def platform = project.name == 'neoforge' ? 'NeoForge' : project.name.capitalize()
+configurations {
+    common
+    commonProduction
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    named("development${platform}") {
+        extendsFrom configurations.common
+    }
+}
+
+dependencies {
+    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    commonProduction(project(path: ':common', configuration: "transformProduction${platform}")) {
+        transitive = false
+    }
+}
+
+processResources {
+    def versions = [
+        version: project.version,
+        minecraft_version: minecraft_version,
+        fabric_loader_version: fabric_loader_version,
+        forge_version: forge_version,
+        neoforge_version: neoforge_version
+    ]
+    inputs.properties(versions)
+    filteringCharset = 'UTF-8'
+    filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+        expand(versions)
+    }
+}
+
+jar {
+    dependsOn configurations.commonProduction
+    from({ configurations.commonProduction.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'architectury.common.json'
+    }
+    from rootProject.file('LICENSE')
+}
+
+remapJar {
+    archiveFileName = "ProfileHub-${project.version}+mc${minecraft_version}-${project.name}.jar"
+}
