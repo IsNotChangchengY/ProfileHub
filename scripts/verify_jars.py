@@ -64,6 +64,7 @@ def verify(platform, props):
         files = jar.namelist()
         check(len(files) == len(set(files)), f"{filename} 含重复文件")
         check("architectury.common.json" not in files, "含公共模块元数据")
+        check(not any(f.startswith("architectury_inject_") for f in files), "含随机命名的平台注入类")
         check([m for _, m, _ in PLATFORMS.values() if m in files] == [metadata], "平台元数据混用")
         verify_metadata(jar, platform, entry, props)
         check(jar.read("LICENSE") == (ROOT / "LICENSE").read_bytes(), "许可文件不一致")

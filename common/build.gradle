@@ -1,4 +1,6 @@
 architectury {
+    // 加载器使用原生入口，公共代码不使用 Architectury 的平台注入。
+    injectInjectables = false
     common(['fabric', 'forge', 'neoforge'])
 }
 
