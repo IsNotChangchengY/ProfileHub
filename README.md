@@ -14,7 +14,8 @@
 - **首次引导**：首次安装模组后，进入游戏时会弹出引导界面，帮助快速上手
 - **标题界面入口**：主标题界面增加「Profiles」按钮，方便随时进入配置管理
 
-支持的配置范围：
+原版设置按白名单保存，按键绑定和资源包选择保留在本地。下列模组配置在加载时会整份覆盖，建议先备份目标实例的配置。
+
 - Minecraft 原版 `options.txt`（视频、音频、语言、辅助功能等白名单选项）
 - Sodium 模组的 `sodium-options.json`
 - Sodium Extra 模组的 `sodium-extra-options.json`
@@ -26,9 +27,11 @@
 
 ### 前置要求
 
-- Minecraft **>= 1.21**
+- Minecraft **1.21 至 1.21.5**（含两端），Java 21
 - Fabric Loader **>= 0.19.3**
-- Fabric API
+- 与当前游戏版本匹配的 Fabric API
+
+[Fabric 1.0 原发布包](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21) 在 1.21.6 至 1.21.11 有已知界面崩溃问题。源码修订版 `1.0+compat` 已收紧版本声明，原下载文件保持不变。详见[兼容性记录](docs/compatibility.md)。
 
 ### 安装步骤
 
@@ -60,7 +63,7 @@
 1. 进入 Profiles 主菜单
 2. 点击你想加载的配置名称
 3. 在配置详情页点击「加载配置」
-4. 弹出重启确认界面，点击「确定」重启游戏使配置生效
+4. 弹出重启确认界面，点击「确定」退出游戏，再从启动器手动启动使配置生效
 
 ### 删除配置
 
@@ -88,11 +91,11 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/你的用户名/ProfileHub.git
+git clone https://github.com/IsNotChangchengY/ProfileHub.git
 cd ProfileHub
 
 # 使用 Gradle 构建
-./gradlew build
+sh gradlew build
 ```
 
 构建产物位于 `build/libs/` 目录下。

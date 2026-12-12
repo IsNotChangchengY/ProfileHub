@@ -2,34 +2,31 @@
   "schemaVersion": 1,
   "id": "profilehub",
   "version": "${version}",
-
   "name": "ProfileHub",
-  "description": "一个轻量级的MC配置管理模组。你可以将当前的游戏设置（按键、音量、画面等）保存为独立的配置方案，随时一键切换，方便在不同整合包中快速更换设置。",
+  "description": "在不同整合包之间保存和加载个人设置，保留本地按键和资源包选择。",
   "authors": ["Lucen"],
   "contact": {
-    "github": "https://github.com/1sNotCh8ngchengOuO"
+    "sources": "https://github.com/IsNotChangchengY/ProfileHub",
+    "issues": "https://github.com/IsNotChangchengY/ProfileHub/issues"
   },
-
   "license": "MIT",
   "icon": "assets/profilehub/icon.png",
-
   "environment": "client",
   "entrypoints": {
     "client": ["org.profilehub.client.ProfilehubClient"],
     "main": ["org.profilehub.Profilehub"]
   },
-
   "mixins": [
-    "profilehub.mixins.json"
-    ,{
+    "profilehub.mixins.json",
+    {
       "config": "profilehub.client.mixins.json",
       "environment": "client"
     }
   ],
-
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": ">=1.21"
+    "minecraft": ">=1.21 <1.21.6",
+    "java": ">=21"
   }
 }
