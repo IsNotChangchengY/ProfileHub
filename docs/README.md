@@ -4,17 +4,19 @@
 
 ## 当前交接点
 
-截至 2026-12-12，仓库的功能基线为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)，源码对应 [4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)。本次只记录计划与验证结果，未改变模组行为。
+截至 2026-12-13，**P1 已完成，下一步是 P2 共享配置迁移**。分支 `refactor/architectury-1.21.5` 已有三端最小工程。新包尚无配置读写和菜单，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
 | 1.0 版本核验 | 已完成 | 同一发布包在 12 个 1.21 系列正式版上逐一运行。1.21 至 1.21.5 通过核心流程，详见[测试矩阵](compatibility.md) |
-| P0 工具链预研 | 已完成 | 独立小模组完成三端构建、离线重建和静态检查。未迁入 ProfileHub，未启动三端测试模组 |
-| P1 仓库迁移 | **下一步** | 从当前主线创建独立分支，复现 1.21.5 构建，建立四模块和三端最小入口 |
-| P2–P7 | 待开发 | 共享逻辑、界面迁移、平台接入、实机回归和自动构建 |
+| 旧版声明修订 | 已完成 | `3b92d46` 修正声明与说明。[legacy-fabric](../legacy-fabric) 可单独构建 `1.0+compat`，保留原 Java 代码 |
+| P0 工具链预研 | 已完成 | 独立小模组完成三端构建、离线重建和静态检查 |
+| P1 仓库迁移 | 已完成 | `2b33a56` 搭建四模块，`b24d39c` 增加[检查脚本](../scripts/verify_jars.py)。`d5b43ad` 关闭未使用的平台注入。三端构建、离线重建与最终包检查通过，两个检出目录的对应产物逐字节一致。未启动客户端。见[验证记录](compatibility.md#p1-三端测试包) |
+| P2 共享配置 | **下一步** | 迁移配置解析、分类和目录管理，验证旧格式读写 |
+| P3–P7 | 待开发 | 共享界面、平台事件接入、实机回归和自动构建 |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-**下一次开发从 P1 开始。** 阅读 [迁移方案](architectury-migration.md)，按其中的锁定版本重新准备依赖。独立工程、缓存和测试客户端均未纳入仓库，新环境无需依赖上一台机器。P1 以三端最小包通过检查、原 Fabric 版本可回归为完成条件。
+按[迁移方案](architectury-migration.md)将 `legacy-fabric/src/main/java/org/profilehub/` 下的 `OptionsParser`、`OptionsCategory` 和 `RootFileGenerator` 移植到 `common`。使用临时目录验证 1.0 JSON 读写往返，并检查目标按键、资源包选择和未知行保持原样。保留旧工程作为对照。
 
 ## 先后顺序
 
