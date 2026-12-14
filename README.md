@@ -4,7 +4,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-本分支正在迁移到 Fabric、Forge 和 NeoForge。标有 `dev.p1` 的三个 JAR 仅用于验证 1.21.5 的构建、客户端入口与标题界面注入，尚未移植配置菜单和读写功能。
+本分支正在迁移到 Fabric、Forge 和 NeoForge。标有 `dev.p3` 的测试包已接入标题界面的 Profiles 菜单，可保存、查看、加载和删除配置。Fabric 1.21.5 已在隔离的演示客户端验证菜单流程。首次引导尚未自动触发，Forge 和 NeoForge 尚未实机验证。测试包仍会覆盖同名配置及部分模组的整份配置文件，试用前请备份。
 
 ## 安装 Fabric 1.0
 
@@ -37,7 +37,7 @@ sh gradlew -p legacy-fabric build
 ### 三加载器迁移工程
 
 ```sh
-sh gradlew :fabric:build :forge:build :neoforge:build
+sh gradlew :common:test :fabric:build :forge:build :neoforge:build
 ```
 
 各端测试包位于对应模块的 `build/libs/`。每个包已包含 `common` 代码，单个实例只使用对应平台的一个 JAR。可选的静态检查使用 Python 3.11 以上版本和 JDK 的 `javap`。

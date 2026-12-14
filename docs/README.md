@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-13，**P1 已完成，下一步是 P2 共享配置迁移**。分支 `refactor/architectury-1.21.5` 已有三端最小工程。新包尚无配置读写和菜单，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+截至 2026-12-14，**P3 共享界面已完成，下一步是 P4 Fabric 首次引导和回归**。`refactor/architectury-1.21.5` 已能从标题界面打开配置菜单。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -12,11 +12,13 @@
 | 旧版声明修订 | 已完成 | `3b92d46` 修正声明与说明。[legacy-fabric](../legacy-fabric) 可单独构建 `1.0+compat`，保留原 Java 代码 |
 | P0 工具链预研 | 已完成 | 独立小模组完成三端构建、离线重建和静态检查 |
 | P1 仓库迁移 | 已完成 | `2b33a56` 搭建四模块，`b24d39c` 增加[检查脚本](../scripts/verify_jars.py)。`d5b43ad` 关闭未使用的平台注入。三端构建、离线重建与最终包检查通过，两个检出目录的对应产物逐字节一致。未启动客户端。见[验证记录](compatibility.md#p1-三端测试包) |
-| P2 共享配置 | **下一步** | 迁移配置解析、分类和目录管理，验证旧格式读写 |
-| P3–P7 | 待开发 | 共享界面、平台事件接入、实机回归和自动构建 |
+| P2 共享配置 | 已完成 | `c4a244c` 和 `a613b9f` 迁移配置类，保护实例专属设置和换行符。9 项测试、三端构建和[旧格式互读](compatibility.md#p2-共享配置)通过 |
+| P3 共享界面 | 已完成 | `b59b457` 和 `e8376a5` 接入五个界面和标题按钮。14 项测试、三端构建和静态检查通过。见 [Fabric 菜单实测](compatibility.md#p3-共享界面) |
+| P4 Fabric 回归 | **下一步** | 通过客户端事件接入首次引导，检查二次启动、完整配置和失败路径 |
+| P5–P7 | 待开发 | Forge 和 NeoForge 事件接入、三端实机回归和自动构建 |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-按[迁移方案](architectury-migration.md)将 `legacy-fabric/src/main/java/org/profilehub/` 下的 `OptionsParser`、`OptionsCategory` 和 `RootFileGenerator` 移植到 `common`。使用临时目录验证 1.0 JSON 读写往返，并检查目标按键、资源包选择和未知行保持原样。保留旧工程作为对照。
+P4 参照[旧版入口](../legacy-fabric/src/client/java/org/profilehub/client/ProfilehubClient.java)，复用 [InitScreen](../common/src/main/java/org/profilehub/client/gui/InitScreen.java)。在标题界面就绪后提示，避免打断其他菜单。实例各自保存 `config/profilehub_init`，仅共享 `~/ProfileHub`。具体安排见[迁移方案](architectury-migration.md)。
 
 ## 先后顺序
 

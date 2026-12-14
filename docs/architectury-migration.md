@@ -46,14 +46,25 @@ Forge 55.1.18 的开发流水线会出现 SRG 中间文件，最终运行名称�
 
 **P1 验收已通过。** 三端最小包均完成构建、离线重建和静态检查，旧工程也可独立构建。`1.0.0-dev.p1` 只标记迁移阶段，新包尚无配置读写及菜单，未启动游戏客户端。详见[构建记录](compatibility.md#p1-三端测试包)。
 
-## P2–P5 移植顺序
+## P2 共享配置
+
+[OptionsParser 和 OptionsCategory](../common/src/main/java/org/profilehub/parser) 沿用 1.0 的七个分类和 71 个原版设置键。[RootFileGenerator](../common/src/main/java/org/profilehub/file/RootFileGenerator.java) 保留 `~/ProfileHub`。应用配置时再次检查白名单，拒绝多行原版值，保留目标中的按键、资源包、未知行和原有换行符。
+
+在根目录运行 `sh gradlew :common:test` 可用[旧版样例](../common/src/test/resources/profile-1.0.json)验证临时目录读写。测试 JVM 的工作目录和 `user.home` 位于 `common/build/tmp/test`。见[文件级验证](compatibility.md#p2-共享配置)。
+
+## P3 共享界面
+
+- [五个界面](../common/src/main/java/org/profilehub/client/gui)均使用 Mojmap。[TitleScreenMixin](../common/src/main/java/org/profilehub/mixin/client/TitleScreenMixin.java) 在 `init` 添加 Profiles 按钮，在 `render` 末尾显示悬停提示。较矮的窗口将按钮放在首排右侧。P1 的首帧调试日志已移除。
+- Fabric 从 `FabricLoader.getGameDir()` 获取实例目录，Forge 和 NeoForge 使用各自的 `FMLPaths.GAMEDIR.get()`。三个入口将目录传给 `ProfileHubClient.initialize(Path)`。[ProfileFiles](../common/src/main/java/org/profilehub/file/ProfileFiles.java) 把共享库和当前实例的 `options.txt` 分开，首次保存时创建共享目录。
+- `ProfileMenu` 按当前窗口尺寸分页。保存后显示对应页。`SubMenu` 按分类展示内容，支持滚动。删除需要确认。读取失败时禁用加载，写入失败时保留详情页。只有写入成功才打开 `RestartConfirmScreen`，退出后需从启动器手动启动。
+- 同名保存仍会覆盖文件。应用时仍会追加目标缺失的白名单键，并整份写入非空的模组配置。跨文件回退和字段级合并留给[智能导入](smart-import.md)。见[客户端验证记录](compatibility.md#p3-共享界面)。
+
+## P4–P5 平台事件与回归
 
 | 阶段 | 工作 | 完成条件 |
 | --- | --- | --- |
-| P2 共享配置 | 将 `OptionsParser`、`OptionsCategory`、`RootFileGenerator` 迁到 `common/src/main/java/org/profilehub`，沿用包名和旧格式 | 用临时目录读入旧 JSON，保存后重新读入。比较分类和值，保留目标按键、资源包和未知行 |
-| P3 共享界面 | 迁移 `InitScreen`、`ProfileMenu`、`SubMenu`、`DeleteConfirmScreen` 和 `RestartConfirmScreen`。在 P1 的 `TitleScreenMixin` 接入菜单和悬停提示，复用已有图标与 Mixin 配置 | 五个界面使用同一套 Mojmap 名称。各包只有一套标题注入，空的通用 Mixin 配置和入口经确认后再清理 |
-| P4 Fabric 回归 | 将 `ProfilehubClient` 的目录初始化、引导状态和界面逻辑提到公共层，原生事件留在 Fabric 侧 | 用 1.0 样例通过标题、首次引导、保存、加载、退出和删除测试。首轮只声明已验证的 1.21.5 |
-| P5 Forge 与 NeoForge | 各自提供运行目录、已装模组检测、客户端就绪或 tick 回调。入口转交同一份公共逻辑 | 两端分别能启动并展示菜单。客户端事件只注册一次，公共代码不引用其他加载器的类 |
+| P4 Fabric 回归 | 在公共层管理首次引导和实例标记，Fabric 侧注册原生事件并调用 `InitScreen` | 用 1.0 样例通过标题、首次引导、保存、加载、退出和删除测试，复测二次启动 |
+| P5 Forge 与 NeoForge | 接入已装模组检测、客户端就绪或 tick 回调，复用公共引导逻辑 | 两端分别能启动并展示菜单。客户端事件只注册一次，公共代码不引用其他加载器的类 |
 
 引导标记在每个实例的 `config/profilehub_init`。1.0 在启动时先创建标记，等待约 40 tick 后显示。迁移时验证资源加载较慢、跳过和二次启动三种情形。若调整时机，单独提交，确保只在标题界面就绪后提示，不覆盖世界或其他菜单。
 
@@ -76,8 +87,8 @@ Forge 55.1.18 的开发流水线会出现 SRG 中间文件，最终运行名称�
 在仓库根目录执行以下命令。首次解析依赖需要联网，缓存完整后才适合离线重建。可选的检查脚本需要 Python 3.11 或更高版本，并要求 `javap` 在 PATH 中。
 
 ```sh
-sh gradlew :fabric:build :forge:build :neoforge:build
-sh gradlew :fabric:build :forge:build :neoforge:build --offline --rerun-tasks
+sh gradlew :common:test :fabric:build :forge:build :neoforge:build
+sh gradlew :common:test :fabric:build :forge:build :neoforge:build --offline --rerun-tasks
 python3 scripts/verify_jars.py
 ```
 

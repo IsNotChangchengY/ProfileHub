@@ -6,15 +6,15 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 1. 先读 [开发路线与进度](docs/README.md)，再检查 `git status --short --branch` 和 `git log -1 --oneline`。若代码已推进，以当前分支的实现和可复现测试为准。
 2. 最近发布的基线是 **Fabric 1.0**（`ph1.0+mc1.21`，`4a0bb94`）。保留的完整工程在 `legacy-fabric/`，修订版 `1.0+compat` 收紧了游戏版本声明。原发布标签不变。
-3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P1。在 `refactor/architectury-1.21.5` 上，`common`、`fabric`、`forge`、`neoforge` 已通过三端构建和静态检查。新包只有公共初始化与标题注入，尚未实机验证。下一项是 **P2**，从旧工程迁移 `OptionsParser`、`OptionsCategory` 和 `RootFileGenerator` 到 `common`，补充临时目录读写测试，保留旧工程供回归。若本次任务仅涉及规划或文档，就按该范围交付。
+3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P3。`refactor/architectury-1.21.5` 的三个包共用配置层、五个界面和标题入口。Fabric 1.21.5 演示客户端通过了菜单核心流程，Forge 和 NeoForge 只完成构建与静态检查。下一项是 **P4**，把首次引导状态放在公共层，用 Fabric 客户端事件接入 `InitScreen`，验证跳过、二次启动和完整配置读写。保留旧工程供回归。若本次任务仅涉及规划或文档，就按该范围交付。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。[智能导入](docs/smart-import.md) 排在三端迁移之后。
 
 ## 构建与验证
 
-- 使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
+- 使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :common:test :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
 - 用 `python3 scripts/verify_jars.py`（Python 3.11+）检查各平台 `build/libs/` 中的最终包。核对入口、元数据、公共类和 Mixin。分别记录编译、静态检查和游戏内验证结果，指出未测试的部分。
 - 三端开发客户端任务为 `:fabric:runClient`、`:forge:runClient` 和 `:neoforge:runClient`。旧版使用 `sh gradlew -p legacy-fabric build` 与 `sh gradlew -p legacy-fabric runClient`。测试时隔离游戏目录和客户端 JVM 的 `user.home`，防止改动玩家共享的配置。仅改变工作目录不能隔离配置库。
-- 1.0 没有自动化测试源码。改动解析器时补充临时目录下的读写测试。改动界面或映射时，至少走完标题按钮、保存、详情、加载、退出后核对文件的流程。
+- 改动配置层时扩展 [common 的临时目录测试](common/src/test/java/org/profilehub)，保留 [1.0 导出样例](common/src/test/resources/profile-1.0.json) 作为独立对照。改动界面或映射时，至少走完标题按钮、保存、详情、加载、退出后核对文件的流程。
 
 ## 兼容约定
 
