@@ -7,4 +7,15 @@ architectury {
 dependencies {
     // 仅为公共模块编译提供 Mixin 类型。
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    // 隔离游戏依赖生成的日志和共享配置目录。
+    workingDir temporaryDir
+    systemProperty 'user.home', temporaryDir.absolutePath
 }

@@ -12,6 +12,12 @@ MIXINS = "profilehub.client.mixins.json"
 ICON = "assets/profilehub/icon.png"
 CLIENT = "org/profilehub/client/ProfileHubClient"
 TITLE = "org/profilehub/mixin/client/TitleScreenMixin"
+CONFIG_CLASSES = {
+    "org/profilehub/file/RootFileGenerator",
+    "org/profilehub/parser/OptionsCategory",
+    "org/profilehub/parser/OptionsParser",
+    "org/profilehub/parser/OptionsParser$Result",
+}
 PLATFORMS = {
     "fabric": ("Fabric", "fabric.mod.json", "net/fabricmc/"),
     "forge": ("Forge", "META-INF/mods.toml", "net/minecraftforge/"),
@@ -73,8 +79,11 @@ def verify(platform, props):
         check(mixin["client"] == ["TitleScreenMixin"] and not mixin.get("mixins"), "标题 Mixin 声明")
         check(mixin["package"] == "org.profilehub.mixin.client", "Mixin 包名")
         classes = {f[:-6]: jar.read(f) for f in files if f.endswith(".class")}
-        check({CLIENT, TITLE, entry} <= classes.keys(), "缺少公共类或入口")
+        missing = ({CLIENT, TITLE, entry} | CONFIG_CLASSES) - classes.keys()
+        check(not missing, f"{filename} 缺少类 {sorted(missing)}")
         for cls, bytecode in classes.items():
+            if cls in CONFIG_CLASSES:
+                check(b"net/minecraft/" not in bytecode, f"{cls} 不应引用游戏类")
             for other, (_, _, prefix) in PLATFORMS.items():
                 if other != platform:
                     check(not cls.startswith(f"org/profilehub/{other}/"), f"多余的平台类 {cls}")

@@ -1,0 +1,170 @@
+package org.profilehub.parser;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** 在实例的 options.txt、可选模组配置和 ProfileHub 1.0 JSON 之间转换。 */
+public final class OptionsParser {
+    private static final Logger LOGGER = LoggerFactory.getLogger(OptionsParser.class);
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final List<String> VANILLA_CATEGORIES = List.of(
+            OptionsCategory.VIDEO, OptionsCategory.AUDIO, OptionsCategory.LANGUAGE, OptionsCategory.ACCESSIBILITY);
+    private static final String SODIUM_FILE = "sodium-options.json";
+    private static final String SODIUM_EXTRA_FILE = "sodium-extra-options.json";
+    private static final String MODMENU_FILE = "modmenu.json";
+
+    private OptionsParser() {}
+
+    /** 原版值保留字符串形式。模组配置保留各自的嵌套结构和 JSON 类型。 */
+    public static final class Result {
+        public final Map<String, String> all = new LinkedHashMap<>();
+        public final Map<String, String> video = new LinkedHashMap<>();
+        public final Map<String, String> audio = new LinkedHashMap<>();
+        public final Map<String, String> language = new LinkedHashMap<>();
+        public final Map<String, String> accessibility = new LinkedHashMap<>();
+        public final JsonObject sodium;
+        public final JsonObject sodiumExtra;
+        public final JsonObject modmenu;
+
+        private Result(JsonObject sodium, JsonObject sodiumExtra, JsonObject modmenu) {
+            this.sodium = sodium;
+            this.sodiumExtra = sodiumExtra;
+            this.modmenu = modmenu;
+        }
+
+        private Map<String, String> valuesFor(String name) {
+            return switch (name) {
+                case OptionsCategory.VIDEO -> video;
+                case OptionsCategory.AUDIO -> audio;
+                case OptionsCategory.LANGUAGE -> language;
+                case OptionsCategory.ACCESSIBILITY -> accessibility;
+                default -> throw new IllegalArgumentException("Unknown category: " + name);
+            };
+        }
+
+        private void add(String category, String key, String value) {
+            valuesFor(category).put(key, value);
+            all.put(key, value);
+        }
+    }
+
+    /** 从 options.txt 所在的实例读取白名单选项和三个可选模组的配置。 */
+    public static Result parse(Path optionsFile) throws IOException {
+        if (!Files.exists(optionsFile)) {
+            return new Result(new JsonObject(), new JsonObject(), new JsonObject());
+        }
+        Path config = optionsFile.resolveSibling("config");
+        Result result = new Result(
+                readOptionalFile(config.resolve(SODIUM_FILE)),
+                readOptionalFile(config.resolve(SODIUM_EXTRA_FILE)),
+                readOptionalFile(config.resolve(MODMENU_FILE)));
+
+        for (String line : Files.readAllLines(optionsFile)) {
+            String trimmed = line.trim();
+            int colon = trimmed.indexOf(':');
+            if (colon < 0) {
+                continue;
+            }
+            String key = trimmed.substring(0, colon);
+            String category = OptionsCategory.categorize(key);
+            if (category != null) {
+                result.add(category, key, trimmed.substring(colon + 1));
+            }
+        }
+        return result;
+    }
+
+    private static JsonObject readOptionalFile(Path file) {
+        if (!Files.exists(file)) {
+            return new JsonObject();
+        }
+        try {
+            return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        } catch (IOException | JsonParseException | IllegalStateException e) {
+            LOGGER.error("Failed to parse JSON file: {}", file, e);
+            return new JsonObject();
+        }
+    }
+
+    /** 沿用 1.0 的七个分类名和顺序。 */
+    public static void saveToJson(Result result, Path filePath) throws IOException {
+        JsonObject root = new JsonObject();
+        for (String category : VANILLA_CATEGORIES) {
+            root.add(category, GSON.toJsonTree(result.valuesFor(category)));
+        }
+        root.add("sodium", result.sodium);
+        root.add("sodium_extra", result.sodiumExtra);
+        root.add("modmenu", result.modmenu);
+        Files.writeString(filePath, GSON.toJson(root));
+    }
+
+    public static Result loadFromJson(Path filePath) throws IOException {
+        JsonObject root = JsonParser.parseString(Files.readString(filePath)).getAsJsonObject();
+        Result result = new Result(
+                section(root, "sodium"), section(root, "sodium_extra"), section(root, "modmenu"));
+        for (String category : VANILLA_CATEGORIES) {
+            section(root, category).asMap().forEach((key, value) ->
+                    result.add(category, key, value.getAsString()));
+        }
+        return result;
+    }
+
+    private static JsonObject section(JsonObject root, String name) {
+        return root.has(name) ? root.getAsJsonObject(name) : new JsonObject();
+    }
+
+    /** 替换匹配项，按 1.0 的顺序追加目标尚未写出的选项。 */
+    public static void applyToOptions(Result result, Path optionsFile) throws IOException {
+        Set<String> applied = new HashSet<>();
+        var lines = new ArrayList<String>();
+        for (String line : Files.readAllLines(optionsFile)) {
+            String trimmed = line.trim();
+            int colon = trimmed.indexOf(':');
+            if (colon < 0 || trimmed.startsWith("#")) {
+                lines.add(line);
+                continue;
+            }
+            String key = trimmed.substring(0, colon);
+            if (result.all.containsKey(key)) {
+                lines.add(key + ":" + result.all.get(key));
+                applied.add(key);
+            } else {
+                lines.add(line);
+            }
+        }
+
+        result.all.forEach((key, value) -> {
+            if (!applied.contains(key)) {
+                lines.add(key + ":" + value);
+            }
+        });
+        Files.write(optionsFile, lines);
+
+        Path config = optionsFile.resolveSibling("config");
+        writeOptionalFile(config.resolve(SODIUM_FILE), result.sodium);
+        writeOptionalFile(config.resolve(SODIUM_EXTRA_FILE), result.sodiumExtra);
+        writeOptionalFile(config.resolve(MODMENU_FILE), result.modmenu);
+    }
+
+    /** 1.0 对非空模组配置执行整文件覆盖。 */
+    private static void writeOptionalFile(Path file, JsonObject data) throws IOException {
+        if (!data.isEmpty()) {
+            Files.writeString(file, GSON.toJson(data));
+        }
+    }
+}

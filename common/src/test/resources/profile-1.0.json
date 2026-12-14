@@ -1,0 +1,36 @@
+{
+  "video": {
+    "renderDistance": "12",
+    "enableVsync": "true"
+  },
+  "audio": {
+    "soundCategory_music": "0.1",
+    "soundDevice": "扬声器: USB"
+  },
+  "language": {
+    "lang": "zh_cn"
+  },
+  "accessibility": {
+    "mouseSensitivity": "0.35",
+    "autoJump": "false"
+  },
+  "sodium": {
+    "quality": {
+      "weather_quality": "fancy"
+    },
+    "performance": {
+      "chunk_builder_threads": 2
+    }
+  },
+  "sodium_extra": {
+    "animation_settings": {
+      "water": false
+    }
+  },
+  "modmenu": {
+    "hidden_mods": [
+      "example"
+    ],
+    "compact_list": true
+  }
+}
