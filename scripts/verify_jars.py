@@ -12,7 +12,15 @@ MIXINS = "profilehub.client.mixins.json"
 ICON = "assets/profilehub/icon.png"
 CLIENT = "org/profilehub/client/ProfileHubClient"
 TITLE = "org/profilehub/mixin/client/TitleScreenMixin"
+GUI = "org/profilehub/client/gui"
+SCREENS = {
+    f"{GUI}/{name}" for name in (
+        "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
+        "DeleteConfirmScreen", "RestartConfirmScreen",
+    )
+}
 CONFIG_CLASSES = {
+    "org/profilehub/file/ProfileFiles",
     "org/profilehub/file/RootFileGenerator",
     "org/profilehub/parser/OptionsCategory",
     "org/profilehub/parser/OptionsParser",
@@ -79,7 +87,7 @@ def verify(platform, props):
         check(mixin["client"] == ["TitleScreenMixin"] and not mixin.get("mixins"), "标题 Mixin 声明")
         check(mixin["package"] == "org.profilehub.mixin.client", "Mixin 包名")
         classes = {f[:-6]: jar.read(f) for f in files if f.endswith(".class")}
-        missing = ({CLIENT, TITLE, entry} | CONFIG_CLASSES) - classes.keys()
+        missing = ({CLIENT, TITLE, entry} | CONFIG_CLASSES | SCREENS) - classes.keys()
         check(not missing, f"{filename} 缺少类 {sorted(missing)}")
         for cls, bytecode in classes.items():
             if cls in CONFIG_CLASSES:
@@ -91,16 +99,21 @@ def verify(platform, props):
                     check(prefix.encode() not in bytecode, f"{cls} 不应引用 {prefix}")
 
     # 同时查看私有注入方法和调用指令，避免只检查开发环境的映射。
+    targets = (entry, TITLE, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
     output = subprocess.check_output(
-        ["javap", "-classpath", str(path), "-p", "-v", entry.replace("/", "."), TITLE.replace("/", ".")],
+        ["javap", "-classpath", str(path), "-p", "-v", *(cls.replace("/", ".") for cls in targets)],
         text=True,
     )
-    check(f"{CLIENT}.initialize:()V" in output, "入口未调用公共初始化")
+    check(f"{CLIENT}.initialize:(Ljava/nio/file/Path;)V" in output, "入口未调用公共初始化")
     if platform == "fabric":
         check("implements net.fabricmc.api.ClientModInitializer" in output, "Fabric 入口接口")
         title = "net/minecraft/class_442"
         methods = ("method_25426", "method_25394")
-        width = "net/minecraft/class_332.method_51421:()I"
+        gui = "net/minecraft/class_332"
+        tooltip = "method_51438:(Lnet/minecraft/class_327;Lnet/minecraft/class_2561;II)V"
+        outline = "method_49601:(IIIII)V"
+        draw = "method_25303:(Lnet/minecraft/class_327;Ljava/lang/String;III)I"
+        stop = "net/minecraft/class_310.method_1592:()V"
     else:
         annotation = loader.replace("/", ".") + "fml.common.Mod("
         check(annotation in output and 'value="profilehub"' in output, "缺少 @Mod 入口")
@@ -110,11 +123,18 @@ def verify(platform, props):
             check("dist=[Lnet/neoforged/api/distmarker/Dist;.CLIENT]" in output, "NeoForge 客户端限制")
         title = "net/minecraft/client/gui/screens/TitleScreen"
         methods = ("init", "render")
-        width = "net/minecraft/client/gui/GuiGraphics.guiWidth:()I"
+        gui = "net/minecraft/client/gui/GuiGraphics"
+        tooltip = "renderTooltip:(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;II)V"
+        outline = "renderOutline:(IIIII)V"
+        draw = "drawString:(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)I"
+        stop = "net/minecraft/client/Minecraft.stop:()V"
     check(f"value=[class L{title};]" in output, "标题界面映射不符")
     for method in methods:
         check(f'method=["{method}"]' in output, f"缺少注入 {method}")
-    check(width in output, "GUI 宽度调用映射不符")
+    check(f"{GUI}/ProfileMenu".encode() in classes[TITLE], "标题界面没有接入配置菜单")
+    for call in (tooltip, outline, draw):
+        check(f"{gui}.{call}" in output, f"界面调用映射不符 {call}")
+    check(stop in output, "退出游戏调用映射不符")
     print(filename, hashlib.sha256(path.read_bytes()).hexdigest())
 
 

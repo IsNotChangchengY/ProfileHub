@@ -11,7 +11,7 @@ displayName="ProfileHub"
 displayURL="https://github.com/IsNotChangchengY/ProfileHub"
 logoFile="assets/profilehub/icon.png"
 authors="Lucen"
-description="三加载器迁移测试包，仅验证客户端入口与标题界面注入。"
+description="三加载器迁移测试包。通过标题界面的 Profiles 菜单保存、查看和加载个人配置。"
 
 [[dependencies.profilehub]]
 modId="forge"
