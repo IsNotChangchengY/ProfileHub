@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIXINS = "profilehub.client.mixins.json"
 ICON = "assets/profilehub/icon.png"
 CLIENT = "org/profilehub/client/ProfileHubClient"
+GUIDE = "org/profilehub/client/FirstRunGuide"
 TITLE = "org/profilehub/mixin/client/TitleScreenMixin"
 GUI = "org/profilehub/client/gui"
 SCREENS = {
@@ -87,10 +88,10 @@ def verify(platform, props):
         check(mixin["client"] == ["TitleScreenMixin"] and not mixin.get("mixins"), "标题 Mixin 声明")
         check(mixin["package"] == "org.profilehub.mixin.client", "Mixin 包名")
         classes = {f[:-6]: jar.read(f) for f in files if f.endswith(".class")}
-        missing = ({CLIENT, TITLE, entry} | CONFIG_CLASSES | SCREENS) - classes.keys()
+        missing = ({CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | SCREENS) - classes.keys()
         check(not missing, f"{filename} 缺少类 {sorted(missing)}")
         for cls, bytecode in classes.items():
-            if cls in CONFIG_CLASSES:
+            if cls in CONFIG_CLASSES or cls == GUIDE:
                 check(b"net/minecraft/" not in bytecode, f"{cls} 不应引用游戏类")
             for other, (_, _, prefix) in PLATFORMS.items():
                 if other != platform:
@@ -99,14 +100,18 @@ def verify(platform, props):
                     check(prefix.encode() not in bytecode, f"{cls} 不应引用 {prefix}")
 
     # 同时查看私有注入方法和调用指令，避免只检查开发环境的映射。
-    targets = (entry, TITLE, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
+    targets = (entry, CLIENT, TITLE, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
     output = subprocess.check_output(
         ["javap", "-classpath", str(path), "-p", "-v", *(cls.replace("/", ".") for cls in targets)],
         text=True,
     )
     check(f"{CLIENT}.initialize:(Ljava/nio/file/Path;)V" in output, "入口未调用公共初始化")
+    check(f"{GUIDE}.tick:" in output and f"{GUI}/InitScreen".encode() in classes[CLIENT], "公共首次引导未接入")
     if platform == "fabric":
         check("implements net.fabricmc.api.ClientModInitializer" in output, "Fabric 入口接口")
+        check("ClientTickEvents.END_CLIENT_TICK:" in output
+              and f"{CLIENT}.onEndTick:(Lnet/minecraft/class_310;)V" in output,
+              "Fabric 客户端 tick 未连接公共引导")
         title = "net/minecraft/class_442"
         methods = ("method_25426", "method_25394")
         gui = "net/minecraft/class_332"
