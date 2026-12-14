@@ -113,6 +113,57 @@ class OptionsParserTest {
     }
 
     @Test
+    void editedProfilesCannotReplaceOrAppendLocalOptions() throws IOException {
+        Path profile = Files.writeString(temp.resolve("edited.json"), """
+                {
+                  "language": {"lang":"zh_cn", "key_key.jump":"key.keyboard.j"},
+                  "video": {"resourcePacks":"[]", "incompatibleResourcePacks":"[]",
+                            "lastServer":"other", "custom":"overwritten", "unknown":"new"}
+                }
+                """);
+        String local = """
+                key_key.jump:key.keyboard.space
+                resourcePacks:["file/local.zip"]
+                incompatibleResourcePacks:["file/old.zip"]
+                lastServer:localhost:25565
+                custom:keep
+                """;
+        Path options = Files.writeString(temp.resolve("options.txt"), local + "lang:en_us\n");
+
+        OptionsParser.applyToOptions(OptionsParser.loadFromJson(profile), options);
+
+        assertEquals(local + "lang:zh_cn\n", Files.readString(options));
+    }
+
+    @Test
+    void multilineValuesFailBeforeAnyChanges() throws IOException {
+        Path profile = Files.writeString(temp.resolve("edited.json"), """
+                {"language":{"lang":"zh_cn"},"audio":{"soundDevice":"USB\\nkey_key.jump:key.keyboard.j"}}
+                """);
+        String original = "lang:en_us\nsoundDevice:\n";
+        Path options = Files.writeString(temp.resolve("options.txt"), original);
+        var parsed = OptionsParser.loadFromJson(profile);
+
+        assertThrows(IOException.class, () -> OptionsParser.applyToOptions(parsed, options));
+        assertEquals(original, Files.readString(options));
+    }
+
+    @Test
+    void preservesMixedLineEndingsAndMissingFinalNewlineWhenAppending() throws IOException {
+        Path sample = Files.writeString(temp.resolve("Sample.json"), """
+                {"video":{"renderDistance":"12"},"language":{"lang":"zh_cn"}}
+                """);
+        String local = "# 首行\r\n\r\nkey_key.jump:key.keyboard.space\n  local:value  \r";
+        Path options = Files.writeString(temp.resolve("options.txt"), local + "lang:en_us");
+        var profile = OptionsParser.loadFromJson(sample);
+
+        OptionsParser.applyToOptions(profile, options);
+        OptionsParser.applyToOptions(profile, options);
+
+        assertEquals(local + "lang:zh_cn\r\nrenderDistance:12", Files.readString(options));
+    }
+
+    @Test
     void missingOptionsYieldsEmptyExportAndFailsBeforeModWrites() throws IOException {
         Path options = temp.resolve("options.txt");
         Path config = Files.createDirectory(temp.resolve("config"));

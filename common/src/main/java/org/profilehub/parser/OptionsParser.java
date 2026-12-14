@@ -11,12 +11,12 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 
 /** 在实例的 options.txt、可选模组配置和 ProfileHub 1.0 JSON 之间转换。 */
 public final class OptionsParser {
@@ -130,35 +130,57 @@ public final class OptionsParser {
 
     /** 替换匹配项，按 1.0 的顺序追加目标尚未写出的选项。 */
     public static void applyToOptions(Result result, Path optionsFile) throws IOException {
-        Set<String> applied = new HashSet<>();
-        var lines = new ArrayList<String>();
-        for (String line : Files.readAllLines(optionsFile)) {
-            String trimmed = line.trim();
-            int colon = trimmed.indexOf(':');
-            if (colon < 0 || trimmed.startsWith("#")) {
-                lines.add(line);
-                continue;
-            }
-            String key = trimmed.substring(0, colon);
-            if (result.all.containsKey(key)) {
-                lines.add(key + ":" + result.all.get(key));
-                applied.add(key);
-            } else {
-                lines.add(line);
-            }
+        String original = Files.readString(optionsFile);
+        String merged = mergeOptions(original, result.all);
+        if (!merged.equals(original)) {
+            Files.writeString(optionsFile, merged);
         }
-
-        result.all.forEach((key, value) -> {
-            if (!applied.contains(key)) {
-                lines.add(key + ":" + value);
-            }
-        });
-        Files.write(optionsFile, lines);
-
         Path config = optionsFile.resolveSibling("config");
         writeOptionalFile(config.resolve(SODIUM_FILE), result.sodium);
         writeOptionalFile(config.resolve(SODIUM_EXTRA_FILE), result.sodiumExtra);
         writeOptionalFile(config.resolve(MODMENU_FILE), result.modmenu);
+    }
+
+    private static String mergeOptions(String original, Map<String, String> settings) throws IOException {
+        // 手工编辑的 JSON 也必须遵守导出白名单，每个值只能占一行。
+        Map<String, String> updates = new LinkedHashMap<>();
+        for (var entry : settings.entrySet()) {
+            if (!OptionsCategory.isSyncable(entry.getKey())) {
+                continue;
+            }
+            String value = entry.getValue();
+            if (value.contains("\r") || value.contains("\n")) {
+                throw new IOException("Multiline option: " + entry.getKey());
+            }
+            updates.put(entry.getKey(), value);
+        }
+
+        // 偶数下标是原文，奇数下标是换行符。保留每一行原有的分隔符。
+        String[] parts = original.splitWithDelimiters("\\r\\n|\\r|\\n", -1);
+        Set<String> applied = new HashSet<>();
+        for (int i = 0; i < parts.length; i += 2) {
+            int colon = parts[i].indexOf(':');
+            if (colon < 0) {
+                continue;
+            }
+            String key = parts[i].substring(0, colon).stripLeading();
+            if (updates.containsKey(key)) {
+                parts[i] = parts[i].substring(0, colon + 1) + updates.get(key);
+                applied.add(key);
+            }
+        }
+
+        String separator = parts.length > 1 ? parts[1] : System.lineSeparator();
+        StringJoiner missing = new StringJoiner(separator);
+        updates.keySet().removeAll(applied);
+        updates.forEach((key, value) -> missing.add(key + ":" + value));
+        String merged = String.join("", parts);
+        if (missing.length() == 0) {
+            return merged;
+        }
+        return parts[parts.length - 1].isEmpty()
+                ? merged + missing + separator
+                : merged + separator + missing;
     }
 
     /** 1.0 对非空模组配置执行整文件覆盖。 */
