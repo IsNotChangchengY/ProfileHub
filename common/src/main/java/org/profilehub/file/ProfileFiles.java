@@ -6,6 +6,7 @@ import org.profilehub.parser.OptionsParser;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -43,11 +44,15 @@ public final class ProfileFiles {
                 || name.chars().anyMatch(Character::isISOControl)) {
             throw new IOException("Invalid profile name");
         }
-        Path path = root.resolve(name + ".json");
-        if (Files.isSymbolicLink(path)) {
-            throw new IOException("Profile cannot be a symbolic link");
+        try {
+            Path path = root.resolve(name + ".json");
+            if (Files.exists(path, NOFOLLOW_LINKS) && !Files.isRegularFile(path, NOFOLLOW_LINKS)) {
+                throw new IOException("Profile must be a regular file");
+            }
+            return path;
+        } catch (InvalidPathException e) {
+            throw new IOException("Invalid profile name", e);
         }
-        return path;
     }
 
     public void save(String name) throws IOException {

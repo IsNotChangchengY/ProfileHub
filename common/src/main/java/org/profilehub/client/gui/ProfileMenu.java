@@ -20,6 +20,7 @@ public final class ProfileMenu extends ProfileScreen {
     private EditBox nameField;
     private int page;
     private int pages;
+    private String savedName;
     private boolean empty;
     private String message = "";
     private boolean failed;
@@ -53,6 +54,10 @@ public final class ProfileMenu extends ProfileScreen {
         int rows = Math.max(1, (height - TOP - 48) / 24);
         int pageSize = columns * rows;
         pages = Math.max(1, Math.ceilDiv(names.size(), pageSize));
+        if (savedName != null) {
+            page = Math.max(0, names.indexOf(savedName)) / pageSize;
+            savedName = null;
+        }
         page = Math.min(page, pages - 1);
         int cellWidth = (width - 32) / columns;
         int first = page * pageSize;
@@ -61,7 +66,7 @@ public final class ProfileMenu extends ProfileScreen {
             int x = 18 + (index - first) % columns * cellWidth;
             int y = TOP + 6 + (index - first) / columns * 24;
             String label = fit(name, cellWidth - GAP - 10);
-            var open = button(label, x, y, cellWidth - GAP, () -> minecraft.setScreen(new SubMenu(this, name)));
+            var open = button(label, x, y, cellWidth - GAP, () -> open(name));
             if (!label.equals(name)) {
                 open.setTooltip(Tooltip.create(Component.literal(name)));
             }
@@ -70,6 +75,12 @@ public final class ProfileMenu extends ProfileScreen {
             button("←", width - 100, height - 30, 20, () -> changePage(-1)).active = page > 0;
             button("→", width - 32, height - 30, 20, () -> changePage(1)).active = page + 1 < pages;
         }
+    }
+
+    private void open(String name) {
+        message = "";
+        failed = false;
+        minecraft.setScreen(new SubMenu(this, name));
     }
 
     private void changePage(int delta) {
@@ -81,6 +92,7 @@ public final class ProfileMenu extends ProfileScreen {
         String name = nameField.getValue().strip();
         try {
             ProfileHubClient.profiles().save(name);
+            savedName = name;
             message = "已保存「" + name + "」";
             failed = false;
             nameField.setValue("");
@@ -103,7 +115,7 @@ public final class ProfileMenu extends ProfileScreen {
         if (pages > 1) {
             graphics.drawCenteredString(font, (page + 1) + "/" + pages, width - 56, height - 24, 0xFFFFFFFF);
         }
-        graphics.drawCenteredString(font, fit(message, width - 204), width / 2, height - 24,
+        graphics.drawCenteredString(font, fit(message, width - (pages > 1 ? 208 : 164)), width / 2, height - 24,
                 failed ? 0xFFFF7777 : 0xFF99FF99);
     }
 }
