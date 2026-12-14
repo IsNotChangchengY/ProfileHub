@@ -1,5 +1,6 @@
 package org.profilehub.file;
 
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -15,6 +16,36 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProfileFilesTest {
     @TempDir
     Path temp;
+
+    @Test
+    void savesAllLegacySectionsAfterRestartAndDeletesOnlyTheSelectedProfile() throws IOException {
+        Path root = Files.createDirectory(temp.resolve("ProfileHub"));
+        Path legacy = root.resolve("Legacy.json");
+        try (var input = getClass().getResourceAsStream("/profile-1.0.json")) {
+            assertNotNull(input);
+            Files.copy(input, legacy);
+        }
+        var expected = JsonParser.parseString(Files.readString(legacy));
+        Path game = Files.createDirectory(temp.resolve("game"));
+        Path config = Files.createDirectory(game.resolve("config"));
+        Path other = Files.writeString(config.resolve("other.json"), "{}");
+        Path marker = Files.createFile(config.resolve("profilehub_init"));
+        String local = "key_key.jump:key.keyboard.j\nresourcePacks:[\"vanilla\"]\n";
+        Path options = Files.writeString(game.resolve("options.txt"), local + "lang:en_us\nrenderDistance:8\n");
+
+        var files = new ProfileFiles(root, game);
+        files.apply(files.load("Legacy"));
+        var restarted = new ProfileFiles(root, game);
+        restarted.save("Copy");
+        assertEquals(expected, JsonParser.parseString(Files.readString(root.resolve("Copy.json"))));
+        assertTrue(Files.readString(options).startsWith(local));
+        assertEquals("{}", Files.readString(other));
+        assertTrue(Files.isRegularFile(marker));
+
+        restarted.delete("Copy");
+        assertEquals(List.of("Legacy"), new ProfileFiles(root, game).listNames());
+        assertEquals(expected, JsonParser.parseString(Files.readString(legacy)));
+    }
 
     @Test
     void sharesProfilesButOnlyWritesToTheSelectedInstance() throws IOException {
