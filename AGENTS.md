@@ -6,7 +6,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 1. 先读 [开发路线与进度](docs/README.md)，再检查 `git status --short --branch` 和 `git log -1 --oneline`。若代码已推进，以当前分支的实现和可复现测试为准。
 2. 最近发布的基线是 **Fabric 1.0**（`ph1.0+mc1.21`，`4a0bb94`）。保留的完整工程在 `legacy-fabric/`，修订版 `1.0+compat` 收紧了游戏版本声明。原发布标签不变。
-3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P3。`refactor/architectury-1.21.5` 的三个包共用配置层、五个界面和标题入口。Fabric 1.21.5 演示客户端通过了菜单核心流程，Forge 和 NeoForge 只完成构建与静态检查。下一项是 **P4**，把首次引导状态放在公共层，用 Fabric 客户端事件接入 `InitScreen`，验证跳过、二次启动和完整配置读写。保留旧工程供回归。若本次任务仅涉及规划或文档，就按该范围交付。
+3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P4。`refactor/architectury-1.21.5` 的三个包共用配置层、五个界面、标题入口和引导状态。Fabric 1.21.5 演示客户端通过双实例首次引导、跳过、重启和配置读写回归。Forge 和 NeoForge 仅通过构建与静态检查。下一项是 **P5**，分别接入这两端的原生客户端事件与模组检测，复用 `ProfileHubClient.onEndTick`，验证每端只注册一次并独立记录引导。保留旧工程供回归。若本次任务仅涉及规划或文档，就按该范围交付。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。[智能导入](docs/smart-import.md) 排在三端迁移之后。
 
 ## 构建与验证

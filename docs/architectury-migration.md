@@ -59,14 +59,21 @@ Forge 55.1.18 的开发流水线会出现 SRG 中间文件，最终运行名称�
 - `ProfileMenu` 按当前窗口尺寸分页。保存后显示对应页。`SubMenu` 按分类展示内容，支持滚动。删除需要确认。读取失败时禁用加载，写入失败时保留详情页。只有写入成功才打开 `RestartConfirmScreen`，退出后需从启动器手动启动。
 - 同名保存仍会覆盖文件。应用时仍会追加目标缺失的白名单键，并整份写入非空的模组配置。跨文件回退和字段级合并留给[智能导入](smart-import.md)。见[客户端验证记录](compatibility.md#p3-共享界面)。
 
-## P4–P5 平台事件与回归
+## P4 Fabric 首次引导
 
-| 阶段 | 工作 | 完成条件 |
-| --- | --- | --- |
-| P4 Fabric 回归 | 在公共层管理首次引导和实例标记，Fabric 侧注册原生事件并调用 `InitScreen` | 用 1.0 样例通过标题、首次引导、保存、加载、退出和删除测试，复测二次启动 |
-| P5 Forge 与 NeoForge | 接入已装模组检测、客户端就绪或 tick 回调，复用公共引导逻辑 | 两端分别能启动并展示菜单。客户端事件只注册一次，公共代码不引用其他加载器的类 |
+[ProfileHubFabric](../fabric/src/main/java/org/profilehub/fabric/ProfileHubFabric.java) 在客户端入口初始化公共层，随后注册一次 `ClientTickEvents.END_CLIENT_TICK`。[ProfileHubClient.onEndTick](../common/src/main/java/org/profilehub/client/ProfileHubClient.java) 检查启动流程已结束、当前界面为 `TitleScreen`、没有世界和加载遮罩。引导保留当时的标题界面，跳过、按 Esc 或退出配置列表都会返回该界面。
 
-引导标记在每个实例的 `config/profilehub_init`。1.0 在启动时先创建标记，等待约 40 tick 后显示。迁移时验证资源加载较慢、跳过和二次启动三种情形。若调整时机，单独提交，确保只在标题界面就绪后提示，不覆盖世界或其他菜单。
+[FirstRunGuide](../common/src/main/java/org/profilehub/client/FirstRunGuide.java) 按本次启动管理状态，独立于共享配置库。
+
+- 标题连续就绪 40 个客户端 tick 后检查实例的 `config/profilehub_init`。加载资源、进入其他菜单或世界都会清零计时。只检查一次，已有 1.0 标记时保留原文件。
+- 1.0 在启动时创建标记。P4 等到 `setScreen` 后确认当前界面为刚打开的 `InitScreen`，才创建空标记。跳过和进入配置菜单都算已展示。
+- 如果打开被拦截或标记写入失败，本次启动不会重复弹窗。写入失败记录警告，下次启动若仍无标记则重新引导。参见[自动化测试](../common/src/test/java/org/profilehub/client/FirstRunGuideTest.java)和[客户端记录](compatibility.md#p4-fabric-首次引导与回归)。
+
+**旧版音频设备名**　1.21.5 从 `options.txt` 读取 `soundDevice` 时需要 JSON 字符串。应用 1.0 样例时，[OptionsParser](../common/src/main/java/org/profilehub/parser/OptionsParser.java) 将裸值 `扬声器: USB` 写成 `soundDevice:"扬声器: USB"`，已有引号的设备名保持原样。旧配置文件本身不变。
+
+## P5 Forge 与 NeoForge
+
+分别在两个客户端入口接入原生事件和已装模组检测。每端只注册一次回调，复用公共层的就绪判断和引导状态。验证两个客户端均能启动、打开菜单和独立记录引导，保持公共代码不引用任何加载器的类。
 
 ### 1.21.5 映射速查
 

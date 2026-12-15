@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-14，**P3 共享界面已完成，下一步是 P4 Fabric 首次引导和回归**。`refactor/architectury-1.21.5` 已能从标题界面打开配置菜单。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+截至 2026-12-15，**P4 Fabric 首次引导与回归已完成，下一步是 P5 Forge 与 NeoForge 事件接入**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p4`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -12,13 +12,14 @@
 | 旧版声明修订 | 已完成 | `3b92d46` 修正声明与说明。[legacy-fabric](../legacy-fabric) 可单独构建 `1.0+compat`，保留原 Java 代码 |
 | P0 工具链预研 | 已完成 | 独立小模组完成三端构建、离线重建和静态检查 |
 | P1 仓库迁移 | 已完成 | `2b33a56` 搭建四模块，`b24d39c` 增加[检查脚本](../scripts/verify_jars.py)。`d5b43ad` 关闭未使用的平台注入。三端构建、离线重建与最终包检查通过，两个检出目录的对应产物逐字节一致。未启动客户端。见[验证记录](compatibility.md#p1-三端测试包) |
-| P2 共享配置 | 已完成 | `c4a244c` 和 `a613b9f` 迁移配置类，保护实例专属设置和换行符。9 项测试、三端构建和[旧格式互读](compatibility.md#p2-共享配置)通过 |
-| P3 共享界面 | 已完成 | `b59b457` 和 `e8376a5` 接入五个界面和标题按钮。14 项测试、三端构建和静态检查通过。见 [Fabric 菜单实测](compatibility.md#p3-共享界面) |
-| P4 Fabric 回归 | **下一步** | 通过客户端事件接入首次引导，检查二次启动、完整配置和失败路径 |
-| P5–P7 | 待开发 | Forge 和 NeoForge 事件接入、三端实机回归和自动构建 |
+| P2 共享配置 | 已完成 | `30a62fd` 和 `b9e74cb` 迁移配置类，保护实例专属设置和换行符。9 项测试、三端构建和[旧格式互读](compatibility.md#p2-共享配置)通过 |
+| P3 共享界面 | 已完成 | `f61163b` 和 `95bfb5b` 接入五个界面和标题按钮。14 项测试、三端构建和静态检查通过。见 [Fabric 菜单实测](compatibility.md#p3-共享界面) |
+| P4 Fabric 回归 | 已完成 | `4288362`、`d78d518` 接入实例引导和 Fabric 事件。`76dad23`、`20bc177` 补齐旧版配置回归并修复音频设备名截断。21 项测试、三端构建和静态检查通过。见 [Fabric 双实例实测](compatibility.md#p4-fabric-首次引导与回归) |
+| P5 Forge 与 NeoForge | **下一步** | 分别接入客户端事件和模组检测，复用公共引导，启动两个客户端验证 |
+| P6–P7 | 待开发 | 三端互读与实机回归、自动构建 |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-P4 参照[旧版入口](../legacy-fabric/src/client/java/org/profilehub/client/ProfilehubClient.java)，复用 [InitScreen](../common/src/main/java/org/profilehub/client/gui/InitScreen.java)。在标题界面就绪后提示，避免打断其他菜单。实例各自保存 `config/profilehub_init`，仅共享 `~/ProfileHub`。具体安排见[迁移方案](architectury-migration.md)。
+P5 参照 [Fabric 入口](../fabric/src/main/java/org/profilehub/fabric/ProfileHubFabric.java)，在各平台客户端注册一次回调并复用 [ProfileHubClient.onEndTick](../common/src/main/java/org/profilehub/client/ProfileHubClient.java)。三个实例各自保留 `config/profilehub_init`，只共享 `~/ProfileHub`。具体安排见[迁移方案](architectury-migration.md#p5-forge-与-neoforge)。
 
 ## 先后顺序
 
