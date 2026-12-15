@@ -73,7 +73,19 @@ Forge 55.1.18 的开发流水线会出现 SRG 中间文件，最终运行名称�
 
 ## P5 Forge 与 NeoForge
 
-分别在两个客户端入口接入原生事件和已装模组检测。每端只注册一次回调，复用公共层的就绪判断和引导状态。验证两个客户端均能启动、打开菜单和独立记录引导，保持公共代码不引用任何加载器的类。
+三端向 [ProfileHubClient.initialize](../common/src/main/java/org/profilehub/client/ProfileHubClient.java) 传入实例路径、按 ID 查询模组的 `Predicate<String>` 和注册事件的 `Runnable`。初始化方法同步执行，第一次创建配置入口与 [FirstRunGuide](../common/src/main/java/org/profilehub/client/FirstRunGuide.java) 后才注册事件。重复调用直接返回，保留原实例、查询方法和引导进度。见[重复初始化测试](../common/src/test/java/org/profilehub/client/ProfileHubClientTest.java)。
+
+| 平台入口 | 客户端 tick 结束事件 | `ProfileHubClient.isModLoaded(id)` 的查询来源 |
+| --- | --- | --- |
+| [Fabric](../fabric/src/main/java/org/profilehub/fabric/ProfileHubFabric.java) | `ClientTickEvents.END_CLIENT_TICK` | `FabricLoader.getInstance().isModLoaded(id)` |
+| [Forge 55.1.18](../forge/src/main/java/org/profilehub/forge/ProfileHubForge.java) | `MinecraftForge.EVENT_BUS` 上的 `TickEvent.ClientTickEvent.Post` | `net.minecraftforge.fml.ModList.get().isLoaded(id)` |
+| [NeoForge 21.5.101](../neoforge/src/main/java/org/profilehub/neoforge/ProfileHubNeoForge.java) | `NeoForge.EVENT_BUS` 上的 `net.neoforged.neoforge.client.event.ClientTickEvent.Post` | `net.neoforged.fml.ModList.get().isLoaded(id)` |
+
+对照上述版本的事件类、事件总线和 Mojang 映射核对签名。两个 `Post` 事件都由游戏事件总线派发，在回调中把 `Minecraft.getInstance()` 交给 `ProfileHubClient.onEndTick`。Forge 在 `FMLEnvironment.dist.isClient()` 判断后才进入客户端逻辑，引用游戏客户端类的回调放在内部类中。NeoForge 沿用 `@Mod(dist = Dist.CLIENT)`。三端均沿用 P4 的连续 40 tick 判定，未增加额外的引导触发点。
+
+公共层只接收查询函数，不依赖加载器或 Architectury API。查询使用当前平台实际的模组 ID。P5 保留 1.0 JSON 和现有读写策略，按安装状态筛选配置留给 P7 之后的[智能导入](smart-import.md)。
+
+Forge 55.1.18 会检查模组资源包的元数据。[pack.mcmeta](../forge/src/main/resources/pack.mcmeta) 只放在 Forge 模块中，`pack_format` 取自原版 1.21.5 客户端 `version.json` 的 `pack_version.resource`（55）。NeoForge 21.5.101 的 `ResourcePackLoader` 支持缺省元数据。见[加载警告及客户端回归记录](compatibility.md#p5-forge-与-neoforge)。
 
 ### 1.21.5 映射速查
 
@@ -100,6 +112,7 @@ python3 scripts/verify_jars.py
 ```
 
 - **静态检查**：用 `jar tf`、`javap -v` 检查各模块 `build/libs/` 下最终包。核对入口、模组 ID、版本范围、图标、许可证、公共类和 Mixin。排除重复类、其他平台元数据及残留的占位符。Fabric 标题注入目标为 `method_25426` 和 `method_25394`，两个 Forge 平台为 `init` 和 `render`。
+- [检查脚本](../scripts/verify_jars.py)也核对客户端依赖声明、各端的模组查询方法、事件类型、注册调用点及公共回调映射。静态调用点的数量不能证明运行时只注册一次，需配合重复初始化测试和客户端记录。
 
 ## P6–P7 回归与交付
 

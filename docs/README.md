@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-15，**P4 Fabric 首次引导与回归已完成，下一步是 P5 Forge 与 NeoForge 事件接入**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p4`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+截至 2026-12-15，**P5 Forge 与 NeoForge 事件接入已完成，下一步是 P6 三端完整客户端回归及配置互通**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p5`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -15,11 +15,12 @@
 | P2 共享配置 | 已完成 | `30a62fd` 和 `b9e74cb` 迁移配置类，保护实例专属设置和换行符。9 项测试、三端构建和[旧格式互读](compatibility.md#p2-共享配置)通过 |
 | P3 共享界面 | 已完成 | `f61163b` 和 `95bfb5b` 接入五个界面和标题按钮。14 项测试、三端构建和静态检查通过。见 [Fabric 菜单实测](compatibility.md#p3-共享界面) |
 | P4 Fabric 回归 | 已完成 | `4288362`、`d78d518` 接入实例引导和 Fabric 事件。`76dad23`、`20bc177` 补齐旧版配置回归并修复音频设备名截断。21 项测试、三端构建和静态检查通过。见 [Fabric 双实例实测](compatibility.md#p4-fabric-首次引导与回归) |
-| P5 Forge 与 NeoForge | **下一步** | 分别接入客户端事件和模组检测，复用公共引导，启动两个客户端验证 |
-| P6–P7 | 待开发 | 三端互读与实机回归、自动构建 |
+| P5 Forge 与 NeoForge | 已完成 | `8a2e920` 接入三端模组查询和一次性事件注册，`e9193d3` 修复 Forge 加载警告，`ed0d241` 扩展静态检查。22 项测试、三端构建和静态检查通过。见[客户端实测](compatibility.md#p5-forge-与-neoforge) |
+| P6 三端回归 | **下一步** | 在同一版本的三端最终包上完成客户端回归和双向配置互通，验证可选模组、失败路径和联机 |
+| P7 构建与交付 | 待开发 | 自动构建、校验并归档各平台发行包 |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-P5 参照 [Fabric 入口](../fabric/src/main/java/org/profilehub/fabric/ProfileHubFabric.java)，在各平台客户端注册一次回调并复用 [ProfileHubClient.onEndTick](../common/src/main/java/org/profilehub/client/ProfileHubClient.java)。三个实例各自保留 `config/profilehub_init`，只共享 `~/ProfileHub`。具体安排见[迁移方案](architectury-migration.md#p5-forge-与-neoforge)。
+P6 先准备三个独立的 1.21.5 游戏目录，共用一个临时 JVM `user.home`。各实例独立保留 `config/profilehub_init`，只共享 `~/ProfileHub`。按[验收清单](compatibility.md#迁移后新增验收项)跑通 Fabric → NeoForge → Forge → Fabric 和反向流程，重启后比较选项、按键、资源包与无关文件。已接入的[模组查询](architectury-migration.md#p5-forge-与-neoforge)尚未改变导入策略。
 
 ## 先后顺序
 

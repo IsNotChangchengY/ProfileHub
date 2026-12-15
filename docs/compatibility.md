@@ -4,7 +4,7 @@
 
 ## Fabric 1.0 发布包
 
-**2026-12-12 实测，核心流程通过范围为 Minecraft 1.21 至 1.21.5，含两端。** 这份结论限定于下列 Fabric 发布包。迁移后的 1.21.5 测试包见 [P4 独立记录](#p4-fabric-首次引导与回归)。
+**2026-12-12 实测，核心流程通过范围为 Minecraft 1.21 至 1.21.5，含两端。** 这份结论限定于下列 Fabric 发布包。迁移后的 1.21.5 测试包见 [P4 Fabric](#p4-fabric-首次引导与回归) 和 [P5 Forge 与 NeoForge](#p5-forge-与-neoforge)。
 
 - 文件为 [ProfileHub-1.0.jar](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)，标签 `ph1.0+mc1.21`，SHA-256 为 `679e30fa02dfb50c714bd75f3dd88e013fe236163057601b2cef83ecb6a917ad`。
 - [构建参数](https://github.com/IsNotChangchengY/ProfileHub/blob/4a0bb94/gradle.properties)与 JAR 清单均指向 1.21.5。原版使用 Fabric Loom 1.17.13、Yarn `1.21.5+build.1`，Fabric API 为 `0.128.2+1.21.5`。
@@ -116,6 +116,38 @@
 
 **验证边界**　演示客户端仅加载菜单测试所需资源，日志中的缺失音效、Yggdrasil 公钥和 Realms 请求失败未影响本地测试。Forge、NeoForge 尚未启动，真实整合包、音频硬件、可选模组运行行为和联机仍待验证。该结果不扩大正式版支持范围。
 
+### P5 Forge 与 NeoForge
+
+2026-12-15 验证 `ed0d241`。Minecraft 1.21.5、JDK 21.0.13、Gradle Wrapper 9.6.1 和 P1 锁定的加载器版本。以下结果只适用于开发测试包。
+
+| 最终 JAR | SHA-256 |
+| --- | --- |
+| `ProfileHub-1.0.0-dev.p5+mc1.21.5-fabric.jar` | `afac6394da915414216c83a0f5a130a67e11dc6803eee898f3310ceb6c9ff502` |
+| `ProfileHub-1.0.0-dev.p5+mc1.21.5-forge.jar` | `a0b3bb15a44fc3fa5e9d7995f859ad583010268be32b2a40b51ea514c3ec2d21` |
+| `ProfileHub-1.0.0-dev.p5+mc1.21.5-neoforge.jar` | `2c54b8b894012086bbc66e44121731e274556e6db34a194ede5778e656f6cd11` |
+
+**自动化测试与构建**　按[构建命令](architectury-migration.md#构建与静态检查)完成三端联网构建和离线强制重建，再从 `git archive ed0d241` 导出的干净源码离线重建。三轮对应 JAR 的 SHA-256 一致。公共层 22 项测试通过，含重复初始化、注册次数及模组查询。三个平台模块没有单独的 JUnit 测试。
+
+**静态检查**　三个最终包均通过 [verify_jars.py](../scripts/verify_jars.py)。核对原生入口、客户端声明、结束事件、注册调用点、模组查询、公共回调和映射。公共类未引用加载器类，未引入 Architectury API。在临时的 `javap` 输出中分别模拟重复注册、改用开始事件和缺失查询方法，三端均检出错误。
+
+**Forge 启动警告**　首次试装时，Forge 55.1.18 在进入标题前显示 `failed to load a valid ResourcePackInfo`。日志为 `Missing metadata in pack mod:profilehub`。`e9193d3` 补入 [pack.mcmeta](../forge/src/main/resources/pack.mcmeta)，格式为 55。新检查能拒绝缺失元数据的旧包，换用上表中的 Forge 包和全新目录后警告消失。
+
+**客户端实测**　Linux x86_64、Xvfb、演示模式、800×560、GUI 缩放 2。使用官方安装器准备 Forge 55.1.18 和 NeoForge 21.5.101，分别把对应的最终 JAR 放入实例 `mods/`。每端两个游戏目录，均不预建标记。所有实例共用一个临时 JVM `user.home`，预置下文的 `Sample.json`。首次启动用临时 Java 观察工具读取界面、遮罩和模组查询结果，不修改游戏类或发行包。二次启动不带观察工具。
+
+| 平台 | 实例 A 首次启动 | 实例 A 二次启动 | 实例 B 首次启动 |
+| --- | --- | --- | --- |
+| Forge 55.1.18 | 欢迎页和辅助功能设置未被打断。引导、跳过、标题入口和配置操作通过 | 中文标题，视距 12，未重复引导 | 标题上的 `ForgeLoadingOverlay` 消失约 2 秒后显示引导 |
+| NeoForge 21.5.101 | 欢迎页和辅助功能设置未被打断。引导、跳过、标题入口和配置操作通过 | 中文标题，视距 12，未重复引导 | 标题上的 `NeoForgeLoadingOverlay` 消失约 2 秒后显示引导 |
+
+1. **引导与隔离**　A 启用原版欢迎页，在辅助功能设置停留超过 40 tick，均无标记。继续进入标题约两秒后显示引导。跳过后只有一个 Profiles 按钮，悬停提示可见。B 关闭原版欢迎页，观察到标题已就绪但仍有加载遮罩时未写标记。引导出现后点击「保存或加载配置」进入列表。四个实例各自生成独立的空文件 `config/profilehub_init`。
+2. **保存与删除**　两端分别保存 `forge`、`neoforge`。两份 JSON 都有 25 个视频键、13 个音频键、1 个语言键和 32 个辅助功能键，逐项匹配当前实例。详情可滚动。取消删除后文件逐字节不变，确认删除后文件和列表项消失。
+3. **加载与重启**　两端分别加载 `Sample` 后点击「退出游戏」。核对 `options.txt` 只有视距从 8 改为 12、语言从 `en_us` 改为 `zh_cn`，跳跃键 J 和资源包列表未变。再次启动后在视频设置中确认视距，能从标题打开列表。退出后选项文件与上次退出时逐字节一致，标记文件的修改时间未变。
+4. **模组查询与注册**　两个平台都识别出 `minecraft`、`profilehub` 和自身加载器，对另一加载器、未安装的 `sodium` 和虚构 ID 返回否。上表六次启动均正常退出，每次只有一条初始化日志。
+
+**Fabric 补测**　Loader 0.19.3、Fabric API `0.128.2+1.21.5`，另用一个新实例启动一次。欢迎页无标记，继续后显示引导。跳过、悬停提示、打开 Profiles 列表和正常退出通过。查询能识别 `fabricloader`、`fabric-api`、`profilehub` 和 `minecraft`，对 `forge`、`neoforge` 和虚构 ID 返回否。未在 P5 重跑 P4 的全部 Fabric 场景。
+
+**验证边界**　仅准备菜单所需资源，缺失音效、Yggdrasil 公钥及 Realms 请求失败未影响本地菜单测试。尚未完成三端双向配置互通、真实整合包、可选模组实际运行、音频硬件或连接未装 ProfileHub 的服务器验证。正式版支持范围不变。
+
 ## 如何复现 1.0 的测试
 
 1. 每个版本使用独立游戏目录和临时 JVM `user.home`，仅放入上表对应的 Fabric API 与校验过的 1.0 发布包。使用客户端 JVM 参数 `-Duser.home=<临时绝对路径>`。测试数据不得指向日常使用的配置库。
@@ -135,7 +167,7 @@
 
 ## 迁移后新增验收项
 
-P4 已验证下述部分 Fabric 流程。后续仍须在各平台发行包上逐项验收，记录提交、JAR 校验值、游戏和加载器版本、依赖版本、测试步骤与结果。
+P4 和 P5 已验证各端的部分流程。P6 用同一开发版本的三个最终包逐项验收，记录提交、JAR 校验值、游戏和加载器版本、依赖版本、测试步骤与结果。
 
 - 每个平台使用自己的游戏目录。首次安装时在没有标记的情况下检查引导、跳过、再次启动。切换窗口大小后标题入口只有一个，按钮和悬停提示可用。
 - 除上述最小样例外，再用 1.0 完整 JSON 测试保存、列表、详情滚动、应用、取消删除、确认删除、退出并手动重启。核对按键、资源包和不相关配置未改变。
