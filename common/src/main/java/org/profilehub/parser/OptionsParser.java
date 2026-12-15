@@ -152,6 +152,11 @@ public final class OptionsParser {
             if (value.contains("\r") || value.contains("\n")) {
                 throw new IOException("Multiline option: " + entry.getKey());
             }
+            // 1.21.5 按 JSON 字符串读取设备名。旧配置中的裸值遇到冒号或空格会被截断。
+            if (entry.getKey().equals("soundDevice")
+                    && !(value.length() >= 2 && value.startsWith("\"") && value.endsWith("\""))) {
+                value = GSON.toJson(value);
+            }
             updates.put(entry.getKey(), value);
         }
 

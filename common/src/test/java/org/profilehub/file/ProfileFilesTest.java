@@ -37,7 +37,9 @@ class ProfileFilesTest {
         files.apply(files.load("Legacy"));
         var restarted = new ProfileFiles(root, game);
         restarted.save("Copy");
-        assertEquals(expected, JsonParser.parseString(Files.readString(root.resolve("Copy.json"))));
+        var exported = expected.deepCopy().getAsJsonObject();
+        exported.getAsJsonObject("audio").addProperty("soundDevice", "\"扬声器: USB\"");
+        assertEquals(exported, JsonParser.parseString(Files.readString(root.resolve("Copy.json"))));
         assertTrue(Files.readString(options).startsWith(local));
         assertEquals("{}", Files.readString(other));
         assertTrue(Files.isRegularFile(marker));

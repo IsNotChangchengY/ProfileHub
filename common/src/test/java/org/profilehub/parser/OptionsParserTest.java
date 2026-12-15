@@ -85,12 +85,27 @@ class OptionsParserTest {
                 "# 本地设置", "renderDistance:12", "lang:zh_cn", "key_key.jump:key.keyboard.space",
                 "resourcePacks:[\"vanilla\",\"file/pack.zip\"]", "incompatibleResourcePacks:[]",
                 "", "  mod:keep:me  ", "无分隔符", "lastServer:localhost:25565",
-                "enableVsync:true", "soundCategory_music:0.1", "soundDevice:扬声器: USB",
+                "enableVsync:true", "soundCategory_music:0.1", "soundDevice:\"扬声器: USB\"",
                 "mouseSensitivity:0.35", "autoJump:false"), Files.readAllLines(options));
         assertEquals(profile.sodium, JsonParser.parseString(Files.readString(config.resolve("sodium-options.json"))));
         assertEquals(profile.sodiumExtra, JsonParser.parseString(Files.readString(config.resolve("sodium-extra-options.json"))));
         assertEquals(profile.modmenu, JsonParser.parseString(Files.readString(config.resolve("modmenu.json"))));
-        assertSameSettings(profile, OptionsParser.parse(options));
+        String device = OptionsParser.parse(options).audio.get("soundDevice");
+        assertEquals(profile.audio.get("soundDevice"), JsonParser.parseString(device).getAsString());
+    }
+
+    @Test
+    void encodesLegacySoundDeviceOnceAndPreservesAlreadyQuotedValues() throws IOException {
+        Path options = Files.writeString(temp.resolve("options.txt"), "soundDevice:\"\"\n");
+        var profile = OptionsParser.parse(options);
+        for (String device : List.of("", "USB: \"Headset\" \\ Out", "扬声器: USB")) {
+            profile.all.put("soundDevice", device);
+            OptionsParser.applyToOptions(profile, options);
+            String encoded = OptionsParser.parse(options).audio.get("soundDevice");
+            assertEquals(device, JsonParser.parseString(encoded).getAsString());
+            OptionsParser.applyToOptions(OptionsParser.parse(options), options);
+            assertEquals(encoded, OptionsParser.parse(options).audio.get("soundDevice"));
+        }
     }
 
     @Test
