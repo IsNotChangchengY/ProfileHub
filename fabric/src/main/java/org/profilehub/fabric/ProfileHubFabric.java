@@ -8,7 +8,8 @@ import org.profilehub.client.ProfileHubClient;
 public final class ProfileHubFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ProfileHubClient.initialize(FabricLoader.getInstance().getGameDir());
-        ClientTickEvents.END_CLIENT_TICK.register(ProfileHubClient::onEndTick);
+        var loader = FabricLoader.getInstance();
+        ProfileHubClient.initialize(loader.getGameDir(), loader::isModLoaded,
+                () -> ClientTickEvents.END_CLIENT_TICK.register(ProfileHubClient::onEndTick));
     }
 }
