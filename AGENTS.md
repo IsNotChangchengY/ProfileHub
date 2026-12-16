@@ -6,7 +6,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 1. 先读 [开发路线与进度](docs/README.md)，再检查 `git status --short --branch` 和 `git log -1 --oneline`。若代码已推进，以当前分支的实现和可复现测试为准。
 2. 最近发布的基线是 **Fabric 1.0**（`ph1.0+mc1.21`，`4a0bb94`）。保留的完整工程在 `legacy-fabric/`，修订版 `1.0+compat` 收紧了游戏版本声明。原发布标签不变。
-3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P5。`refactor/architectury-1.21.5` 的 `1.0.0-dev.p5` 已接入三端原生事件和模组查询。Forge 55.1.18 与 NeoForge 21.5.101 的 1.21.5 演示客户端通过首次引导、跳过、重启和配置读写验证。下一项是 **P6**，使用同一版三端最终包做完整回归和双向配置互通，按[验收清单](docs/compatibility.md#迁移后新增验收项)记录未测项。P7 再做自动构建与交付。保留旧工程供回归。若本次任务仅涉及规划或文档，就按该范围交付。
+3. [Architectury 迁移](docs/architectury-migration.md) 已推进到 P6。`refactor/architectury-1.21.5` 的 `1.0.0-dev.p6` 已完成三端菜单、双向互通回归。见[结果与未测边界](docs/compatibility.md#p6-三端客户端与配置互通)。下一项是 **P7**，用 GitHub Actions 构建、检查、归档三个成品，保留 1.0 发布包。联机还需有多人游戏权限的账号和未安装 ProfileHub 的隔离服务器。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。[智能导入](docs/smart-import.md) 排在三端迁移之后。
 
 ## 构建与验证
@@ -21,6 +21,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 - 保留模组 ID `profilehub`、`org.profilehub` 包名、`~/ProfileHub/<名称>.json` 和旧配置读取能力。`config/profilehub_init` 留在每个游戏实例内。不要把用户配置、游戏文件、日志或构建缓存提交到仓库。
 - 迁移时把解析、界面和通用客户端逻辑放进 `common`。加载器入口、事件注册、运行目录和模组检测由平台模块提供。保留客户端边界，避免要求服务器安装。
 - 用 `ProfileHubClient.initialize` 统一控制一次性注册，将客户端 tick 结束事件交给 `onEndTick`。不要再加一套引导计时器。Forge 的 `pack.mcmeta` 要随游戏资源包格式核对，缺失会在进入标题前弹出警告。
+- 保持「应用并退出」确认后才写入。原版选项页会在离开时重新保存内存值。回归时确认取消、Esc 和失败都不退出，成功后重启并从游戏内选项重新保存，核对 71 项和实例专属设置。
 - 提交前在本地核对 Git 配置，避免将个人信息写入仓库文件。
 - 迁移与功能修改分开提交。使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)，例如 `build: configure Architectury subprojects`、`fix(import): report failed writes`、`docs: update the compatibility matrix`。
 - 完成一个阶段后，更新 `docs/README.md` 的进度、验证证据和下一步，并同步本页的接手说明。版本支持有变时同时核对加载器元数据、README 和兼容性文档。

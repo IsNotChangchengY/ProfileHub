@@ -114,7 +114,14 @@ python3 scripts/verify_jars.py
 - **静态检查**：用 `jar tf`、`javap -v` 检查各模块 `build/libs/` 下最终包。核对入口、模组 ID、版本范围、图标、许可证、公共类和 Mixin。排除重复类、其他平台元数据及残留的占位符。Fabric 标题注入目标为 `method_25426` 和 `method_25394`，两个 Forge 平台为 `init` 和 `render`。
 - [检查脚本](../scripts/verify_jars.py)也核对客户端依赖声明、各端的模组查询方法、事件类型、注册调用点及公共回调映射。静态调用点的数量不能证明运行时只注册一次，需配合重复初始化测试和客户端记录。
 
-## P6–P7 回归与交付
+## P6 客户端回归与配置互通
 
-- **P6 客户端回归**：按[兼容性文档](compatibility.md)用发行包在干净实例中运行，验证三端互读、可选模组缺席和失败路径。分别标记已验证的平台和版本。
-- **P7 自动构建**：在 PR 和分支构建中使用 JDK 21、Wrapper 与公共层测试，分别验证并归档三个成品。建议文件名 `ProfileHub-<版本>+mc1.21.5-<加载器>.jar`。排除开发包、源码包和中间产物。发布前核对安装说明、支持矩阵、升级与回退步骤，保留原版下载。
+[验收记录](compatibility.md#p6-三端客户端与配置互通)列出 `1.0.0-dev.p6` 的三端成品校验值、测试矩阵、双向传递步骤和未验证范围。构建与事件接入沿用 P5。
+
+- P6 调整了 P3 的加载顺序。[SubMenu](../common/src/main/java/org/profilehub/client/gui/SubMenu.java) 先打开 [RestartConfirmScreen](../common/src/main/java/org/profilehub/client/gui/RestartConfirmScreen.java)。取消或按 Esc 不写入。点击「应用并退出」时，`applyAndExit()` 重读配置，应用成功再调用 `Minecraft.stop()`。失败返回详情并显示错误。保留「稍后退出」会让原版设置页有机会将内存旧值写回。
+- [OptionsParser](../common/src/main/java/org/profilehub/parser/OptionsParser.java) 严格读取 JSON 对象，拒绝空配置和错误结构。导出时，缺失的可选文件对应空分类，损坏的文件会让本次保存失败。导入前先检查要写入的实例文件，已知路径错误不再导致先改原版设置。
+- 七个分类、白名单、追加缺键及非空模组配置整文件写入的策略不变。尚未按模组安装状态筛选。文件级预检不能保证多文件写入原子性，字段合并和恢复机制见[智能导入计划](smart-import.md)。
+
+## P7 自动构建与交付
+
+在 PR 和分支构建中使用 JDK 21、Wrapper 与公共层测试，分别验证并归档三个成品。保留现有文件名 `ProfileHub-<版本>+mc1.21.5-<加载器>.jar`。排除开发包、源码包和中间产物。发布前核对安装说明、支持矩阵、升级与回退步骤，保留原版下载。

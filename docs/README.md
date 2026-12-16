@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-15，**P5 Forge 与 NeoForge 事件接入已完成，下一步是 P6 三端完整客户端回归及配置互通**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p5`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+截至 2026-12-16，**P6 已完成三端客户端与双向互通回归，下一步是 P7 自动构建与交付**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p6`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -16,11 +16,11 @@
 | P3 共享界面 | 已完成 | `f61163b` 和 `95bfb5b` 接入五个界面和标题按钮。14 项测试、三端构建和静态检查通过。见 [Fabric 菜单实测](compatibility.md#p3-共享界面) |
 | P4 Fabric 回归 | 已完成 | `4288362`、`d78d518` 接入实例引导和 Fabric 事件。`76dad23`、`20bc177` 补齐旧版配置回归并修复音频设备名截断。21 项测试、三端构建和静态检查通过。见 [Fabric 双实例实测](compatibility.md#p4-fabric-首次引导与回归) |
 | P5 Forge 与 NeoForge | 已完成 | `8a2e920` 接入三端模组查询和一次性事件注册，`e9193d3` 修复 Forge 加载警告，`ed0d241` 扩展静态检查。22 项测试、三端构建和静态检查通过。见[客户端实测](compatibility.md#p5-forge-与-neoforge) |
-| P6 三端回归 | **下一步** | 在同一版本的三端最终包上完成客户端回归和双向配置互通，验证可选模组、失败路径和联机 |
-| P7 构建与交付 | 待开发 | 自动构建、校验并归档各平台发行包 |
+| P6 三端回归 | 核心回归通过，联机待测 | `84a49fc`、`8fd11c0` 修复输入和路径错误，`70f73ec` 修复延后退出导致的设置回退。`a910165` 的 30 项测试、三端构建、静态检查及两轮共六次客户端互通通过。见[实测矩阵](compatibility.md#p6-三端客户端与配置互通) |
+| P7 构建与交付 | **下一步** | 在分支和 PR 上自动构建、校验并归档各平台发行包 |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-P6 先准备三个独立的 1.21.5 游戏目录，共用一个临时 JVM `user.home`。各实例独立保留 `config/profilehub_init`，只共享 `~/ProfileHub`。按[验收清单](compatibility.md#迁移后新增验收项)跑通 Fabric → NeoForge → Forge → Fabric 和反向流程，重启后比较选项、按键、资源包与无关文件。已接入的[模组查询](architectury-migration.md#p5-forge-与-neoforge)尚未改变导入策略。
+P7 沿用[锁定版本与构建命令](architectury-migration.md#构建与静态检查)，用 JDK 21、Wrapper 和 Python 3.11+ 跑公共层测试与三端检查，按平台归档最终 JAR 和 SHA-256。区分 CI 结果与客户端、联机实测。演示模式没有多人游戏入口，仍需复测连接未装 ProfileHub 的本地隔离服务器。真实整合包和物理音频设备同样未验证。保留[智能导入](smart-import.md)在 P7 之后的顺序。
 
 ## 先后顺序
 

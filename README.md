@@ -4,9 +4,9 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-本分支的 `1.0.0-dev.p5` 是 Minecraft 1.21.5 的三加载器迁移测试包。Fabric、Forge 和 NeoForge 都会在新实例首次进入标题界面后显示引导。选择「跳过」后，仍可从 Profiles 按钮进入。不同实例共享配置库，各自保留引导标记。Forge 和 NeoForge 已用演示客户端验证首次引导、重启和配置读写，三端完整互通测试留在 P6。详见[测试记录](docs/compatibility.md#p5-forge-与-neoforge)。
+本分支的 `1.0.0-dev.p6` 是 Minecraft 1.21.5 的三加载器开发测试包。Fabric、Forge 和 NeoForge 各用对应的 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[三端测试记录](docs/compatibility.md#p6-三端客户端与配置互通)。
 
-测试包仍会覆盖同名配置及部分模组的整份配置文件，试用前请备份。
+**测试包的加载方式有变化。** 在详情页点击「加载配置」，再点「应用并退出」才会写入设置。取消或按 Esc 可返回详情。成功后请从启动器手动重启。同名保存仍会覆盖原文件，导入时可能整份替换 Sodium、Sodium Extra 和 Mod Menu 的配置，包括未安装模组的残留文件。试用前请备份。
 
 ## 安装 Fabric 1.0
 
@@ -14,7 +14,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 2. 将 `ProfileHub-1.0.jar` 和与当前游戏版本匹配的 Fabric API 放入实例的 `mods/` 目录。
 3. 启动游戏。首次引导可以进入配置管理，也可以跳过。此后可从标题界面的「Profiles」按钮进入。
 
-## 保存、加载与删除
+## Fabric 1.0 的保存、加载与删除
 
 - **保存**　输入配置名称，点击「保存该客户端的配置」。多个实例通过同一系统用户的 `~/ProfileHub/<名称>.json` 共享配置。Windows 下目录为 `%USERPROFILE%\ProfileHub`。
 - **加载**　从列表选择配置，在详情页点击「加载配置」。点击「确定」会退出游戏，之后需要从启动器手动启动。
