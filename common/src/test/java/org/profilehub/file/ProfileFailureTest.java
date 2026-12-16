@@ -1,0 +1,56 @@
+package org.profilehub.file;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ProfileFailureTest {
+    @TempDir
+    Path temp;
+
+    @Test
+    void rejectsEmptyOrUnusableProfilesEvenIfTheFileChangedAfterOpening() throws IOException {
+        var files = new ProfileFiles(temp, temp);
+        Path options = Files.writeString(temp.resolve("options.txt"), "lang:en_us");
+        Path profile = Files.writeString(temp.resolve("Test.json"), "{\"language\":{\"lang\":\"zh_cn\"}}");
+        assertEquals("zh_cn", files.load("Test").language.get("lang"));
+        for (String invalid : List.of("", "null", "{}", "{\"audio\":{}}", "{\"video\":{\"key_key.jump\":\"a\"}}",
+                "{\"language\":{\"lang\":[\"zh_cn\"]}}", "{language:{lang:zh_cn}}", "{\"video\":")) {
+            Files.writeString(profile, invalid);
+            assertThrows(IOException.class, () -> files.load("Test"), invalid);
+            assertEquals("lang:en_us", Files.readString(options));
+        }
+    }
+
+    @Test
+    void malformedOptionalFileCannotSilentlyEraseASavedSection() throws IOException {
+        var files = new ProfileFiles(temp, temp);
+        Files.writeString(temp.resolve("options.txt"), "lang:en_us");
+        Path config = Files.createDirectory(temp.resolve("config"));
+        Path mod = Files.writeString(config.resolve("sodium-options.json"), "{\"quality\":true}");
+        files.save("Test");
+        Path saved = temp.resolve("Test.json");
+        byte[] original = Files.readAllBytes(saved);
+        for (String invalid : List.of("{", "[]", "null", "")) {
+            Files.writeString(mod, invalid);
+            assertThrows(IOException.class, () -> files.save("Test"));
+            assertArrayEquals(original, Files.readAllBytes(saved));
+        }
+    }
+
+    @Test
+    void emptyOptionsCannotReplaceAWorkingProfile() throws IOException {
+        var files = new ProfileFiles(temp, temp);
+        Path options = Files.writeString(temp.resolve("options.txt"), "lang:en_us");
+        files.save("Test");
+        Files.writeString(options, "");
+        assertThrows(IOException.class, () -> files.save("Test"));
+        assertEquals("en_us", files.load("Test").language.get("lang"));
+    }
+}

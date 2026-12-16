@@ -1,6 +1,5 @@
 package org.profilehub.file;
 
-import com.google.gson.JsonParseException;
 import org.profilehub.parser.OptionsParser;
 
 import java.io.IOException;
@@ -65,11 +64,7 @@ public final class ProfileFiles {
     }
 
     public OptionsParser.Result load(String name) throws IOException {
-        try {
-            return OptionsParser.loadFromJson(file(name));
-        } catch (JsonParseException | ClassCastException | IllegalStateException | UnsupportedOperationException e) {
-            throw new IOException("Invalid profile JSON", e);
-        }
+        return OptionsParser.loadFromJson(file(name));
     }
 
     public void apply(OptionsParser.Result profile) throws IOException {

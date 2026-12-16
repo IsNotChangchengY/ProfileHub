@@ -4,9 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.google.gson.Strictness;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,8 +18,7 @@ import java.util.StringJoiner;
 
 /** 在实例的 options.txt、可选模组配置和 ProfileHub 1.0 JSON 之间转换。 */
 public final class OptionsParser {
-    private static final Logger LOGGER = LoggerFactory.getLogger(OptionsParser.class);
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     private static final List<String> VANILLA_CATEGORIES = List.of(
             OptionsCategory.VIDEO, OptionsCategory.AUDIO, OptionsCategory.LANGUAGE, OptionsCategory.ACCESSIBILITY);
     private static final String SODIUM_FILE = "sodium-options.json";
@@ -89,20 +86,32 @@ public final class OptionsParser {
         return result;
     }
 
-    private static JsonObject readOptionalFile(Path file) {
-        if (!Files.exists(file)) {
-            return new JsonObject();
-        }
+    private static JsonObject readOptionalFile(Path file) throws IOException {
+        return Files.notExists(file) ? new JsonObject() : readObject(file);
+    }
+
+    private static JsonObject readObject(Path file) throws IOException {
         try {
-            return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-        } catch (IOException | JsonParseException | IllegalStateException e) {
-            LOGGER.error("Failed to parse JSON file: {}", file, e);
-            return new JsonObject();
+            JsonObject object = GSON.fromJson(Files.readString(file), JsonObject.class);
+            if (object == null) {
+                throw new IOException("Expected a JSON object: " + file);
+            }
+            return object;
+        } catch (JsonParseException e) {
+            throw new IOException("Invalid JSON: " + file, e);
+        }
+    }
+
+    private static void requireSettings(Result result) throws IOException {
+        if (result.all.keySet().stream().noneMatch(OptionsCategory::isSyncable)
+                && result.sodium.isEmpty() && result.sodiumExtra.isEmpty() && result.modmenu.isEmpty()) {
+            throw new IOException("No supported settings");
         }
     }
 
     /** 沿用 1.0 的七个分类名和顺序。 */
     public static void saveToJson(Result result, Path filePath) throws IOException {
+        requireSettings(result);
         JsonObject root = new JsonObject();
         for (String category : VANILLA_CATEGORIES) {
             root.add(category, GSON.toJsonTree(result.valuesFor(category)));
@@ -114,18 +123,29 @@ public final class OptionsParser {
     }
 
     public static Result loadFromJson(Path filePath) throws IOException {
-        JsonObject root = JsonParser.parseString(Files.readString(filePath)).getAsJsonObject();
+        JsonObject root = readObject(filePath);
         Result result = new Result(
                 section(root, "sodium"), section(root, "sodium_extra"), section(root, "modmenu"));
         for (String category : VANILLA_CATEGORIES) {
-            section(root, category).asMap().forEach((key, value) ->
-                    result.add(category, key, value.getAsString()));
+            for (var entry : section(root, category).entrySet()) {
+                if (!entry.getValue().isJsonPrimitive()) {
+                    throw new IOException("Invalid option: " + entry.getKey());
+                }
+                result.add(category, entry.getKey(), entry.getValue().getAsString());
+            }
         }
+        requireSettings(result);
         return result;
     }
 
-    private static JsonObject section(JsonObject root, String name) {
-        return root.has(name) ? root.getAsJsonObject(name) : new JsonObject();
+    private static JsonObject section(JsonObject root, String name) throws IOException {
+        if (!root.has(name)) {
+            return new JsonObject();
+        }
+        if (!root.get(name).isJsonObject()) {
+            throw new IOException("Invalid section: " + name);
+        }
+        return root.getAsJsonObject(name);
     }
 
     /** 替换匹配项，按 1.0 的顺序追加目标尚未写出的选项。 */
