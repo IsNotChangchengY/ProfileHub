@@ -22,3 +22,6 @@ hs_err_pid*
 run
 /.trae/
 tool.html
+
+# Python verification scripts
+__pycache__/

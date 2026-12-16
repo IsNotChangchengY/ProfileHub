@@ -1,10 +1,15 @@
 """用 Python 3.11+ 和 JDK 21 检查三个最终 JAR。先执行三端 build。"""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 import tomllib
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,13 +114,22 @@ def verify_client(platform, output):
     check(f"{lookup}:(Ljava/lang/String;)Z" in output, f"{platform} 未接入模组检测")
 
 
-def verify(platform, props):
+def filename_for(platform, props):
+    for key in ("mod_version", "minecraft_version"):
+        check(re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+_-]*", props[key]), f"无效版本号 {key}")
+    return f"ProfileHub-{props['mod_version']}+mc{props['minecraft_version']}-{platform}.jar"
+
+
+def verify(platform, props, path):
     name, metadata, loader = PLATFORMS[platform]
     entry = f"org/profilehub/{platform}/ProfileHub{name}"
-    filename = f"ProfileHub-{props['mod_version']}+mc{props['minecraft_version']}-{platform}.jar"
-    path = ROOT / platform / "build/libs" / filename
+    filename = filename_for(platform, props)
+    check(path.name == filename and path.is_file() and not path.is_symlink(), f"缺少或无效的成品 {path}")
     with ZipFile(path) as jar:
         files = jar.namelist()
+        # 当前 Loom remapJar 将清单置于首项，Gradle 的未重映射 dev 包则以目录开头。
+        check(files[:1] == ["META-INF/MANIFEST.MF"], f"{filename} 缺少发行包首项清单")
+        check(jar.testzip() is None, f"{filename} CRC 校验失败")
         check(len(files) == len(set(files)), f"{filename} 含重复文件")
         check("architectury.common.json" not in files, "含公共模块元数据")
         check(not any(f.startswith("architectury_inject_") for f in files), "含随机命名的平台注入类")
@@ -187,14 +201,77 @@ def verify(platform, props):
     for method in (apply, stop):
         check(sum(": invoke" in line and method in line for line in output.splitlines()) == 1,
               f"界面应只有一个调用点 {method}")
-    print(filename, hashlib.sha256(path.read_bytes()).hexdigest())
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-if __name__ == "__main__":
-    properties = dict(
+def read_properties():
+    return dict(
         line.split("=", 1)
         for line in (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines()
         if "=" in line and not line.startswith("#")
     )
-    for loader_id in PLATFORMS:
-        verify(loader_id, properties)
+
+
+def build_paths(root, props):
+    return {p: root / p / "build/libs" / filename_for(p, props) for p in PLATFORMS}
+
+
+def checksums(paths, props):
+    # 固定平台顺序、两个空格和 LF，兼容 sha256sum --strict --check。
+    return "".join(f"{verify(p, props, paths[p])}  {paths[p].name}\n" for p in PLATFORMS)
+
+
+def check_tests(directory):
+    suites = [ElementTree.parse(f).getroot() for f in directory.glob("TEST-*.xml")]
+    totals = {k: sum(int(s.attrib[k]) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+    check(totals["tests"] > totals["skipped"] and not totals["failures"] and not totals["errors"],
+          "没有成功执行的 JUnit 测试或存在失败")
+    return totals
+
+
+def stage(root, props):
+    output = root / "build/delivery"
+    check(not output.parent.is_symlink() and not output.is_symlink(), "交付目录不能是符号链接")
+    if output.exists():
+        shutil.rmtree(output)
+    totals = check_tests(root / "common/build/test-results/test")
+    output.parent.mkdir(exist_ok=True)
+    # 仅复制预期文件。在副本上完成全部检查后，再一次性移入交付目录。
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        paths = {}
+        for platform, src in build_paths(root, props).items():
+            check(src.is_file() and not src.is_symlink(), f"缺少或无效的成品 {src}")
+            paths[platform] = Path(tmp) / src.name
+            shutil.copyfile(src, paths[platform])
+        sums = checksums(paths, props)
+        (Path(tmp) / "SHA256SUMS").write_bytes(sums.encode())
+        Path(tmp).rename(output)
+    return sums, totals
+
+
+def check_delivery(directory, props):
+    paths = {p: directory / filename_for(p, props) for p in PLATFORMS}
+    manifest = directory / "SHA256SUMS"
+    expected = {*paths.values(), manifest}
+    check(set(directory.iterdir()) == expected, "交付目录应仅包含三个成品和 SHA256SUMS")
+    check(manifest.is_file() and not manifest.is_symlink(), "无效的 SHA256SUMS")
+    sums = checksums(paths, props)
+    check(manifest.read_bytes() == sums.encode(), "SHA256SUMS 内容或格式不符")
+    return sums
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stage", action="store_true", help="检查 JUnit 报告并重新生成 build/delivery")
+    mode.add_argument("--check-dir", type=Path, help="复核解压到同一目录的成品和 SHA256SUMS")
+    args = parser.parse_args()
+    properties = read_properties()
+    if args.stage:
+        result, totals = stage(ROOT, properties)
+        print("JUnit", totals)
+    elif args.check_dir:
+        result = check_delivery(args.check_dir, properties)
+    else:
+        result = checksums(build_paths(ROOT, properties), properties)
+    print(result, end="")
