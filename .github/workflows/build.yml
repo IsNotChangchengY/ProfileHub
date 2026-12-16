@@ -1,0 +1,98 @@
+name: ProfileHub build
+
+on:
+  push:
+    branches: [refactor/architectury-1.21.5, main]
+  pull_request:
+    branches: [refactor/architectury-1.21.5, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name != 'push' }}
+
+      - name: Check revision and toolchain
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          java -version
+          javac -version | grep '^javac 21\.'
+          javap -version
+          python3 --version
+          sh gradlew --version
+
+      - name: Test common and build all loaders
+        id: gradle
+        run: sh gradlew :common:test :fabric:build :forge:build :neoforge:build
+
+      - name: Save JUnit reports
+        if: ${{ !cancelled() && steps.gradle.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: common-tests
+          path: |
+            common/build/test-results/test/TEST-*.xml
+            common/build/reports/tests/test/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify and stage distributions
+        run: |
+          python3 scripts/verify_jars.py --stage
+          (cd build/delivery && sha256sum --strict --check SHA256SUMS)
+          python3 -m unittest discover -s scripts -v
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ProfileHub-fabric
+          path: build/delivery/*-fabric.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ProfileHub-forge
+          path: build/delivery/*-forge.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ProfileHub-neoforge
+          path: build/delivery/*-neoforge.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ProfileHub-checksums
+          path: build/delivery/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
