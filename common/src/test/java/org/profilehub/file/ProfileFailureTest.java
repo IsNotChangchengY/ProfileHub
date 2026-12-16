@@ -1,6 +1,8 @@
 package org.profilehub.file;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -52,5 +54,43 @@ class ProfileFailureTest {
         Files.writeString(options, "");
         assertThrows(IOException.class, () -> files.save("Test"));
         assertEquals("en_us", files.load("Test").language.get("lang"));
+    }
+
+    @Test
+    void checksAllDestinationsBeforeChangingOptionsOrEarlierMods() throws IOException {
+        var files = new ProfileFiles(temp, temp);
+        Path options = Files.writeString(temp.resolve("options.txt"), "lang:en_us");
+        Files.writeString(temp.resolve("Test.json"), """
+                {"language":{"lang":"zh_cn"},"sodium":{"new":true},"modmenu":{"compact_list":true}}
+                """);
+        var profile = files.load("Test");
+        Path config = Files.writeString(temp.resolve("config"), "blocked");
+        assertThrows(IOException.class, () -> files.apply(profile));
+        assertEquals("lang:en_us", Files.readString(options));
+        Files.delete(config);
+        Files.createDirectory(config);
+        Path first = Files.writeString(config.resolve("sodium-options.json"), "{\"local\":true}");
+        Files.createDirectory(config.resolve("modmenu.json"));
+        assertThrows(IOException.class, () -> files.apply(profile));
+        assertEquals("lang:en_us", Files.readString(options));
+        assertEquals("{\"local\":true}", Files.readString(first));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void cannotWriteThroughLinksIntoAnotherInstance() throws IOException {
+        var files = new ProfileFiles(temp, temp);
+        Path other = Files.writeString(temp.resolve("other.txt"), "lang:en_us");
+        Path options = Files.createSymbolicLink(temp.resolve("options.txt"), other);
+        Files.writeString(temp.resolve("Test.json"), "{\"language\":{\"lang\":\"zh_cn\"}}");
+        assertThrows(IOException.class, () -> files.apply(files.load("Test")));
+        assertEquals("lang:en_us", Files.readString(other));
+        Files.delete(options);
+        Files.writeString(options, "lang:en_us");
+        Path config = Files.createDirectory(temp.resolve("config"));
+        Files.createSymbolicLink(config.resolve("modmenu.json"), other);
+        Files.writeString(temp.resolve("Test.json"), "{\"modmenu\":{\"compact_list\":true}}");
+        assertThrows(IOException.class, () -> files.apply(files.load("Test")));
+        assertEquals("lang:en_us", Files.readString(other));
     }
 }

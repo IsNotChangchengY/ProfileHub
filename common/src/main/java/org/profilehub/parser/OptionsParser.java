@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
+
 /** 在实例的 options.txt、可选模组配置和 ProfileHub 1.0 JSON 之间转换。 */
 public final class OptionsParser {
     private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
@@ -150,15 +152,34 @@ public final class OptionsParser {
 
     /** 替换匹配项，按 1.0 的顺序追加目标尚未写出的选项。 */
     public static void applyToOptions(Result result, Path optionsFile) throws IOException {
+        if (!Files.isRegularFile(optionsFile, NOFOLLOW_LINKS)) {
+            throw new IOException("Expected a regular file: " + optionsFile);
+        }
         String original = Files.readString(optionsFile);
         String merged = mergeOptions(original, result.all);
+        Path config = optionsFile.resolveSibling("config");
+        Map<Path, JsonObject> mods = new LinkedHashMap<>();
+        mods.put(config.resolve(SODIUM_FILE), result.sodium);
+        mods.put(config.resolve(SODIUM_EXTRA_FILE), result.sodiumExtra);
+        mods.put(config.resolve(MODMENU_FILE), result.modmenu);
+        mods.values().removeIf(JsonObject::isEmpty);
+
+        // 在写入第一份文件前发现已知的路径和权限错误。无法保证后续 I/O 一定成功。
+        for (Path file : mods.keySet()) {
+            boolean writable = Files.notExists(file, NOFOLLOW_LINKS)
+                    ? Files.isWritable(config)
+                    : Files.isRegularFile(file, NOFOLLOW_LINKS) && Files.isWritable(file);
+            if (!Files.isDirectory(config, NOFOLLOW_LINKS) || !writable) {
+                throw new IOException("Cannot write mod config: " + file);
+            }
+        }
         if (!merged.equals(original)) {
             Files.writeString(optionsFile, merged);
         }
-        Path config = optionsFile.resolveSibling("config");
-        writeOptionalFile(config.resolve(SODIUM_FILE), result.sodium);
-        writeOptionalFile(config.resolve(SODIUM_EXTRA_FILE), result.sodiumExtra);
-        writeOptionalFile(config.resolve(MODMENU_FILE), result.modmenu);
+        // 沿用 1.0 的非空模组配置整文件覆盖策略。
+        for (var entry : mods.entrySet()) {
+            Files.writeString(entry.getKey(), GSON.toJson(entry.getValue()));
+        }
     }
 
     private static String mergeOptions(String original, Map<String, String> settings) throws IOException {
@@ -206,12 +227,5 @@ public final class OptionsParser {
         return parts[parts.length - 1].isEmpty()
                 ? merged + missing + separator
                 : merged + separator + missing;
-    }
-
-    /** 1.0 对非空模组配置执行整文件覆盖。 */
-    private static void writeOptionalFile(Path file, JsonObject data) throws IOException {
-        if (!data.isEmpty()) {
-            Files.writeString(file, GSON.toJson(data));
-        }
     }
 }
