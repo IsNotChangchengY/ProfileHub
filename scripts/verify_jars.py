@@ -179,7 +179,14 @@ def verify(platform, props):
     check(f"{GUI}/ProfileMenu".encode() in classes[TITLE], "标题界面没有接入配置菜单")
     for call in (tooltip, outline, draw):
         check(f"{gui}.{call}" in output, f"界面调用映射不符 {call}")
-    check(stop in output, "退出游戏调用映射不符")
+    check(f"REF_invokeVirtual {GUI}/SubMenu.applyAndExit:()V" in output, "确认按钮未接入应用并退出")
+    # 只统计调用指令，退出必须在确认回调中的写入之后。
+    callback = output.partition("void applyAndExit();")[2].split("LineNumberTable:", 1)[0]
+    apply = "org/profilehub/file/ProfileFiles.apply:"
+    check(0 <= callback.find(apply) < callback.find(stop), "未在确认写入后调用退出")
+    for method in (apply, stop):
+        check(sum(": invoke" in line and method in line for line in output.splitlines()) == 1,
+              f"界面应只有一个调用点 {method}")
     print(filename, hashlib.sha256(path.read_bytes()).hexdigest())
 
 

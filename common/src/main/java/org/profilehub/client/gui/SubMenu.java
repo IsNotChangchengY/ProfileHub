@@ -19,7 +19,6 @@ final class SubMenu extends ProfileScreen {
 
     private record Line(String text, boolean heading) {}
 
-    private final ProfileMenu menu;
     private final String name;
     private final List<Line> lines = new ArrayList<>();
     private int offset;
@@ -27,7 +26,6 @@ final class SubMenu extends ProfileScreen {
 
     SubMenu(ProfileMenu menu, String name) {
         super(menu, "配置详情");
-        this.menu = menu;
         this.name = name;
     }
 
@@ -35,7 +33,8 @@ final class SubMenu extends ProfileScreen {
     protected void init() {
         lines.clear();
         error = "";
-        var load = button("加载配置", width / 2 - 139, height - 32, 90, this::apply);
+        var load = button("加载配置", width / 2 - 139, height - 32, 90,
+                () -> minecraft.setScreen(new RestartConfirmScreen(this)));
         button("删除配置", width / 2 - 45, height - 32, 90,
                 () -> minecraft.setScreen(new DeleteConfirmScreen(this, name)));
         button("返回", width / 2 + 49, height - 32, 90, this::onClose);
@@ -68,16 +67,18 @@ final class SubMenu extends ProfileScreen {
         entries.forEach((key, value) -> lines.add(new Line(key + ": " + value, false)));
     }
 
-    private void apply() {
+    // 确认后才写入，并立即退出，避免原版选项菜单用旧的内存值覆盖导入结果。
+    void applyAndExit() {
         var profiles = ProfileHubClient.profiles();
         try {
             profiles.apply(profiles.load(name));
         } catch (IOException e) {
             LOGGER.error("Failed to apply profile: {}", name, e);
+            minecraft.setScreen(this);
             error = "加载失败，请检查配置文件和写入权限。";
             return;
         }
-        minecraft.setScreen(new RestartConfirmScreen(menu.parent));
+        minecraft.stop();
     }
 
     private int visibleLines() {
