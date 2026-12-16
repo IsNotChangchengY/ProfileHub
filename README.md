@@ -4,7 +4,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-本分支的 `1.0.0-dev.p6` 是 Minecraft 1.21.5 的三加载器开发测试包。Fabric、Forge 和 NeoForge 各用对应的 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[三端测试记录](docs/compatibility.md#p6-三端客户端与配置互通)。
+本分支的 `1.0.0-dev.p7` 是 Minecraft 1.21.5 的三加载器开发测试包。Fabric、Forge 和 NeoForge 各用对应的 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [P7 验收记录](docs/compatibility.md#p7-构建与交付)。
 
 **测试包的加载方式有变化。** 在详情页点击「加载配置」，再点「应用并退出」才会写入设置。取消或按 Esc 可返回详情。成功后请从启动器手动重启。同名保存仍会覆盖原文件，导入时可能整份替换 Sodium、Sodium Extra 和 Mod Menu 的配置，包括未安装模组的残留文件。试用前请备份。
 
@@ -42,10 +42,11 @@ sh gradlew -p legacy-fabric build
 sh gradlew :common:test :fabric:build :forge:build :neoforge:build
 ```
 
-各端测试包位于对应模块的 `build/libs/`。每个包已包含 `common` 代码，单个实例只使用对应平台的一个 JAR。可选的静态检查使用 Python 3.11 以上版本和 JDK 的 `javap`。
+各端测试包位于对应模块的 `build/libs/`。每个包已包含 `common` 代码，单个实例只使用对应平台的一个 JAR。使用 Python 3.11+ 和 JDK 的 `javap` 校验成品，生成只含三个 JAR 和 `SHA256SUMS` 的 `build/delivery/`。
 
 ```sh
-python3 scripts/verify_jars.py
+python3 scripts/verify_jars.py --stage
+python3 -m unittest discover -s scripts -v
 ```
 
 具体版本、验收步骤和下一阶段见[开发进度](docs/README.md)和[迁移方案](docs/architectury-migration.md)。

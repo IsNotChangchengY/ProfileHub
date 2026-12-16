@@ -4,7 +4,7 @@
 
 ## Fabric 1.0 发布包
 
-**2026-12-12 实测，核心流程通过范围为 Minecraft 1.21 至 1.21.5，含两端。** 这份结论限定于下列 Fabric 发布包。迁移后的 1.21.5 测试包见 [P4 Fabric](#p4-fabric-首次引导与回归)、[P5 Forge 与 NeoForge](#p5-forge-与-neoforge) 和 [P6 互通记录](#p6-三端客户端与配置互通)。
+**2026-12-12 实测，核心流程通过范围为 Minecraft 1.21 至 1.21.5，含两端。** 这份结论限定于下列 Fabric 发布包。迁移后的 1.21.5 测试包见 [P4 Fabric](#p4-fabric-首次引导与回归)、[P5 Forge 与 NeoForge](#p5-forge-与-neoforge)、[P6 互通记录](#p6-三端客户端与配置互通)和 [P7 构建与交付](#p7-构建与交付)。
 
 - 文件为 [ProfileHub-1.0.jar](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)，标签 `ph1.0+mc1.21`，SHA-256 为 `679e30fa02dfb50c714bd75f3dd88e013fe236163057601b2cef83ecb6a917ad`。
 - [构建参数](https://github.com/IsNotChangchengY/ProfileHub/blob/4a0bb94/gradle.properties)与 JAR 清单均指向 1.21.5。原版使用 Fabric Loom 1.17.13、Yarn `1.21.5+build.1`，Fabric API 为 `0.128.2+1.21.5`。
@@ -223,6 +223,39 @@ Linux x86_64、OpenJDK 21.0.13、Gradle Wrapper 9.6.1、Architectury Plugin 3.5.
 - 三端分别用关闭原版欢迎页的附加实例，观察标题界面已经出现但仍有加载遮罩时不写标记，遮罩消失约两秒后才显示引导。
 - **联机未验证。** 演示模式的标题界面没有多人游戏入口，测试环境没有具备多人权限的账号。未启动本地服务器，未连接公共游戏服务器。元数据、客户端类隔离与事件检查不能证明握手通过。后续使用有权限的账号，逐端连接仅监听本地且不安装 ProfileHub 的 1.21.5 隔离服务器，核对进入世界和双方日志。
 - 仅准备菜单所需资源。日志里有 Yggdrasil、Realms、模组更新检查请求失败及 Sodium Extra 映射文件警告，未阻止本次测试。未验证完整整合包、物理音频设备、世界内性能、其他系统和游戏版本。P7 交接见[构建与交付](architectury-migration.md#p7-自动构建与交付)。
+
+### P7 构建与交付
+
+2026-12-16 验证 [f681d58](https://github.com/IsNotChangchengY/ProfileHub/commit/f681d58a1e58113949567da27e6ad82c348ead4c)。工作流与操作步骤见[交付手册](build-and-delivery.md)。复核迁移分支 P6 的 `7a002b2` 时，30 项测试通过，三个成品摘要均与 P6 表格相同。P7 未修改客户端、配置格式、资源、映射或打包结构。解压对比两个版本，只有各自的加载器元数据文件变化。
+
+| 最终 JAR | SHA-256 |
+| --- | --- |
+| `ProfileHub-1.0.0-dev.p7+mc1.21.5-fabric.jar` | `4a78f96f654a303608e6399903fa833a217ed657fed0c36dbf8d3da89c652e84` |
+| `ProfileHub-1.0.0-dev.p7+mc1.21.5-forge.jar` | `9baa40688172ff6aa4a552699dd9a855f789ec2492a1ff7928bba7b53411ae0f` |
+| `ProfileHub-1.0.0-dev.p7+mc1.21.5-neoforge.jar` | `d86f83b08cbea97499a412eabdc43a58c70755c6a704a5b04068c0b37c7c9c41` |
+
+#### 构建证据
+
+- **本地**　Linux x86_64、OpenJDK 21.0.13、Python 3.12.14。默认 Java 环境缺少编译器，改用完整 JDK 后成功。沿用 P6 的 Gradle 9.6.1、Architectury Plugin 3.5.170、Loom 1.17.495、Mojang 映射和三端版本。联网构建、`--offline --rerun-tasks`、`git archive f681d58` 导出的干净源码离线强制重建均成功。联网轮复用了已通过的公共测试结果，两轮离线均重新执行 24 个任务。三轮逐端通过静态检查、SHA-256 和 `cmp` 比较。
+- **GitHub Actions**　迁移分支 push 触发[运行 49805669699](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49805669699)，[任务日志](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49805669699/job/153449000133)记录 Ubuntu 24.04、Temurin 21.0.13.1+2、Python 3.12.16 和 Gradle 9.6.1。Wrapper JAR 验证通过，首次无缓存命中，构建成功并保存缓存。公共层 7 份 XML 合计 30 项 JUnit，失败、错误、跳过均为 0。三端 build、静态检查、严格摘要校验、9 项 Python 交付测试和上传均通过。
+- **下载复核**　云端 GitHub CLI 在重定向下载时收到 403，改用 GitHub 连接器获取日志和五份 ZIP。逐份比对 GitHub 返回的外层 SHA-256，三个加载器归档各只有一个对应成品，另两份分别包含 `SHA256SUMS` 和 JUnit XML/HTML 报告。解压后重新验证元数据、字节码和摘要，三个 JAR 及摘要文件与本地交付目录逐字节一致。未触发 PR、手动或 main 构建。
+- **故障验证**　YAML 解析、actionlint 1.7.12、官方 Action 版本与输入参数核对通过。临时副本中填入错误 ZIP 摘要会阻止 Wrapper 启动。另加一个故意失败的 JUnit 用例，31 项中 1 项失败，Gradle 退出码为 1，单独运行整理脚本也拒绝生成交付目录。临时 JAR 测试拒绝缺包、损坏、错误平台、内部版本错误、改名开发包、错误摘要和额外文件。真实 P6 与 P7 包同目录时只收集 P7。
+
+#### CI 成品客户端抽测
+
+在 Linux x86_64 上使用 Xvfb、Mesa llvmpipe、OpenAL 空驱动和 Minecraft 1.21.5 演示模式。窗口 800×560，GUI 缩放 2。每端独立游戏目录和临时 JVM `user.home`。Fabric 采用官方 Loader 启动配置，Forge 和 NeoForge 采用各自官方安装器。逐端核对实际装入 `mods/` 的 JAR 与运行 49805669699 下载并验证的成品相同。
+
+| 平台 | 首次启动 | 应用后重启 |
+| --- | --- | --- |
+| Fabric Loader 0.19.3 和 Fabric API `0.128.2+1.21.5` | 引导、标题入口、保存、详情和确认退出通过 | 中文标题、原版选项重新保存、另存通过 |
+| Forge 55.1.18 | 引导、标题入口、保存、详情和确认退出通过 | 中文标题、原版选项重新保存、另存通过 |
+| NeoForge 21.5.101 | 引导、标题入口、保存、详情和确认退出通过 | 中文标题、原版选项重新保存、另存通过 |
+
+1. 预置未改动的 [1.0 样例](../common/src/test/resources/profile-1.0.json)，不预建引导标记。跳过引导，从标题的 Profiles 进入列表，先保存当前配置。打开旧样例的非空详情，点击「加载配置」和「应用并退出」。
+2. 重启后进入原版选项，点击完成，再从 Profiles 另存。三端均从英文变为中文，视距 8 → 12，音乐 1.0 → 0.1，灵敏度 0.5 → 0.35，垂直同步开启，自动跳跃保持关闭，保留完整的 `扬声器: USB` 和本地跳跃键 J。逐端比对所有 71 个原版键和三个模拟模组分类，样例七个原版键按预期应用，其他 64 项保留。三端另存结果逐字节一致，原始样例未变。应用退出与原版重新保存后的 `options.txt` 逐字节一致。
+3. 三个实例各两次，六次均正常退出，每次一条 ProfileHub 初始化日志。引导标记各自独立，重启时未重写。另用本地 Fabric 包预跑时，隔离资源目录缺少全景图等菜单文件，首次预跑中止。按 Mojang 索引补齐并校验资源后重新测试通过，预跑不计入上述六次。NeoForge 第一轮重启后的窗口脚本套用了其他平台的按钮位置，没有打开原版选项和正常退出，超时中止。按实际演示菜单坐标修正临时脚本，换新实例重测，表中只计完整通过的轮次。
+
+**范围**　只验证菜单与本地设置。演示模式没有多人入口，未连接未安装 ProfileHub 的服务器。资源仅按菜单测试准备，缺失音效、Yggdrasil、Realms 及更新检查请求异常未阻止本次抽测。没有重复 P6 的双向矩阵和真实可选模组测试，也没有验证大型整合包、物理音频、其他系统、其他游戏版本和多文件故障恢复。尚未正式发布。
 
 ## 如何复现 1.0 的测试
 

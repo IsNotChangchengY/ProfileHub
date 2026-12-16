@@ -124,4 +124,6 @@ python3 scripts/verify_jars.py
 
 ## P7 自动构建与交付
 
-在 PR 和分支构建中使用 JDK 21、Wrapper 与公共层测试，分别验证并归档三个成品。保留现有文件名 `ProfileHub-<版本>+mc1.21.5-<加载器>.jar`。排除开发包、源码包和中间产物。发布前核对安装说明、支持矩阵、升级与回退步骤，保留原版下载。
+[构建工作流](../.github/workflows/build.yml) 在一个 Linux 任务中用 JDK 21、Wrapper 和 Python 3.12 完成公共层测试、三端构建、静态检查与交付测试。根 `gradle.properties` 提供模组及游戏版本。沿用 P1 的 `remapJar` 和 P6 的客户端实现。
+
+[检查脚本](../scripts/verify_jars.py) 仅复制三个模块中精确命名的成品。两个 Forge 平台开发和发行映射相同，额外核对锁定 Loom 输出的第一项是清单，再检查归档 CRC、元数据和字节码。升级打包工具时应复核这一约定和[真实开发包反例](../scripts/test_delivery.py)。下载时解压三个独立 JAR 和统一的 `SHA256SUMS` 到同一空目录。详见[交付手册](build-and-delivery.md)和[验证记录](compatibility.md#p7-构建与交付)。

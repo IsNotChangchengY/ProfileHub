@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-16，**P6 已完成三端客户端与双向互通回归，下一步是 P7 自动构建与交付**。`refactor/architectury-1.21.5` 的开发版本为 `1.0.0-dev.p6`。当前是开发测试包，玩家可继续使用 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+截至 2026-12-16，**P7 的三端自动构建、验证与交付已完成，下一步是智能导入的只读比较器**。`refactor/architectury-1.21.5` 当前为 `1.0.0-dev.p7`。这是 Minecraft 1.21.5 的开发测试包。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -17,10 +17,10 @@
 | P4 Fabric 回归 | 已完成 | `4288362`、`d78d518` 接入实例引导和 Fabric 事件。`76dad23`、`20bc177` 补齐旧版配置回归并修复音频设备名截断。21 项测试、三端构建和静态检查通过。见 [Fabric 双实例实测](compatibility.md#p4-fabric-首次引导与回归) |
 | P5 Forge 与 NeoForge | 已完成 | `8a2e920` 接入三端模组查询和一次性事件注册，`e9193d3` 修复 Forge 加载警告，`ed0d241` 扩展静态检查。22 项测试、三端构建和静态检查通过。见[客户端实测](compatibility.md#p5-forge-与-neoforge) |
 | P6 三端回归 | 核心回归通过，联机待测 | `84a49fc`、`8fd11c0` 修复输入和路径错误，`70f73ec` 修复延后退出导致的设置回退。`a910165` 的 30 项测试、三端构建、静态检查及两轮共六次客户端互通通过。见[实测矩阵](compatibility.md#p6-三端客户端与配置互通) |
-| P7 构建与交付 | **下一步** | 在分支和 PR 上自动构建、校验并归档各平台发行包 |
+| P7 构建与交付 | 自动化验收通过 | `f681d58` 的 GitHub Actions [49805669699](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49805669699) 成功。30 项 JUnit、9 项交付测试和三端静态检查通过。下载的成品与本地三轮构建逐字节一致。见[验收记录](compatibility.md#p7-构建与交付)和[交付手册](build-and-delivery.md) |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
-P7 沿用[锁定版本与构建命令](architectury-migration.md#构建与静态检查)，用 JDK 21、Wrapper 和 Python 3.11+ 跑公共层测试与三端检查，按平台归档最终 JAR 和 SHA-256。区分 CI 结果与客户端、联机实测。演示模式没有多人游戏入口，仍需复测连接未装 ProfileHub 的本地隔离服务器。真实整合包和物理音频设备同样未验证。保留[智能导入](smart-import.md)在 P7 之后的顺序。
+[智能导入](smart-import.md)先在 `common` 增加不依赖游戏类的只读 `ProfileComparator`。用 1.0 样例和临时文件测试 `CHANGED`、`UNCHANGED`、`UNSUPPORTED`，覆盖目标缺键、未知键、缺失分类及类型冲突，验证比较前后文件字节不变。先做原版配置差异，再接选择界面。后续模组策略注意 Sodium Extra 在 Fabric 的 ID 是 `sodium-extra`，在 NeoForge 是 `sodium_extra`。应用成功后仍需退出。联机、真实整合包与物理音频设备继续单独验收。
 
 ## 先后顺序
 
