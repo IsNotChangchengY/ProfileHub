@@ -55,14 +55,48 @@ class DeliveryTest(unittest.TestCase):
             jars.stage(self.root, self.props)
         self.assertFalse(self.output.exists())
 
-    def test_renamed_dev_jar(self):
-        # 两个 Forge 平台开发和发行映射相同，单靠类引用无法识别开发包。
+    def test_renamed_and_reordered_dev_jars(self):
         for platform in jars.PLATFORMS:
-            with self.subTest(platform=platform):
-                dev = jars.ROOT / platform / "build/devlibs" / f"{platform}-{self.props['mod_version']}-dev.jar"
-                shutil.copyfile(dev, self.sources[platform])
-                with self.assertRaisesRegex(ValueError, "首项清单"):
-                    jars.verify(platform, self.props, self.sources[platform])
+            dev = jars.ROOT / platform / "build/devlibs" / f"{platform}-{self.props['mod_version']}-dev.jar"
+            dest = self.sources[platform]
+            for reorder in (False, True):
+                with self.subTest(platform=platform, reorder=reorder):
+                    if reorder:
+                        with ZipFile(dev) as before, ZipFile(dest, "w") as after:
+                            for name in sorted(before.namelist(), key=lambda n: n != "META-INF/MANIFEST.MF"):
+                                after.writestr(name, before.read(name))
+                    else:
+                        shutil.copyfile(dev, dest)
+                    with self.assertRaisesRegex(ValueError, "remapJar"):
+                        jars.verify(platform, self.props, dest)
+
+    def test_corrupt_or_swapped_parser_class(self):
+        path = self.sources["fabric"]
+        original = jars.build_paths(jars.ROOT, self.props)["fabric"]
+        parser = "org/profilehub/parser/OptionsParser.class"
+        with ZipFile(original) as before:
+            for reason, data in (("Java 21", b""), ("类解析失败", before.read(parser)[:32]),
+                                 ("类名与路径不符", before.read(jars.GUIDE + ".class"))):
+                with self.subTest(reason=reason):
+                    with ZipFile(path, "w") as after:
+                        for name in before.namelist():
+                            after.writestr(name, data if name == parser else before.read(name))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        jars.stage(self.root, self.props)
+                    self.assertFalse(self.output.exists())
+
+    def test_unexpected_jar_contents(self):
+        path = self.sources["fabric"]
+        original = jars.build_paths(jars.ROOT, self.props)["fabric"]
+        for name in ("run/logs/latest.log", "assets/profilehub/debug.txt", "META-INF/jars/other.jar",
+                     "org/profilehub/Debug.class", "../config.json"):
+            with self.subTest(name=name):
+                shutil.copyfile(original, path)
+                with ZipFile(path, "a") as jar:
+                    jar.writestr(name, b"unexpected")
+                with self.assertRaisesRegex(ValueError, "归档条目"):
+                    jars.stage(self.root, self.props)
+                self.assertFalse(self.output.exists())
 
     def test_wrong_internal_versions(self):
         fabric = self.sources["fabric"]

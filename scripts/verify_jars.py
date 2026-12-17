@@ -3,7 +3,7 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -120,6 +120,39 @@ def filename_for(platform, props):
     return f"ProfileHub-{props['mod_version']}+mc{props['minecraft_version']}-{platform}.jar"
 
 
+def check_contents(files, platform, metadata, entry):
+    classes = {CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | SCREENS
+    allowed = {"META-INF/MANIFEST.MF", "LICENSE", ICON, MIXINS, metadata}
+    if platform == "forge":
+        classes.add(entry + "$Client")
+        allowed.add("pack.mcmeta")
+    allowed.update(cls + ".class" for cls in classes)
+    # 只允许上述文件及其父目录，避免把日志、嵌套 JAR 或测试类一起交付。
+    directories = {str(d) + "/" for f in allowed for d in PurePosixPath(f).parents if d.parts}
+    extra = set(files) - allowed - directories
+    check(not extra, f"{platform} 含未授权的归档条目 {sorted(extra)}")
+    missing = allowed - set(files)
+    check(not missing, f"{platform} 缺少归档条目 {sorted(missing)}")
+    return classes
+
+
+def inspect_classes(path, classes):
+    # 一次解析全部类，按内部类名核对路径。只把相关类交给后续调用点计数。
+    names = sorted(classes)
+    result = subprocess.run(
+        ["javap", "-classpath", str(path), "-p", "-v", *(n.replace("/", ".") for n in names)],
+        capture_output=True, text=True,
+    )
+    # javap 批量解析时，中间某一项失败仍可能返回 0。
+    blocks = re.split(r"(?m)^Classfile ", result.stdout)[1:]
+    check(result.returncode == 0 and len(blocks) == len(names) and not re.search(r"(?m)^Error:", result.stdout),
+          f"{path.name} 类解析失败：{result.stderr.strip() or '输出不完整'}")
+    for name, block in zip(names, blocks):
+        identity = re.search(r"(?m)^\s*this_class:\s+#[0-9]+\s+// (\S+)", block)
+        check(identity and identity[1] == name, f"类名与路径不符：{name}")
+    return dict(zip(names, blocks))
+
+
 def verify(platform, props, path):
     name, metadata, loader = PLATFORMS[platform]
     entry = f"org/profilehub/{platform}/ProfileHub{name}"
@@ -127,23 +160,21 @@ def verify(platform, props, path):
     check(path.name == filename and path.is_file() and not path.is_symlink(), f"缺少或无效的成品 {path}")
     with ZipFile(path) as jar:
         files = jar.namelist()
-        # 当前 Loom remapJar 将清单置于首项，Gradle 的未重映射 dev 包则以目录开头。
-        check(files[:1] == ["META-INF/MANIFEST.MF"], f"{filename} 缺少发行包首项清单")
         check(jar.testzip() is None, f"{filename} CRC 校验失败")
         check(len(files) == len(set(files)), f"{filename} 含重复文件")
         check("architectury.common.json" not in files, "含公共模块元数据")
         check(not any(f.startswith("architectury_inject_") for f in files), "含随机命名的平台注入类")
         check([m for _, m, _ in PLATFORMS.values() if m in files] == [metadata], "平台元数据混用")
+        expected = check_contents(files, platform, metadata, entry)
         verify_metadata(jar, platform, entry, props)
         check(jar.read("LICENSE") == (ROOT / "LICENSE").read_bytes(), "许可文件不一致")
         check(jar.read(ICON).startswith(b"\x89PNG\r\n\x1a\n"), "无效图标")
         mixin = json.loads(jar.read(MIXINS))
         check(mixin["client"] == ["TitleScreenMixin"] and not mixin.get("mixins"), "标题 Mixin 声明")
         check(mixin["package"] == "org.profilehub.mixin.client", "Mixin 包名")
-        classes = {f[:-6]: jar.read(f) for f in files if f.endswith(".class")}
-        missing = ({CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | SCREENS) - classes.keys()
-        check(not missing, f"{filename} 缺少类 {sorted(missing)}")
+        classes = {cls: jar.read(cls + ".class") for cls in expected}
         for cls, bytecode in classes.items():
+            check(bytecode.startswith(b"\xca\xfe\xba\xbe\x00\x00\x00\x41"), f"{cls} 不是 Java 21 类文件")
             check(b"dev/architectury/" not in bytecode, f"{cls} 不应引用 Architectury API")
             if cls in CONFIG_CLASSES or cls == GUIDE:
                 check(b"net/minecraft/" not in bytecode, f"{cls} 不应引用游戏类")
@@ -158,10 +189,12 @@ def verify(platform, props, path):
     targets = (*platform_classes, CLIENT, TITLE, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
     if platform == "forge":
         check(b"net/minecraft/client/" not in classes[entry], "Forge 入口直接引用客户端游戏类")
-    output = subprocess.check_output(
-        ["javap", "-classpath", str(path), "-p", "-v", *(cls.replace("/", ".") for cls in targets)],
-        text=True,
-    )
+    inspected = inspect_classes(path, classes)
+    # 锁定的 TinyRemapper 会为这些公共类补全方法参数表。Forge 两端的
+    # 开发包与成品使用相同的游戏类名，不能靠映射名称或 ZIP 顺序区分。
+    for cls in (GUIDE, CLIENT, TITLE):
+        check("    MethodParameters:" in inspected[cls], f"{cls} 缺少 remapJar 方法参数表")
+    output = "\n".join(inspected[cls] for cls in targets)
     verify_client(platform, output)
     check(f"{GUIDE}.tick:" in output and f"{GUI}/InitScreen".encode() in classes[CLIENT], "公共首次引导未接入")
     if platform == "fabric":
