@@ -1,6 +1,7 @@
 """用实际构建的三端成品测试交付流程。所有故障仅在临时副本中构造。"""
 
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -15,7 +16,7 @@ class DeliveryTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.props = jars.read_properties()
+        self.props = jars.read_properties(os.environ.get("PROFILEHUB_RELEASE_TAG") or None)
         self.sources = jars.build_paths(self.root, self.props)
         self.output = self.root / "build/delivery"
         self.report = self.root / "common/build/test-results/test/TEST-example.xml"
@@ -48,6 +49,39 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "无效的成品"):
             jars.stage(self.root, self.props)
         self.assertFalse(self.output.exists())
+
+    def test_release_contains_only_loader_jars(self):
+        self.output.mkdir(parents=True)
+        (self.output / "SHA256SUMS").touch()
+        (self.output / "notes.md").touch()
+        jars.stage(self.root, self.props, jars_only=True)
+        self.assertEqual(set(self.output.iterdir()), {self.output / src.name for src in self.sources.values()})
+        for src in self.sources.values():
+            self.assertEqual(src.read_bytes(), (self.output / src.name).read_bytes())
+
+    def test_release_rejects_mismatched_metadata(self):
+        wrong = dict(self.props, mod_version="0.0.0-invalid")
+        for platform, path in jars.build_paths(self.root, wrong).items():
+            self.sources[platform].rename(path)
+        with self.assertRaisesRegex(ValueError, "版本"):
+            jars.stage(self.root, wrong, jars_only=True)
+        self.assertFalse(self.output.exists())
+
+    def test_release_tag_and_notes(self):
+        for tag in ("v2", "2.0.0", "v2.0.0-rc1", "v2.0.0+build", "v2.0.0/other", "../v2.0.0"):
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "标签"):
+                jars.release_version(self.root, tag)
+        note = self.root / ".github/release-notes/v2.1.0.md"
+        note.parent.mkdir(parents=True)
+        for content in (None, "", " \n\t"):
+            if content is not None:
+                note.write_text(content, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "发布说明"):
+                jars.release_version(self.root, "v2.1.0")
+        note.write_text("## 更新内容\n", encoding="utf-8")
+        self.assertEqual(jars.release_version(self.root, "v2.1.0"), "2.1.0")
+        with self.assertRaisesRegex(ValueError, "发布说明"):
+            jars.release_version(self.root, "v2.1.1")
 
     def test_wrong_loader(self):
         shutil.copyfile(self.sources["forge"], self.sources["fabric"])

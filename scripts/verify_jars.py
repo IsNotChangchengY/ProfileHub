@@ -237,12 +237,23 @@ def verify(platform, props, path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def read_properties():
-    return dict(
+def release_version(root, tag):
+    check(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag), "发布标签必须为 vX.Y.Z")
+    notes = root / ".github/release-notes" / f"{tag}.md"
+    check(notes.is_file() and not notes.is_symlink() and notes.read_text(encoding="utf-8").strip(),
+          f"缺少有效发布说明 {notes}")
+    return tag[1:]
+
+
+def read_properties(tag=None):
+    props = dict(
         line.split("=", 1)
         for line in (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines()
         if "=" in line and not line.startswith("#")
     )
+    if tag is not None:
+        props["mod_version"] = release_version(ROOT, tag)
+    return props
 
 
 def build_paths(root, props):
@@ -262,7 +273,7 @@ def check_tests(directory):
     return totals
 
 
-def stage(root, props):
+def stage(root, props, *, jars_only=False):
     output = root / "build/delivery"
     check(not output.parent.is_symlink() and not output.is_symlink(), "交付目录不能是符号链接")
     if output.exists():
@@ -276,10 +287,15 @@ def stage(root, props):
             check(src.is_file() and not src.is_symlink(), f"缺少或无效的成品 {src}")
             paths[platform] = Path(tmp) / src.name
             shutil.copyfile(src, paths[platform])
-        sums = checksums(paths, props)
-        (Path(tmp) / "SHA256SUMS").write_bytes(sums.encode())
+        if jars_only:
+            for platform, path in paths.items():
+                verify(platform, props, path)
+            result = "".join(f"{path.name}\n" for path in paths.values())
+        else:
+            result = checksums(paths, props)
+            (Path(tmp) / "SHA256SUMS").write_bytes(result.encode())
         Path(tmp).rename(output)
-    return sums, totals
+    return result, totals
 
 
 def check_delivery(directory, props):
@@ -297,11 +313,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--stage", action="store_true", help="检查 JUnit 报告并重新生成 build/delivery")
+    mode.add_argument("--release-version", metavar="TAG", help="检查版本标签和说明，输出 Gradle 构建版本")
+    mode.add_argument("--stage-release", metavar="TAG", help="按标签校验版本，只整理三个 JAR")
     mode.add_argument("--check-dir", type=Path, help="复核解压到同一目录的成品和 SHA256SUMS")
     args = parser.parse_args()
-    properties = read_properties()
-    if args.stage:
-        result, totals = stage(ROOT, properties)
+    if args.release_version is not None:
+        print(release_version(ROOT, args.release_version))
+        parser.exit()
+    properties = read_properties(args.stage_release)
+    if args.stage or args.stage_release:
+        result, totals = stage(ROOT, properties, jars_only=args.stage_release is not None)
         print("JUnit", totals)
     elif args.check_dir:
         result = check_delivery(args.check_dir, properties)
