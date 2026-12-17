@@ -4,7 +4,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-本分支的 `1.0.0-dev.p7` 是 Minecraft 1.21.5 的三加载器开发测试包。Fabric、Forge 和 NeoForge 各用对应的 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [P7 验收记录](docs/compatibility.md#p7-构建与交付)。
+**ProfileHub 2.0.0** 面向 Minecraft 1.21.5，分支构建仅供测试。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与 Fabric、Forge 或 NeoForge 对应的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
 
 **测试包的加载方式有变化。** 在详情页点击「加载配置」，再点「应用并退出」才会写入设置。取消或按 Esc 可返回详情。成功后请从启动器手动重启。同名保存仍会覆盖原文件，导入时可能整份替换 Sodium、Sodium Extra 和 Mod Menu 的配置，包括未安装模组的残留文件。试用前请备份。
 

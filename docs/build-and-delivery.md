@@ -1,12 +1,12 @@
-# 三加载器开发包的构建与交付
+# 三加载器构建与 GitHub 发布
 
 [开发进度](README.md) · [P7 验收记录](compatibility.md#p7-构建与交付) · [工作流](../.github/workflows/build.yml)
 
-开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。这个流程没有创建标签、Release 或上传到模组平台的步骤。
+开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。P1 至 P8 统一面向 `2.0.0`。分支推送、PR 和手动构建只生成测试产物。只有维护者确认后推送的新版本标签会触发[公开发布](#按标签发布)。工作流不创建标签，也不上传到模组平台。
 
 ## 构建前
 
-1. 在迁移分支检查 `git status -sb` 和 `git rev-parse HEAD`。版本只改根 [gradle.properties](../gradle.properties) 中的 `mod_version`。文件名、三端元数据和检查脚本从同一组属性取值。不要改动 `legacy-fabric` 的版本。
+1. 在迁移分支检查 `git status -sb` 和 `git rev-parse HEAD`。普通构建使用根 [gradle.properties](../gradle.properties) 中的 `mod_version`。标签构建从标签取版本并只在当次 Gradle 命令中覆盖该属性。文件名和三端元数据须通过同一版本的检查。不要改动 `legacy-fabric` 的版本。
 2. 准备完整 JDK 21（含 `javac`、`javap`）和 Python 3.11+。使用仓库 Wrapper 9.6.1。其余[版本和映射](architectury-migration.md#p0-已验证的边界)保持锁定，首次构建需要联网。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。
 3. 从 Gradle 官方核对 [Wrapper JAR](https://services.gradle.org/distributions/gradle-9.6.1-wrapper.jar.sha256) 和 [bin.zip](https://services.gradle.org/distributions/gradle-9.6.1-bin.zip.sha256)。本版 Wrapper JAR SHA-256 为 `497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7`。ZIP 的摘要见 [distributionSha256Sum](../gradle/wrapper/gradle-wrapper.properties)，仅在安装时校验下载。怀疑缓存异常时使用空的 Gradle 用户目录重试。保留 HTTPS 和证书验证。
 
@@ -33,11 +33,11 @@ python3 -m unittest discover -s scripts -v
 
 [ProfileHub build](https://github.com/IsNotChangchengY/ProfileHub/actions/workflows/build.yml) 监听推送到 `refactor/architectury-1.21.5`、`main` 及以它们为目标的 `pull_request`。只有包含该工作流的版本才能执行。PR 默认检出 GitHub 的合并测试提交。支持 [`workflow_dispatch`](https://docs.github.com/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow)，但 GitHub 要求工作流已存在于默认分支，届时可在 Actions 页面选择分支手动运行。
 
-- 同一事件、同一引用有新运行时取消旧运行。单个 Ubuntu 24.04 任务限时 45 分钟，一次 Gradle 调用共用四模块依赖解析。Temurin 21 和 Python 3.12，输出实际提交与工具版本。
-- 官方 Action 按完整提交固定，行尾标明版本。更新前核对对应发行说明、`action.yml` 和 runner 兼容性，用 actionlint 检查工作流。只给 `contents: read`，检出后不保留凭据，不使用 `pull_request_target` 或私有密钥。
-- Gradle 官方 setup-gradle 在执行 Wrapper 前验证 JAR。使用 basic 缓存，只有目标分支的 push 写入缓存。PR 和手动运行只读。测试、编译、静态检查或交付测试失败都会阻止后续成品上传。Gradle 失败时仍尝试保留已有 JUnit 报告。
+- 同一事件和分支有新运行时取消旧运行。标签运行不自动取消。Ubuntu 24.04 构建任务限时 45 分钟，一次 Gradle 调用共用四模块依赖解析。Temurin 21 和 Python 3.12，输出实际提交与工具版本。
+- 官方 Action 按完整提交固定，行尾标明版本。更新前核对对应发行说明、`action.yml` 和 runner 兼容性，用 actionlint 检查工作流。构建任务只给 `contents: read`，检出后不保留凭据，不使用 `pull_request_target` 或私有密钥。
+- Gradle 官方 setup-gradle 在执行 Wrapper 前验证 JAR。使用 basic 缓存，只有目标分支的 push 写入缓存。PR、标签和手动运行只读。测试、编译、静态检查或交付测试失败都会阻止后续成品上传。非发布构建的 Gradle 任务失败时仍尝试保留已有 JUnit 报告。
 
-P7 核对过以下官方发行版及对应的 Action 输入定义。它们使用 Node.js 24，首次运行已在 GitHub 托管 runner 上完成。
+下列官方 Action 使用 Node.js 24。发布任务专用的下载步骤需在首次推送版本标签时做线上验收。
 
 | 用途 | 固定版本 |
 | --- | --- |
@@ -46,8 +46,32 @@ P7 核对过以下官方发行版及对应的 Action 输入定义。它们使用
 | Python | [actions/setup-python v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0) |
 | Wrapper 校验与缓存 | [gradle/actions/setup-gradle v6.5.0](https://github.com/gradle/actions/releases/tag/v6.5.0) |
 | 归档 | [actions/upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2) |
+| 发布任务下载 | [actions/download-artifact v8.0.2](https://github.com/actions/download-artifact/releases/tag/v8.0.2) |
+
+## 按标签发布
+
+1. 在准备打标签的提交中加入 `.github/release-notes/<完整标签>.md`，例如 [v2.0.0.md](../.github/release-notes/v2.0.0.md)。使用非空 UTF-8 Markdown。下一版如 `v2.1.0` 使用独立的 `v2.1.0.md`。正文原样读取，不自动拼接提交记录。
+2. 先运行下方本地演练和[正式发布前检查](#正式发布前)。**只有维护者明确确认后**，才向 GitHub 推送指向已验收提交的新标签。标签须为小写 `v` 加三段数字，例如 `v2.0.0`。推送此标签会公开发布。禁止用正式标签测试工作流。
+3. 构建任务核对标签、说明、公共层测试、三端版本、归档和交付测试。只传递一个名为 `ProfileHub-release` 的内部 Artifact，其中只有三个 JAR。无独立校验文件、测试报告或说明附件。
+4. 独立的 `publish` 任务限时 10 分钟，只有此任务拥有 `contents: write`。它只检出说明目录，核对当前标签提交与构建提交一致，下载同次运行的三个 JAR，并以 `ProfileHub v2.0.0` 这样的标题创建 GitHub Release。三个 JAR 直接作为附件，GitHub 自带的源码 ZIP 和 TAR.GZ 下载链接由平台生成。
+5. 说明缺失、构建失败、标签移动、附件缺失或多余时停止。标签删除、更新以及手动运行不会触发新发布。工作流不覆盖已有 Release。若网络异常，先检查对应运行、草稿和已上传的附件。只有原标签和已验收代码仍一致、没有冲突的 Release 或草稿时才重跑失败任务。需要修改源码或说明时，准备新提交和新的版本标签，保留已发布的标签。
+
+在仓库根目录执行以下命令可演练标签构建。不会创建标签或访问发布接口。会替换 `build/delivery/` 的内容。
+
+```sh
+(
+    set -eu
+    export PROFILEHUB_RELEASE_TAG=v2.0.0
+    version=$(python3 scripts/verify_jars.py --release-version "$PROFILEHUB_RELEASE_TAG")
+    sh gradlew :common:test :fabric:build :forge:build :neoforge:build "-Pmod_version=$version"
+    python3 -m unittest discover -s scripts -v
+    python3 scripts/verify_jars.py --stage-release "$PROFILEHUB_RELEASE_TAG"
+)
+```
 
 ## 下载、复核与安装
+
+以下校验文件和测试报告来自普通 CI。使用 Release 时只需下载一个与加载器对应的 JAR。
 
 从[迁移分支的运行列表](https://github.com/IsNotChangchengY/ProfileHub/actions?query=branch%3Arefactor%2Farchitectury-1.21.5)进入对应运行，先确认事件、完整提交和最终状态。登录 GitHub，在成功运行的 Artifacts 区下载所需文件，保留期设为 14 天。PR 产物来自待审代码，安装前需审查来源。
 

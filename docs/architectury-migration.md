@@ -2,6 +2,8 @@
 
 [返回路线图](README.md) · [兼容性与验收](compatibility.md)
 
+P1 至 P8 的目标版本统一为 **2.0.0**。下文按开发阶段记录当时的实现和测试结果，早期测试包的历史版本名照录。
+
 **第一阶段目标**是在 Minecraft 1.21.5 上，用一份公共代码生成 Fabric、Forge、NeoForge 三个独立客户端 JAR。每个实例只安装对应平台的一个包。保持 1.0 的配置可读、共享目录不变、服务端无需安装。
 
 ## P0 已验证的边界
@@ -124,6 +126,6 @@ python3 scripts/verify_jars.py
 
 ## P7 自动构建与交付
 
-[构建工作流](../.github/workflows/build.yml) 在一个 Linux 任务中用 JDK 21、Wrapper 和 Python 3.12 完成公共层测试、三端构建、静态检查与交付测试。根 `gradle.properties` 提供模组及游戏版本。沿用 P1 的 `remapJar` 和 P6 的客户端实现。
+[构建工作流](../.github/workflows/build.yml) 在一个 Linux 任务中用 JDK 21、Wrapper 和 Python 3.12 完成公共层测试、三端构建、静态检查与交付测试。普通构建从根 `gradle.properties` 取版本。标签构建用 `-Pmod_version` 将标签版本传入三个模块。沿用 P1 的 `remapJar` 和 P6 的客户端实现。
 
-[检查脚本](../scripts/verify_jars.py) 仅复制三个模块中精确命名的成品。两个 Forge 平台开发和发行映射相同，额外核对锁定 Loom 输出的第一项是清单，再检查归档 CRC、元数据和字节码。升级打包工具时应复核这一约定和[真实开发包反例](../scripts/test_delivery.py)。下载时解压三个独立 JAR 和统一的 `SHA256SUMS` 到同一空目录。详见[交付手册](build-and-delivery.md)和[验证记录](compatibility.md#p7-构建与交付)。
+[检查脚本](../scripts/verify_jars.py) 仅复制三个模块中精确命名的成品。逐项核对归档清单、CRC 和元数据，用 `javap` 解析全部类并核对内部类名。两个 Forge 平台的开发与发行映射相同。当前 TinyRemapper 会给引导、公共入口和标题 Mixin 补全 `MethodParameters`，据此识别更改 ZIP 顺序的开发包。这项检查依赖当前工具链，不证明发布者身份。升级 Loom 或编译选项时复测[真实开发包反例](../scripts/test_delivery.py)。分支构建保留 `SHA256SUMS`，标签发布仅附三个 JAR。详见[交付手册](build-and-delivery.md)和[验证记录](compatibility.md#p7-构建与交付)。

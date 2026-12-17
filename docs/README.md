@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-截至 2026-12-16，**P7 的三端自动构建、验证与交付已完成，下一步是智能导入的只读比较器**。`refactor/architectury-1.21.5` 当前为 `1.0.0-dev.p7`。这是 Minecraft 1.21.5 的开发测试包。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+**P1 至 P8 同属 ProfileHub 2.0.0 重构周期**。P 编号只标记开发阶段。下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。下一步是智能导入的只读比较器。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | P5 Forge 与 NeoForge | 已完成 | `8a2e920` 接入三端模组查询和一次性事件注册，`e9193d3` 修复 Forge 加载警告，`ed0d241` 扩展静态检查。22 项测试、三端构建和静态检查通过。见[客户端实测](compatibility.md#p5-forge-与-neoforge) |
 | P6 三端回归 | 核心回归通过，联机待测 | `84a49fc`、`8fd11c0` 修复输入和路径错误，`70f73ec` 修复延后退出导致的设置回退。`a910165` 的 30 项测试、三端构建、静态检查及两轮共六次客户端互通通过。见[实测矩阵](compatibility.md#p6-三端客户端与配置互通) |
 | P7 构建与交付 | 自动化验收通过 | `f681d58` 的 GitHub Actions [49805669699](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49805669699) 成功。30 项 JUnit、9 项交付测试和三端静态检查通过。下载的成品与本地三轮构建逐字节一致。见[验收记录](compatibility.md#p7-构建与交付)和[交付手册](build-and-delivery.md) |
+| 2.0 交付复核 | 待正式发布 | 三项 JAR 检查已加强。分支保留校验文件和报告，版本标签发布仅附三端 JAR。见[验收记录](compatibility.md#20-交付复核) |
 | 智能导入及后续功能 | 待开发 | 已有交互方案和文件级复现记录，尚未写入产品代码 |
 
 [智能导入](smart-import.md)先在 `common` 增加不依赖游戏类的只读 `ProfileComparator`。用 1.0 样例和临时文件测试 `CHANGED`、`UNCHANGED`、`UNSUPPORTED`，覆盖目标缺键、未知键、缺失分类及类型冲突，验证比较前后文件字节不变。先做原版配置差异，再接选择界面。后续模组策略注意 Sodium Extra 在 Fabric 的 ID 是 `sodium-extra`，在 NeoForge 是 `sodium_extra`。应用成功后仍需退出。联机、真实整合包与物理音频设备继续单独验收。
@@ -31,7 +32,7 @@
 5. **减少重复操作。** 新实例首次运行时推荐默认配置，支持按实例记忆选择。自动应用由玩家主动开启，沿用兼容性检查、备份和恢复机制。
 6. **按需求评估较大扩展。** 本地网页管理、云同步和跨模组配置转换暂缓。优先验证游戏内操作是否已经够用。
 
-以上是功能顺序，版本号和发布日期待定。早期设想的“1.1 智能导入”和“1.1 三平台版”不作为两个并行的发布承诺。
+2.0.0 的发布日期由维护者确认，后续功能的版本号与发布日期待定。早期设想的“1.1 智能导入”和“1.1 三平台版”不作为两个并行的发布承诺。
 
 ## 游戏版本规划
 

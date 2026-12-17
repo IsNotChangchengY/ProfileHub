@@ -6,13 +6,17 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 1. 先读 [开发路线与进度](docs/README.md)，再检查 `git status --short --branch` 和 `git log -1 --oneline`。若代码已推进，以当前分支的实现和可复现测试为准。
 2. 最近发布的基线是 **Fabric 1.0**（`ph1.0+mc1.21`，`4a0bb94`）。保留的完整工程在 `legacy-fabric/`，修订版 `1.0+compat` 收紧了游戏版本声明。原发布标签不变。
-3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付。`refactor/architectury-1.21.5` 的 `1.0.0-dev.p7` 是开发测试包。先读[交付手册](docs/build-and-delivery.md)和 [P7 证据与边界](docs/compatibility.md#p7-构建与交付)。下一步在 `common` 中实现只读的 `ProfileComparator` 和文件级测试。保留 P6 的确认退出流程，预览和取消不得写入。
+3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付。P1 至 P8 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。[智能导入](docs/smart-import.md) 排在三端迁移之后。
+
+下一步在 `common` 中实现只读的 `ProfileComparator` 和文件级测试。保留 P6 的确认退出流程，预览和取消不得写入。
 
 ## 构建与验证
 
+**发布须由维护者明确确认。** 分支构建仅供测试。推送新 `vX.Y.Z` 标签会公开发布三个 JAR，须事先准备对应的 `.github/release-notes/vX.Y.Z.md`。
+
 - 使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :common:test :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
-- 用 `python3 scripts/verify_jars.py`（Python 3.11+）检查各平台 `build/libs/` 中的最终包。加 `--stage` 核对测试报告并整理交付目录，运行 `python3 -m unittest discover -s scripts -v` 检查交付逻辑。下载后用 `--check-dir <目录>` 复核。核对入口、元数据、公共类和 Mixin。分别记录编译、静态检查和游戏内验证结果，指出未测试的部分。
+- 用 `python3 scripts/verify_jars.py`（Python 3.11+）检查各平台 `build/libs/` 中的最终包。加 `--stage` 核对测试报告并整理交付目录，运行 `python3 -m unittest discover -s scripts -v` 检查交付逻辑。下载后用 `--check-dir <目录>` 复核。核对入口、元数据、公共类和 Mixin。新增打包类或资源时同步更新脚本的归档清单。标签构建的版本来自标签，按交付手册做本地演练。分别记录编译、静态检查和游戏内验证结果，指出未测试的部分。
 - 三端开发客户端任务为 `:fabric:runClient`、`:forge:runClient` 和 `:neoforge:runClient`。旧版使用 `sh gradlew -p legacy-fabric build` 与 `sh gradlew -p legacy-fabric runClient`。测试时隔离游戏目录和客户端 JVM 的 `user.home`，防止改动玩家共享的配置。仅改变工作目录不能隔离配置库。
 - 改动配置层时扩展 [common 的临时目录测试](common/src/test/java/org/profilehub)，保留 [1.0 导出样例](common/src/test/resources/profile-1.0.json) 作为独立对照。改动界面或映射时，至少走完标题按钮、保存、详情、加载、退出后核对文件的流程。
 

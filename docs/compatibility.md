@@ -257,6 +257,21 @@ Linux x86_64、OpenJDK 21.0.13、Gradle Wrapper 9.6.1、Architectury Plugin 3.5.
 
 **范围**　只验证菜单与本地设置。演示模式没有多人入口，未连接未安装 ProfileHub 的服务器。资源仅按菜单测试准备，缺失音效、Yggdrasil、Realms 及更新检查请求异常未阻止本次抽测。没有重复 P6 的双向矩阵和真实可选模组测试，也没有验证大型整合包、物理音频、其他系统、其他游戏版本和多文件故障恢复。尚未正式发布。
 
+### 2.0 交付复核
+
+P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名及校验值对应当时的实际构建。2026-12-17 验证 [b269707](https://github.com/IsNotChangchengY/ProfileHub/commit/b26970791b17970e366b41bd1e085efb22faca4d)，仅限 Minecraft 1.21.5。未创建发布标签或 GitHub Release。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `3dd174270f26c03405d5f726398686d00e1449c7e11327a9b1f43a6c24cfbccd` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `1f9479edf91bab9beb4b295fdf16c8eec940b6e154602ab24e8a6721d374a59e` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `539cef289106b354a31080b1d47313e4826d11cf6567f606a00a0fac996c662c` |
+
+- **构建**　Linux、OpenJDK 21.0.13、Gradle 9.6.1，沿用 P7 三端依赖。联网构建及 `git archive b269707` 干净源码离线强制重建成功。[分支 push 运行 50001902122](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50001902122) 使用 Temurin 21.0.13.1+2 和 Python 3.12.16，Wrapper 验证、30 项 JUnit、14 项 Python 测试、三端构建与检查均通过，发布任务跳过。下载 5 份 Artifact，核对外层摘要和 7 份 XML。三个 JAR 和校验文件与本地两轮输出逐字节一致。
+- **归档检查**　空类、截断的类、内部类名与路径不符、日志和额外类等均被拒绝。对三端真实开发包只改名或把清单移到首项，检查均失败。原 P7 成品仍通过。尚未处理本地许可证换行差异及只剩部分 JUnit 报告时的完整性判定。
+- **发布演练**　工作流通过 actionlint 1.7.12。分别使用 `v2.0.0` 和临时 `v2.1.0` 说明运行标签构建命令，核对版本、三个 JAR 和 Markdown 路径。用替身记录 `gh` 参数，模拟标签指向变化、非法标签、空白或缺失说明、附件缺失、错误平台及多余文件，均在调用发布命令前中止。未实测 GitHub 的标签事件、跨任务下载和公开发布。操作步骤见[交付手册](build-and-delivery.md#按标签发布)。
+- **客户端边界**　与 [P7 分支运行 49808599400](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49808599400) 逐条目比较，三个包只有各自加载器元数据中的版本号变化。本轮没有重跑客户端或联机测试。正式发布前仍按下方清单验证候选包。
+
 ## 如何复现 1.0 的测试
 
 1. 每个版本使用独立游戏目录和临时 JVM `user.home`，仅放入上表对应的 Fabric API 与校验过的 1.0 发布包。使用客户端 JVM 参数 `-Duser.home=<临时绝对路径>`。测试数据不得指向日常使用的配置库。
