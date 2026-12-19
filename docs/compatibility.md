@@ -301,7 +301,24 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 
 ## P8 智能导入回归边界
 
-以下为[待执行的验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。
+### SI-1 只读比较
+
+2026-12-19 在交接提交 `da7d8ce` 上完成[比较器 aa8b407](https://github.com/IsNotChangchengY/ProfileHub/commit/aa8b40797aa0a27f7a6c87011b5b6a5fb5f37512)，以[测试提交 7fb9de3](https://github.com/IsNotChangchengY/ProfileHub/commit/7fb9de31340af318f678107deb9ad9c5e8588f6d) 验收。版本仍为 2.0.0，目标 Minecraft 1.21.5。沿用 P7 的 Fabric Loader 0.19.3、Fabric API `0.128.2+1.21.5`、Forge 55.1.18、NeoForge 21.5.101。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `19d22302c387865568b6f0b75a3250d9162c990e0bcc9429a2e8a76601715c6c` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `053cc120e7ca9f0626b76ac36a256c7e07b68ad1e3a182d88d956cf4ceeee92c` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `b9d6b05870f37d8f1d09e0f61a2917bddde7988962797ae5757303c7f947f4bf` |
+
+- **文件级**　[SI-1 验收记录](smart-import-testing.md#si-1-验收记录)覆盖 T01–T09、T19、T20 的只读部分。最小场景 4 项变化，默认选 3 项，保留视距，跳过 2 项。完整临时目录与文件字节不变。测试使用模拟能力和模组文件。
+- **本地**　Linux x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Python 3.12.14。按[交付手册](build-and-delivery.md#本地构建)跑完 129 项 JUnit（原有 30、新增 99，失败、错误和跳过均为 0）、三端构建、归档检查、14 项 Python 测试和严格摘要校验。单独用 JDK 21、Gson 2.11.0 和 `OptionsCategory` 编译 `importer` 成功。检查脚本逐端核对新增 15 个类文件及游戏、加载器依赖边界。用 `git archive 7fb9de3` 导出干净源码，追加 `--offline --rerun-tasks` 重跑 24 个任务，三个 JAR 与 `SHA256SUMS` 均和首轮逐字节一致。
+- **GitHub Actions**　[分支运行 50513778938](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50513778938) 成功，[构建日志](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50513778938/job/155863635798) 中提交、测试数量及三端摘要与本地一致，发布任务跳过。
+- **未测范围**　尚未接入 GUI 和真实环境查询，未启动客户端，未验证物理设备、可选模组实际运行、整合包或联机。配置格式与 P6 的全量应用和退出路径保持不变。下阶段按 [SI-2 清单](smart-import-testing.md#si-2-预览与选择)验证界面，禁止将选择交给旧的全量写入。
+
+### 后续验收目标
+
+以下为[后续验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。
 
 | 场景 | 既有全量加载记录 | 智能导入验收目标 |
 | --- | --- | --- |

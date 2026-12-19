@@ -2,7 +2,7 @@
 
 [智能导入设计](smart-import.md) · [测试与验收](smart-import-testing.md) · [临时文档处理](README.md#合并后的文档处理)
 
-**SI-0 规则草案**　适用于 Minecraft 1.21.5 的首轮实现。键名和分类取自 [OptionsCategory](../common/src/main/java/org/profilehub/parser/OptionsCategory.java)，与 [CrossInstanceTest](../common/src/test/java/org/profilehub/file/CrossInstanceTest.java) 独立列举的 71 项核对。类型和值域参考 1.21.5 客户端选项的序列化方式。推荐策略、保守范围和适配候选均待实施与回归。不能据此宣称其他游戏版本或模组组合可用。
+**SI-1 只读规则**　[ProfileValidator](../common/src/main/java/org/profilehub/importer/ProfileValidator.java) 实现 Minecraft 1.21.5 的字段限制，[OptionsCategory](../common/src/main/java/org/profilehub/parser/OptionsCategory.java) 决定分类。独立的 [VanillaRulesTest](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java) 逐项核对 71 个键及推荐策略。能力由测试注入，尚未在客户端采集。模组适配候选仍待验证。
 
 ## 如何判断一项能否导入
 
@@ -15,6 +15,13 @@
 例如 `{"video":{"lang":"zh_cn"}}` 分类错误，`{"audio":{"soundCategory_music":0.1}}` 缺少 1.0 外层字符串，`{"audio":{"soundCategory_music":"1.5"}}` 超出范围。三者均应解释具体原因。仅有无效项时不允许应用。
 
 每种跳过原因应可区分，例如未知字段、受保护字段、分类不符、重复键、目标缺键、类型不符、值越界、环境信息不足、模组未安装、版本未验证、文件缺失或结构不匹配。损坏整个来源时按[文件级错误](smart-import.md#4-配置格式与读取)处理。
+
+## SI-1 实现边界
+
+- `ImportEnvironment` 的目标游戏版本须为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。
+- `availableValues` 使用原键名和可用值集合。提供 `lang`、解码后的 `soundDevice`、`graphicsMode`、`narrator`、非零 `guiScale` 档位以及 `directionalAudio`、`rawMouseInput`、`touchscreen` 的可用布尔值。缺少集合为 `UNKNOWN_CAPABILITY`，值不在集合为 `UNAVAILABLE`。默认设备可用时明确加入空串。两侧都须通过，不能用配置自身推断环境能力。
+- 对 Loom 的 1.21.5 Mojang 映射合并包执行 `javap -p -c -v -classpath <jar> net.minecraft.client.Options`。查找 `options.accessibility.high_contrast` 对应回调，可见对 `high_contrast` 调用 `PackRepository.addPack`、`removePack` 及 `updateResourcePacks`，因此按资源包保护规则禁用。查找 `options.framerateLimit` 可见滑块范围 1–26 和乘除 10 的转换，故只接受 10 的倍数。
+- JSON 分类内部的嵌套深度限制为 64，避免递归解析和复制过深。某个模组目标超限只禁用该模组。模组未安装时不读取残留文件。已安装且结构与类型相符的标量仍为 `UNVERIFIED_VERSION`，SI-5 验证前一律不可选。
 
 ## 原版字段
 
@@ -33,7 +40,7 @@
 | `graphicsMode` | 枚举整数 0–2 | 手动 | 还需确认本机支持对应图形模式 |
 | `ao` | 布尔 | 手动 | 环境光遮蔽，拒绝旧版数字形式 |
 | `particles` | 枚举整数 0–2 | 手动 | 粒子渲染负载 |
-| `maxFps` | 整数 10–260 | 手动 | 按目标帧率档位核对，保留设备限制 |
+| `maxFps` | 整数 10–260，步长 10 | 手动 | 保留设备限制 |
 | `enableVsync` | 布尔 | 手动 | 依赖显示器刷新设置 |
 | `fullscreen` | 布尔 | 手动 | 影响窗口模式 |
 | `guiScale` | 非负整数 | 手动 | 0 为自动，其他值检查当前窗口可用档位 |
@@ -106,7 +113,7 @@
 | `touchscreen` | 布尔 | 手动 | 依赖输入设备 |
 | `toggleCrouch` | 布尔 | 手动 | 蹲下切换模式，保留按键绑定 |
 | `toggleSprint` | 布尔 | 手动 | 疾跑切换模式，保留按键绑定 |
-| `highContrast` | 布尔 | 手动 | 若会连带改变资源包选择，禁用此项 |
+| `highContrast` | 布尔 | 禁用 | 1.21.5 会连带改变资源包选择 |
 | `glintSpeed` | 数值 0–1 | 手动 | 附魔光效速度 |
 | `glintStrength` | 数值 0–1 | 手动 | 附魔光效强度 |
 | `damageTiltStrength` | 数值 0–1 | 手动 | 受伤视角倾斜 |

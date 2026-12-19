@@ -132,9 +132,9 @@ python3 scripts/verify_jars.py
 
 ## P8 智能导入接口交接
 
-P7 已提供四模块构建、三端入口和隔离文件测试。[智能导入](smart-import.md)继续沿用这套工程。以下为待实现的衔接要求。
+P7 已提供四模块构建、三端入口和隔离文件测试。[智能导入](smart-import.md)继续沿用这套工程。以下记录已实现的接口和后续衔接要求。
 
-- **SI-1**　在 `common` 用普通 Java 数据描述配置、目标快照和环境，测试传入模拟值。读取逻辑与比较逻辑分开，比较器不调用游戏单例或平台 API。保留现有 `ProfileFiles` 的共享库与实例路径边界。
+- **SI-1 已完成**　[ProfileFiles.compare](../common/src/main/java/org/profilehub/file/ProfileFiles.java) 复用名称校验与实例路径。[ProfileReader](../common/src/main/java/org/profilehub/importer/ProfileReader.java) 按需读取文件，[ProfileComparator](../common/src/main/java/org/profilehub/importer/ProfileComparator.java) 根据快照和 `ImportEnvironment` 计算差异。比较层仅用 JDK、Gson 和已有的 `OptionsCategory`。客户端尚未调用该接口，三端原有入口和写入流程不变。
 - **SI-2 至 SI-4**　从 `SubMenu` 传递已选差异到 `RestartConfirmScreen`，确认回调重验后交给公共导入服务。保留 P6 的取消零写入、失败不退出、成功才调用 `Minecraft.stop()`。恢复点归当前实例，不放入共享库。
 - **SI-5**　复用 P5 的 `isModLoaded(id)`。该接口只回答是否安装。后续按规则补充加载器标识、游戏和模组版本，平台无法提供时显式标记未知。Sodium Extra 的存档分类始终为 `sodium_extra`，实际查询 ID 在 Fabric 为 `sodium-extra`，在 NeoForge 为 `sodium_extra`。详见[适配候选](import-rules.md#模组适配候选)。
 - **每步交付**　新增类、内部类或资源时更新 `scripts/verify_jars.py` 的归档清单。当前脚本还检查 `SubMenu.applyAndExit()`、`ProfileFiles.apply` 与退出调用的顺序和次数。若写入入口变化，同步调整检查与反例测试，保留“确认后才写、成功后才退出”的约束。按[测试计划](smart-import-testing.md)逐步复核。

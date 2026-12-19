@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 的 `9197714` 已完成 P7。下文是 2.0.0 重构周期内 P8 智能导入的设计，SI 编号只标记子任务。下一次开发先做 **SI-1 只读比较器与文件测试**。当前没有差异预览、选择性写入、自动备份或撤销功能。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 **SI-1 只读比较器与文件测试**。下一步为 SI-2。下文保留 2.0.0 的后续设计，玩家界面仍使用 P6 全量加载流程。选择性写入、备份与撤销均未实现。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -41,7 +41,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 2. **局部不兼容**　单个字段类型不符、目标缺键、可选模组文件损坏等只影响对应字段或分类，显示原因。原版和其他独立分类仍可比较。
 3. **没有可应用项**　仅有未知项、全部相同或全部跳过时解释原因，禁用应用，不创建备份、不退出。
 
-**SI-1 的读取陷阱**　`loadFromJson()` 会把原版基本值转成字符串，`Result.all` 会按键合并分类，`parse()` 会把缺少的可选文件读成空对象。只使用这些结果会丢失类型、重复键和文件状态。比较入口应在转换前保留原始类型、分类、键出现次数和文件状态，按需读取各目标。保留现有保存与加载路径的行为，避免为了预览放宽旧校验。
+**SI-1 读取边界**　`loadFromJson()` 会把原版基本值转成字符串，`Result.all` 会按键合并分类，`parse()` 会把缺少的可选文件读成空对象。只使用这些结果会丢失类型、重复键和文件状态。[ProfileReader](../common/src/main/java/org/profilehub/importer/ProfileReader.java) 在转换前保留原始类型、分类、键出现次数和文件状态，按需读取各目标。保留现有保存与加载路径的行为，避免为了预览放宽旧校验。
 
 ## 5. 差异与选择
 
@@ -102,9 +102,9 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 | 建议位置与对象 | 职责 |
 | --- | --- |
 | `parser/OptionsParser`、`OptionsCategory`、`file/ProfileFiles` | 复用现有格式、白名单、名称和实例路径约束 |
-| `importer/ProfileValidator`、`importer/model/OptionRule` | 在保留原始类型的前提下校验来源和目标 |
-| `importer/ProfileComparator`、`importer/model/OptionDiff`、`DiffStatus`、`SkipReason` | 只读计算差异和原因，不持有界面选择状态 |
-| `importer/ImportEnvironment` | 从平台注入游戏、加载器、模组及版本信息，未知值显式表示 |
+| `importer/ProfileReader`、`importer/ProfileValidator` | 读取时保留重复项、类型、路径及原文，校验原版来源与目标 |
+| `importer/ProfileComparator`、同包的 `Comparison`、`OptionDiff`、`DiffStatus`、`SkipReason` | 只读计算差异和原因，不持有界面选择状态 |
+| `importer/ImportEnvironment` | 传入目标游戏版本、加载器、已安装模组 ID、距离上限及可用值，待 SI-5 补充模组版本 |
 | `importer/ImportPlan` | 冻结已确认的路径、变更、原始快照标识和预期结果 |
 | `importer/ImportService`、`ImportResult` | 执行写入和恢复，按文件返回修改、跳过、失败与恢复结果 |
 | `importer/adapter/ConfigAdapter` | 统一读取、兼容判断、比较和合并，分别实现 `VanillaOptionsAdapter`、`SodiumAdapter`、`SodiumExtraAdapter`、`ModMenuAdapter` |
@@ -148,7 +148,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 | 阶段 | 交付物 | 完成条件 |
 | --- | --- | --- |
 | SI-0 | [71 项规则草案](import-rules.md)和错误分级 | 已列出字段及策略，依赖运行环境的限制随实现复核 |
-| SI-1 | 原版只读比较器和临时目录测试 | 三种状态、错误原因、稳定顺序和零写入均有断言 |
+| SI-1 已完成 | 原版只读比较器和临时目录测试 | 三种状态、错误原因、稳定顺序和零写入均有断言 |
 | SI-2 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
 | SI-3 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
 | SI-4 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
@@ -157,4 +157,6 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 ## 15. 下次开发从这里开始
 
-在 `common` 先实现只读 `ProfileComparator` 及必要的读取和数据模型。用[旧版样例](../common/src/test/resources/profile-1.0.json)与[最小场景](smart-import-testing.md#最小场景)建立文件测试，执行 [SI-1 验收](smart-import-testing.md#si-1-只读比较)。不改应用回调、写入策略和配置格式。同步三端归档检查中的新增类，保留原测试。完成后记录执行证据和剩余问题，再进入 SI-2。
+SI-2 在客户端构造 [ImportEnvironment](../common/src/main/java/org/profilehub/importer/ImportEnvironment.java)，按[动态能力约定](import-rules.md#si-1-实现边界)提供可验证的值。详情页按配置读取一次 `ProfileFiles.compare(name, environment)`，不要通过 `loadFromJson()` 重建差异。旧格式 `sourceVersion()` 为空，显示“未知”。`Comparison.error()` 非空时展示文件错误。无错误但 `hasChanges()` 为假时仍显示相同项和跳过原因。
+
+按 `differences()` 的顺序逐行显示，重复项保留各自的原始值。用分类和路径段识别可选项，提供完整值供查看。目标值列表为空时依据 `skipReason()` 区分缺键、未安装或文件不可读，多个值表示冲突。只为 `CHANGED` 维护界面选择，推荐时重用 `defaultSelected()`。按 [SI-2 清单](smart-import-testing.md#si-2-预览与选择)测试计数、筛选、焦点、滚动和取消。**SI-3 之前禁止将勾选结果交给全量应用回调**，确认退出和实际写入逻辑仍遵循 P6 约束。

@@ -9,7 +9,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付。P1 至 P8 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-下一步在 `refactor/architectury-1.21.5` 上做 SI-1。在 `common` 中实现不依赖游戏类的只读 `ProfileComparator` 和文件级测试。保留来源的分类、类型和目标缺键信息，验证三种差异状态及比较前后的文件字节。先不改界面、配置格式或写入路径。后续保留 P6 的确认退出流程，预览和取消不得写入。
+下一步在 `refactor/architectury-1.21.5` 上做 **SI-2 预览与选择**。SI-1 已完成[只读比较器](common/src/main/java/org/profilehub/importer)和[文件测试](common/src/test/java/org/profilehub/importer)。从 `ProfileFiles.compare(name, environment)` 获取差异，按[接手说明](docs/smart-import.md#15-下次开发从这里开始)传入当前客户端能力。只允许选择 `CHANGED`。预览、返回、取消、Esc 均不得写入，SI-3 前禁止把选择交给旧的全量 `apply` 路径。保留 P6 的「应用并退出」。
 
 2.0.0 开发完成且该分支合入 `main` 后，所有临时开发文档都可能被删除。是否清理由维护者决定。清理前按[文档处理说明](docs/README.md#合并后的文档处理)保留必要信息，并同步修订本页和其他引用。
 

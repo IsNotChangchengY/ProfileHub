@@ -27,6 +27,8 @@ python3 -m unittest discover -s scripts -v
 
 [verify_jars.py](../scripts/verify_jars.py) 不带参数时只检查各模块 `build/libs/` 下本版本的三个成品。加 `--stage` 会清空专用输出 `build/delivery/`，检查公共层 JUnit XML，在临时目录校验三个成品的归档、版本、入口、映射和客户端边界，全部成功后生成交付目录。勿在此目录手工存放文件。脚本不会重新编译源码，先用同一提交运行 Gradle。不要单独交付 common、开发包、源码包或中间包。测试脚本只改临时副本。
 
+SI-1 起，`scripts/verify_jars.py` 的 `CONFIG_CLASSES` 还包含 `org/profilehub/importer` 下的全部类和内部类。新增比较模型时同步清单。三端均检查这些类不引用 Minecraft 和加载器类。公共层的[比较器测试](../common/src/test/java/org/profilehub/importer)只使用临时文件与模拟能力，不能代替客户端验收。
+
 要复查可复现性，保留首轮交付目录副本，执行同一 Gradle 命令并追加 `--offline --rerun-tasks`，重新整理成品。再用 `git archive <完整提交> | tar -x -C <空目录>` 导出源码，复用已准备好的 Gradle 依赖缓存，在新目录重复离线重建与检查。逐端使用 `cmp` 比较三轮成品和对应 CI 包。差异排查先比 JDK 版本、依赖与映射，再看 `zipinfo -v`、清单、条目顺序、时间戳、换行和各条目内容。
 
 ## GitHub Actions
