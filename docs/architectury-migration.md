@@ -129,3 +129,12 @@ python3 scripts/verify_jars.py
 [构建工作流](../.github/workflows/build.yml) 在一个 Linux 任务中用 JDK 21、Wrapper 和 Python 3.12 完成公共层测试、三端构建、静态检查与交付测试。普通构建从根 `gradle.properties` 取版本。标签构建用 `-Pmod_version` 将标签版本传入三个模块。沿用 P1 的 `remapJar` 和 P6 的客户端实现。
 
 [检查脚本](../scripts/verify_jars.py) 仅复制三个模块中精确命名的成品。逐项核对归档清单、CRC 和元数据，用 `javap` 解析全部类并核对内部类名。两个 Forge 平台的开发与发行映射相同。当前 TinyRemapper 会给引导、公共入口和标题 Mixin 补全 `MethodParameters`，据此识别更改 ZIP 顺序的开发包。这项检查依赖当前工具链，不证明发布者身份。升级 Loom 或编译选项时复测[真实开发包反例](../scripts/test_delivery.py)。分支构建保留 `SHA256SUMS`，标签发布仅附三个 JAR。详见[交付手册](build-and-delivery.md)和[验证记录](compatibility.md#p7-构建与交付)。
+
+## P8 智能导入接口交接
+
+P7 已提供四模块构建、三端入口和隔离文件测试。[智能导入](smart-import.md)继续沿用这套工程。以下为待实现的衔接要求。
+
+- **SI-1**　在 `common` 用普通 Java 数据描述配置、目标快照和环境，测试传入模拟值。读取逻辑与比较逻辑分开，比较器不调用游戏单例或平台 API。保留现有 `ProfileFiles` 的共享库与实例路径边界。
+- **SI-2 至 SI-4**　从 `SubMenu` 传递已选差异到 `RestartConfirmScreen`，确认回调重验后交给公共导入服务。保留 P6 的取消零写入、失败不退出、成功才调用 `Minecraft.stop()`。恢复点归当前实例，不放入共享库。
+- **SI-5**　复用 P5 的 `isModLoaded(id)`。该接口只回答是否安装。后续按规则补充加载器标识、游戏和模组版本，平台无法提供时显式标记未知。Sodium Extra 的存档分类始终为 `sodium_extra`，实际查询 ID 在 Fabric 为 `sodium-extra`，在 NeoForge 为 `sodium_extra`。详见[适配候选](import-rules.md#模组适配候选)。
+- **每步交付**　新增类、内部类或资源时更新 `scripts/verify_jars.py` 的归档清单。当前脚本还检查 `SubMenu.applyAndExit()`、`ProfileFiles.apply` 与退出调用的顺序和次数。若写入入口变化，同步调整检查与反例测试，保留“确认后才写、成功后才退出”的约束。按[测试计划](smart-import-testing.md)逐步复核。
