@@ -1,5 +1,8 @@
 package org.profilehub.file;
 
+import org.profilehub.importer.Comparison;
+import org.profilehub.importer.ImportEnvironment;
+import org.profilehub.importer.ProfileComparator;
 import org.profilehub.parser.OptionsParser;
 
 import java.io.IOException;
@@ -65,6 +68,15 @@ public final class ProfileFiles {
 
     public OptionsParser.Result load(String name) throws IOException {
         return OptionsParser.loadFromJson(file(name));
+    }
+
+    /** 只读比较复用配置名和实例路径约束，独立于全量加载与应用。 */
+    public Comparison compare(String name, ImportEnvironment environment) {
+        try {
+            return ProfileComparator.compare(file(name), options, environment);
+        } catch (IOException e) {
+            return Comparison.failed(Comparison.FileError.UNREADABLE_PROFILE);
+        }
     }
 
     public void apply(OptionsParser.Result profile) throws IOException {

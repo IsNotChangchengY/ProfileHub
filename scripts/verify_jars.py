@@ -31,6 +31,12 @@ CONFIG_CLASSES = {
     "org/profilehub/parser/OptionsCategory",
     "org/profilehub/parser/OptionsParser",
     "org/profilehub/parser/OptionsParser$Result",
+    *(f"org/profilehub/importer/{name}" for name in (
+        "Comparison", "Comparison$FileError", "DiffStatus", "ImportEnvironment",
+        "OptionDiff", "OptionDiff$Risk", "ProfileComparator", "ProfileReader",
+        "ProfileReader$Field", "ProfileReader$ModTarget", "ProfileReader$Section",
+        "ProfileReader$Target", "ProfileValidator", "ProfileValidator$Value", "SkipReason",
+    )),
 }
 PLATFORMS = {
     "fabric": ("Fabric", "fabric.mod.json", "net/fabricmc/"),
