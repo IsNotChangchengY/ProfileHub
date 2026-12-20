@@ -316,6 +316,22 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 - **GitHub Actions**　[分支运行 50513778938](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50513778938) 成功，[构建日志](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50513778938/job/155863635798) 中提交、测试数量及三端摘要与本地一致，发布任务跳过。
 - **未测范围**　尚未接入 GUI 和真实环境查询，未启动客户端，未验证物理设备、可选模组实际运行、整合包或联机。配置格式与 P6 的全量应用和退出路径保持不变。下阶段按 [SI-2 清单](smart-import-testing.md#si-2-预览与选择)验证界面，禁止将选择交给旧的全量写入。
 
+### SI-2 预览与选择
+
+2026-12-20 以 `610bedd` 为基线，[功能 a30214b](https://github.com/IsNotChangchengY/ProfileHub/commit/a30214bbf52d4c097d71c11adbae9290bf737081)、[测试 94a5ea9](https://github.com/IsNotChangchengY/ProfileHub/commit/94a5ea968e05e0e78d031f9a9c1d9e383c09ae67) 在原有三端版本上接入只读选择。配置存储和旧版应用方法保持不变。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `78e27fe78dea671cd54a4251b077b18b68db4814404849850c813aa6b22990ca` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `fd868f28c7c1a01dbc7c482da20da640b94f6385becfbe6d0021f930aacf4f42` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `7da1fdcc60c239c81efc743b7e180488ed47888d074a660ecc7629051ce09ced` |
+
+- **本地**　Linux x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Python 3.12.14。按[交付手册](build-and-delivery.md#本地构建)运行 137 项 JUnit（新增 8 项，失败、错误和跳过均为 0）、三端构建、归档检查、15 项 Python 测试、交付整理与严格校验，均通过。用 `git archive 94a5ea9` 导出干净源码，追加 `--offline --rerun-tasks` 执行全部 24 个 Gradle 任务，三个 JAR 和 `SHA256SUMS` 均与首轮逐字节一致。
+- **GitHub Actions**　[分支运行 50582269979](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50582269979) 成功。[日志](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50582269979/job/156077833025) 中提交、测试数量和三端 SHA-256 与本地一致，发布任务跳过。
+- **Fabric 客户端**　使用上表 Fabric 包、Minecraft 1.21.5 演示模式、Fabric Loader 0.19.3、Fabric API `0.128.2+1.21.5`、隔离的游戏目录和 JVM 主目录、Xorg 虚拟显示、Mesa 软件渲染和 OpenAL 空输出。标题进入、保存、比较、只读清单、返回与取消均通过，见[详细用例](smart-import-testing.md#si-2-验收记录)。最小场景默认选 3 项、保留 1 项、跳过 2 项。另测原样 1.0 样例，视距 8 → 12 未选，无法使用的音频设备和缺失模组项被跳过。
+- **P6 独立回归**　恢复完整测试输入，从「旧版加载…」选择只含视距和语言的配置。Esc 和「取消」均不写入或退出。确认「应用并退出」后进程返回 0，磁盘仅 `renderDistance` 从 8 改为 12、`lang` 从 `en_us` 改为 `zh_cn`。重启后界面为中文，视频设置显示 12 区块。打开原版选项并点「完成」，再次导出七分类 JSON，71 个原版字段中其余 69 项完全相同，`options.txt` 与确认退出后逐字节一致。引导标记和共享原件保持不变。
+- **限制**　演示环境出现账号属性、公钥与 Realms 请求失败和原版着色器警告。未测试联机、物理音频与触屏、可选模组实装、整合包、Forge 和 NeoForge 的本阶段游戏内界面。SI-3 前无选择性写入，备份、回滚与撤销均未验证。
+
 ### 后续验收目标
 
 以下为[后续验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。

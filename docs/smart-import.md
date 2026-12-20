@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 **SI-1 只读比较器与文件测试**。下一步为 SI-2。下文保留 2.0.0 的后续设计，玩家界面仍使用 P6 全量加载流程。选择性写入、备份与撤销均未实现。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1、SI-2。配置列表默认进入只读差异预览，「应用 N 项…」只展示勾选清单。实际写入仍需从独立的「旧版加载…」进入 P6 全量流程。下一步为 SI-3。选择性写入、备份、回滚与撤销均未实现。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -57,6 +57,8 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 ## 6. 操作流程
 
+以下为完整流程的目标。SI-2 仅实现预览和只读清单，清单页只能返回。
+
 1. 从 Profiles 列表进入配置详情，读取一次快照并预览。返回、取消、Esc 均不写文件。
 2. 玩家调整选择，点击「应用 N 项」进入确认页。N 为零时禁用按钮。确认页列出待改项目、影响文件、备份位置及需从启动器手动重启的提示。
 3. 仅在点击「应用并退出」后重读来源和相关目标，复核安装状态与规则。任一依据变化就废弃旧计划，回到新预览并要求重新确认。
@@ -67,7 +69,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 沿用 [ProfileMenu](../common/src/main/java/org/profilehub/client/gui/ProfileMenu.java) 的保存、分页和选择入口，底部增加「撤销上次导入」。没有可用备份时置灰。保留删除配置的独立确认。
 
-[SubMenu](../common/src/main/java/org/profilehub/client/gui/SubMenu.java) 用结构化差异行替代纯文本行。下面使用[最小场景](smart-import-testing.md#最小场景)展示首次打开时的状态。
+SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java) 和原版滚动列表，分类标题可折叠。多项分类和折叠分类可整组勾选，展开的单项分类直接使用字段复选框。无可选项时隐藏复选框。按空格切换选择，左右键折叠或展开，回车或「详情…」打开完整原始值。保留 [SubMenu](../common/src/main/java/org/profilehub/client/gui/SubMenu.java) 供旧版加载独立使用，避免给预览绑定全量写入。下图为[最小场景](smart-import-testing.md#最小场景)的目标示意，旧配置的来源版本显示为未知。
 
 ```text
 智能导入 · 日常设置                         1.21.5 · Fabric
@@ -111,7 +113,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 | `backup/BackupManager`、`BackupManifest` | 管理备份、未完成操作、完整性和恢复 |
 | `client/gui/` | 复用列表、详情和 `RestartConfirmScreen`，按需增加 `ImportResultScreen` 与 `RestoreConfirmScreen` |
 
-三端目前提供实例目录和 `ProfileHubClient.isModLoaded(id)`。版本查询和设备、语言等动态能力需按实际需求补充。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
+三端提供加载器名称、实例目录和 `ProfileHubClient.isModLoaded(id)`。客户端采集游戏版本和动态能力，模组版本查询留给 SI-5。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
 
 ## 9. 原版设置合并
 
@@ -149,7 +151,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 | --- | --- | --- |
 | SI-0 | [71 项规则草案](import-rules.md)和错误分级 | 已列出字段及策略，依赖运行环境的限制随实现复核 |
 | SI-1 已完成 | 原版只读比较器和临时目录测试 | 三种状态、错误原因、稳定顺序和零写入均有断言 |
-| SI-2 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
+| SI-2 已完成 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
 | SI-3 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
 | SI-4 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
 | SI-5 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
@@ -157,6 +159,6 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 ## 15. 下次开发从这里开始
 
-SI-2 在客户端构造 [ImportEnvironment](../common/src/main/java/org/profilehub/importer/ImportEnvironment.java)，按[动态能力约定](import-rules.md#si-1-实现边界)提供可验证的值。详情页按配置读取一次 `ProfileFiles.compare(name, environment)`，不要通过 `loadFromJson()` 重建差异。旧格式 `sourceVersion()` 为空，显示“未知”。`Comparison.error()` 非空时展示文件错误。无错误但 `hasChanges()` 为假时仍显示相同项和跳过原因。
+SI-3 从 [PreviewSelection.selectedItems()](../common/src/main/java/org/profilehub/client/gui/PreviewSelection.java) 获取按来源顺序排列的勾选项。序号仅用于当前界面。将分类、路径段、原始值和来源及目标的原始文件标识冻结到独立计划中。比较时保留原件校验依据，避免只比对可见字段。确认「应用并退出」时重新采集环境并重读文件，发现变化则放弃计划、刷新预览并要求重新确认。
 
-按 `differences()` 的顺序逐行显示，重复项保留各自的原始值。用分类和路径段识别可选项，提供完整值供查看。目标值列表为空时依据 `skipReason()` 区分缺键、未安装或文件不可读，多个值表示冲突。只为 `CHANGED` 维护界面选择，推荐时重用 `defaultSelected()`。按 [SI-2 清单](smart-import-testing.md#si-2-预览与选择)测试计数、筛选、焦点、滚动和取消。**SI-3 之前禁止将勾选结果交给全量应用回调**，确认退出和实际写入逻辑仍遵循 P6 约束。
+首先为[原版合并](#9-原版设置合并)和实例内备份编写[故障注入测试](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)。只修改唯一且合法的已选原版差异，按字节保留其他内容。用测试适配器验证第二份文件失败和回滚失败。保留上次有效恢复点，只有核验成功后才退出。禁止把选择交给 `SubMenu.applyAndExit()` 或 `ProfileFiles.apply`。同步扩展归档检查，保留预览只读和旧版路径隔离的断言。

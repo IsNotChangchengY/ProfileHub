@@ -29,6 +29,8 @@ python3 -m unittest discover -s scripts -v
 
 SI-1 起，`scripts/verify_jars.py` 的 `CONFIG_CLASSES` 还包含 `org/profilehub/importer` 下的全部类和内部类。新增比较模型时同步清单。三端均检查这些类不引用 Minecraft 和加载器类。公共层的[比较器测试](../common/src/test/java/org/profilehub/importer)只使用临时文件与模拟能力，不能代替客户端验收。
 
+SI-2 起，`PREVIEW_CLASSES` 列出环境采集、界面及其内部类，`PREVIEW_MODELS` 额外检查选择和展示模型不依赖游戏。检查三端初始化方法的加载器参数、列表到预览的入口和 `ProfileFiles.compare` 调用。预览类直接调用保存、删除、全量应用或引用旧版加载流程时检查失败。用 `test_delivery.py` 的反例测试和实际客户端文件对照验证边界。
+
 要复查可复现性，保留首轮交付目录副本，执行同一 Gradle 命令并追加 `--offline --rerun-tasks`，重新整理成品。再用 `git archive <完整提交> | tar -x -C <空目录>` 导出源码，复用已准备好的 Gradle 依赖缓存，在新目录重复离线重建与检查。逐端使用 `cmp` 比较三轮成品和对应 CI 包。差异排查先比 JDK 版本、依赖与映射，再看 `zipinfo -v`、清单、条目顺序、时间戳、换行和各条目内容。
 
 ## GitHub Actions

@@ -134,7 +134,8 @@ python3 scripts/verify_jars.py
 
 P7 已提供四模块构建、三端入口和隔离文件测试。[智能导入](smart-import.md)继续沿用这套工程。以下记录已实现的接口和后续衔接要求。
 
-- **SI-1 已完成**　[ProfileFiles.compare](../common/src/main/java/org/profilehub/file/ProfileFiles.java) 复用名称校验与实例路径。[ProfileReader](../common/src/main/java/org/profilehub/importer/ProfileReader.java) 按需读取文件，[ProfileComparator](../common/src/main/java/org/profilehub/importer/ProfileComparator.java) 根据快照和 `ImportEnvironment` 计算差异。比较层仅用 JDK、Gson 和已有的 `OptionsCategory`。客户端尚未调用该接口，三端原有入口和写入流程不变。
-- **SI-2 至 SI-4**　从 `SubMenu` 传递已选差异到 `RestartConfirmScreen`，确认回调重验后交给公共导入服务。保留 P6 的取消零写入、失败不退出、成功才调用 `Minecraft.stop()`。恢复点归当前实例，不放入共享库。
-- **SI-5**　复用 P5 的 `isModLoaded(id)`。该接口只回答是否安装。后续按规则补充加载器标识、游戏和模组版本，平台无法提供时显式标记未知。Sodium Extra 的存档分类始终为 `sodium_extra`，实际查询 ID 在 Fabric 为 `sodium-extra`，在 NeoForge 为 `sodium_extra`。详见[适配候选](import-rules.md#模组适配候选)。
+- **SI-1 已完成**　[ProfileFiles.compare](../common/src/main/java/org/profilehub/file/ProfileFiles.java) 复用名称校验与实例路径。[ProfileReader](../common/src/main/java/org/profilehub/importer/ProfileReader.java) 按需读取文件，[ProfileComparator](../common/src/main/java/org/profilehub/importer/ProfileComparator.java) 根据快照和 `ImportEnvironment` 计算差异。比较层仅用 JDK、Gson 和已有的 `OptionsCategory`。
+- **SI-2 已完成**　三端通过 `ProfileHubClient.initialize` 传入平台名、实例目录和模组查询。由 [ClientCapabilities](../common/src/main/java/org/profilehub/client/gui/ClientCapabilities.java) 采集环境，`ProfileMenu` 默认进入 `ImportPreviewScreen`。原版列表与控件负责展示和导航，`PreviewSelection` 与 `PreviewText` 可独立于游戏测试。旧版加载从独立入口进入 `SubMenu`，预览勾选与其隔离。
+- **SI-3 至 SI-4**　从只读清单进入独立的选择性确认与导入服务。禁止将勾选交给旧版全量回调。保留 P6 的取消零写入、失败不退出、成功才调用 `Minecraft.stop()`。恢复点归当前实例，不放入共享库。
+- **SI-5**　复用 P5 的 `isModLoaded(id)`。该接口只回答是否安装。后续按规则补充模组版本，平台无法提供时显式标记未知。Sodium Extra 的存档分类始终为 `sodium_extra`，实际查询 ID 在 Fabric 为 `sodium-extra`，在 NeoForge 为 `sodium_extra`。详见[适配候选](import-rules.md#模组适配候选)。
 - **每步交付**　新增类、内部类或资源时更新 `scripts/verify_jars.py` 的归档清单。当前脚本还检查 `SubMenu.applyAndExit()`、`ProfileFiles.apply` 与退出调用的顺序和次数。若写入入口变化，同步调整检查与反例测试，保留“确认后才写、成功后才退出”的约束。按[测试计划](smart-import-testing.md)逐步复核。
