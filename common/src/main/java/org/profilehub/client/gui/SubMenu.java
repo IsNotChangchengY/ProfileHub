@@ -33,7 +33,7 @@ final class SubMenu extends ProfileScreen {
     protected void init() {
         lines.clear();
         error = "";
-        var load = button("加载配置", width / 2 - 139, height - 32, 90,
+        var load = button("全量加载", width / 2 - 139, height - 32, 90,
                 () -> minecraft.setScreen(new RestartConfirmScreen(this)));
         button("删除配置", width / 2 - 45, height - 32, 90,
                 () -> minecraft.setScreen(new DeleteConfirmScreen(this, name)));
@@ -101,7 +101,7 @@ final class SubMenu extends ProfileScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        graphics.drawCenteredString(font, fit("配置详情 · " + name, width - 24), width / 2, 12, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, fit("旧版全量加载 · " + name, width - 24), width / 2, 12, 0xFFFFFFFF);
         graphics.fill(12, TOP, width - 12, height - BOTTOM, 0x78000000);
         graphics.renderOutline(12, TOP, width - 24, height - TOP - BOTTOM, 0xFFAAAAAA);
         if (lines.isEmpty() && error.isEmpty()) {

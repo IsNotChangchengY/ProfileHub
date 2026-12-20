@@ -18,11 +18,12 @@ public final class ProfileHubClient {
     private static ProfileFiles profiles;
     private static FirstRunGuide guide;
     private static Predicate<String> modLookup;
+    private static String loader;
 
     private ProfileHubClient() {}
 
     /** 每个客户端只接入一次平台事件，重复调用也不会重置正在计时的引导。 */
-    public static synchronized void initialize(Path gameDirectory, Predicate<String> isModLoaded,
+    public static synchronized void initialize(Path gameDirectory, String platform, Predicate<String> isModLoaded,
                                                Runnable registerEndTick) {
         if (profiles != null) {
             return;
@@ -30,6 +31,7 @@ public final class ProfileHubClient {
         profiles = new ProfileFiles(RootFileGenerator.ROOT_PATH, gameDirectory);
         guide = new FirstRunGuide(gameDirectory);
         modLookup = isModLoaded;
+        loader = platform;
         registerEndTick.run();
         LOGGER.info("ProfileHub client initialized");
     }
@@ -37,6 +39,10 @@ public final class ProfileHubClient {
     /** 按当前加载器的模组 ID 查询，不根据配置文件是否存在推断安装状态。 */
     public static boolean isModLoaded(String modId) {
         return modLookup.test(modId);
+    }
+
+    public static String loader() {
+        return loader;
     }
 
     public static ProfileFiles profiles() {

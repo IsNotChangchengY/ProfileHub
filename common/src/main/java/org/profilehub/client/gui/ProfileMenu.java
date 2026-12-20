@@ -17,6 +17,7 @@ public final class ProfileMenu extends ProfileScreen {
     private static final int TOP = 54;
     private static final int GAP = 4;
 
+    private final boolean legacy;
     private EditBox nameField;
     private int page;
     private int pages;
@@ -26,11 +27,26 @@ public final class ProfileMenu extends ProfileScreen {
     private boolean failed;
 
     public ProfileMenu(Screen titleScreen) {
-        super(titleScreen, "ProfileHub");
+        this(titleScreen, false);
+    }
+
+    private ProfileMenu(Screen parent, boolean legacy) {
+        super(parent, legacy ? "旧版全量加载" : "ProfileHub");
+        this.legacy = legacy;
     }
 
     @Override
     protected void init() {
+        if (!legacy) {
+            addSaveControls();
+            button("旧版加载…", width - 94, 3, 82, () -> minecraft.setScreen(new ProfileMenu(this, true)))
+                    .setTooltip(Tooltip.create(Component.literal("独立的全量加载入口，不使用智能导入的选择。")));
+        }
+        button("← 返回", 12, height - 30, 64, this::onClose);
+        addProfiles();
+    }
+
+    private void addSaveControls() {
         var hint = Component.literal("配置名称");
         nameField = new EditBox(font, 12, 26, width - 142, 20, nameField, hint);
         nameField.setHint(hint);
@@ -38,8 +54,9 @@ public final class ProfileMenu extends ProfileScreen {
         var save = button("保存当前配置", width - 124, 26, 112, this::save);
         save.active = !nameField.getValue().isBlank();
         nameField.setResponder(value -> save.active = !value.isBlank());
+    }
 
-        button("← 返回", 12, height - 30, 64, this::onClose);
+    private void addProfiles() {
         List<String> names;
         try {
             names = ProfileHubClient.profiles().listNames();
@@ -80,7 +97,7 @@ public final class ProfileMenu extends ProfileScreen {
     private void open(String name) {
         message = "";
         failed = false;
-        minecraft.setScreen(new SubMenu(this, name));
+        minecraft.setScreen(legacy ? new SubMenu(this, name) : new ImportPreviewScreen(this, name));
     }
 
     private void changePage(int delta) {
@@ -108,9 +125,13 @@ public final class ProfileMenu extends ProfileScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
         graphics.drawCenteredString(font, title, width / 2, 9, 0xFFFFFFFF);
+        if (legacy) {
+            graphics.drawCenteredString(font, "请选择要全量加载的配置。此处不使用预览勾选。", width / 2, 32, 0xFFFFCC88);
+        }
         graphics.renderOutline(12, TOP, width - 24, height - TOP - 40, 0xFFAAAAAA);
         if (empty && !failed) {
-            graphics.drawCenteredString(font, "还没有配置，输入名称即可保存。", width / 2, height / 2, 0xFFDDDDDD);
+            graphics.drawCenteredString(font, legacy ? "还没有可加载的配置。" : "还没有配置，输入名称即可保存。",
+                    width / 2, height / 2, 0xFFDDDDDD);
         }
         if (pages > 1) {
             graphics.drawCenteredString(font, (page + 1) + "/" + pages, width - 56, height - 24, 0xFFFFFFFF);

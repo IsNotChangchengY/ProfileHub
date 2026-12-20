@@ -12,7 +12,7 @@ final class DeleteConfirmScreen extends ProfileScreen {
     private final String name;
     private boolean failed;
 
-    DeleteConfirmScreen(SubMenu details, String name) {
+    DeleteConfirmScreen(ProfileScreen details, String name) {
         super(details, "删除配置");
         this.name = name;
     }

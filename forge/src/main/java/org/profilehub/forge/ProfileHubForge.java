@@ -13,7 +13,7 @@ import org.profilehub.client.ProfileHubClient;
 public final class ProfileHubForge {
     public ProfileHubForge() {
         if (FMLEnvironment.dist.isClient()) {
-            ProfileHubClient.initialize(FMLPaths.GAMEDIR.get(), ModList.get()::isLoaded, Client::register);
+            ProfileHubClient.initialize(FMLPaths.GAMEDIR.get(), "forge", ModList.get()::isLoaded, Client::register);
         }
     }
 

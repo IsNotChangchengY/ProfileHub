@@ -19,7 +19,18 @@ CLIENT = "org/profilehub/client/ProfileHubClient"
 GUIDE = "org/profilehub/client/FirstRunGuide"
 TITLE = "org/profilehub/mixin/client/TitleScreenMixin"
 GUI = "org/profilehub/client/gui"
-SCREENS = {
+PREVIEW_MODELS = {
+    f"{GUI}/{name}" for name in (
+        "PreviewSelection", "PreviewSelection$Counts", "PreviewSelection$Row", "PreviewText", "PreviewText$1",
+    )
+}
+PREVIEW_CLASSES = PREVIEW_MODELS | {
+    f"{GUI}/{name}" for name in (
+        "ClientCapabilities", "ImportPreviewScreen", "PreviewList", "PreviewList$Entry",
+        "PreviewTextScreen",
+    )
+}
+SCREENS = PREVIEW_CLASSES | {
     f"{GUI}/{name}" for name in (
         "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
@@ -96,7 +107,7 @@ def verify_client(platform, output):
         count = sum(method in line for line in calls)
         check(count == 1, f"{platform} 应调用一次 {method}，实际 {count} 次")
 
-    once(f"{CLIENT}.initialize:(Ljava/nio/file/Path;Ljava/util/function/Predicate;Ljava/lang/Runnable;)V")
+    once(f"{CLIENT}.initialize:(Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/function/Predicate;Ljava/lang/Runnable;)V")
     once("java/lang/Runnable.run:()V")
     if platform == "fabric":
         check("ClientTickEvents.END_CLIENT_TICK:" in output, "Fabric 缺少客户端结束事件")
@@ -159,6 +170,17 @@ def inspect_classes(path, classes):
     return dict(zip(names, blocks))
 
 
+def verify_preview(inspected):
+    preview = f"{GUI}/ImportPreviewScreen"
+    check(preview in inspected[f"{GUI}/ProfileMenu"], "配置列表未接入智能预览")
+    check("org/profilehub/file/ProfileFiles.compare:" in inspected[preview], "预览未接入只读比较器")
+    # SI-2 的勾选清单只供核对。旧版全量加载和独立的删除确认均不得直接绑定到勾选回调。
+    for cls in PREVIEW_CLASSES:
+        for forbidden in ("ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
+                          f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
+            check(forbidden not in inspected[cls], f"{cls} 预览不得接入写入或全量加载 {forbidden}")
+
+
 def verify(platform, props, path):
     name, metadata, loader = PLATFORMS[platform]
     entry = f"org/profilehub/{platform}/ProfileHub{name}"
@@ -182,7 +204,7 @@ def verify(platform, props, path):
         for cls, bytecode in classes.items():
             check(bytecode.startswith(b"\xca\xfe\xba\xbe\x00\x00\x00\x41"), f"{cls} 不是 Java 21 类文件")
             check(b"dev/architectury/" not in bytecode, f"{cls} 不应引用 Architectury API")
-            if cls in CONFIG_CLASSES or cls == GUIDE:
+            if cls in CONFIG_CLASSES or cls in PREVIEW_MODELS or cls == GUIDE:
                 check(b"net/minecraft/" not in bytecode, f"{cls} 不应引用游戏类")
             for other, (_, _, prefix) in PLATFORMS.items():
                 if other != platform:
@@ -196,6 +218,7 @@ def verify(platform, props, path):
     if platform == "forge":
         check(b"net/minecraft/client/" not in classes[entry], "Forge 入口直接引用客户端游戏类")
     inspected = inspect_classes(path, classes)
+    verify_preview(inspected)
     # 锁定的 TinyRemapper 会为这些公共类补全方法参数表。Forge 两端的
     # 开发包与成品使用相同的游戏类名，不能靠映射名称或 ZIP 顺序区分。
     for cls in (GUIDE, CLIENT, TITLE):

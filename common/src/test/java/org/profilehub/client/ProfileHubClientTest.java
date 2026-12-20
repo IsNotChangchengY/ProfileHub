@@ -14,13 +14,14 @@ class ProfileHubClientTest {
     void registersOnceAndKeepsTheOriginalPlatformLookup(@TempDir Path game) {
         var mods = new HashSet<String>();
         var registrations = new AtomicInteger();
-        ProfileHubClient.initialize(game, mods::contains, registrations::incrementAndGet);
+        ProfileHubClient.initialize(game, "fabric", mods::contains, registrations::incrementAndGet);
         var profiles = ProfileHubClient.profiles();
         assertNotNull(profiles);
         assertEquals(1, registrations.get());
         assertFalse(ProfileHubClient.isModLoaded("sodium"));
 
-        ProfileHubClient.initialize(game.resolve("other"), id -> true, registrations::incrementAndGet);
+        ProfileHubClient.initialize(game.resolve("other"), "forge", id -> true, registrations::incrementAndGet);
+        assertEquals("fabric", ProfileHubClient.loader());
         assertEquals(1, registrations.get());
         assertSame(profiles, ProfileHubClient.profiles());
         mods.add("sodium");
