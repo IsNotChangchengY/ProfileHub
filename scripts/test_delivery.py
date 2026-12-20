@@ -11,6 +11,21 @@ from zipfile import BadZipFile, ZipFile
 import verify_jars as jars
 
 
+class PreviewTest(unittest.TestCase):
+    def test_preview_requires_compare_and_rejects_full_apply_or_direct_writes(self):
+        preview = f"{jars.GUI}/ImportPreviewScreen"
+        inspected = dict.fromkeys(jars.PREVIEW_CLASSES, "")
+        inspected[f"{jars.GUI}/ProfileMenu"] = preview
+        with self.assertRaisesRegex(ValueError, "只读比较器"):
+            jars.verify_preview(inspected)
+        inspected[preview] = "org/profilehub/file/ProfileFiles.compare:"
+        jars.verify_preview(inspected)
+        for call in ("ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
+                     f"{jars.GUI}/SubMenu", f"{jars.GUI}/RestartConfirmScreen"):
+            with self.subTest(call=call), self.assertRaisesRegex(ValueError, "预览不得"):
+                jars.verify_preview({**inspected, f"{jars.GUI}/PreviewList$Entry": call})
+
+
 class DeliveryTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
