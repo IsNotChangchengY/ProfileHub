@@ -143,7 +143,7 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 [P6 已复现](compatibility.md#复现的缺陷与变化)导入后选择「稍后退出」，再打开原版选项点击「完成」，视距和语言即回退。Minecraft 1.21.5 的 `OptionsScreen.removed()` 会调用 `Options.save()`。
 
-沿用 `RestartConfirmScreen` → `SubMenu.applyAndExit()` → 确认写入成功 → `Minecraft.stop()`。取消、Esc、预检失败或写入失败都不调用退出。只有解决内存与磁盘同步并在三端验证后，才重新评估「稍后退出」。
+旧版全量加载走 `RestartConfirmScreen` → `SubMenu.applyAndExit()` → `ProfileFiles.apply`。该回调会重新加载整份配置，无法表达预览中的勾选。SI-3 需要独立的确认与写入路径，沿用 P6 的退出时机。仅在确认写入并验证成功后调用 `Minecraft.stop()`。取消、Esc、预检失败或写入失败均不退出。只有解决内存与磁盘同步并在三端验证后，才重新评估「稍后退出」。
 
 ## 14. 子任务与完成条件
 
@@ -159,6 +159,27 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ## 15. 下次开发从这里开始
 
-SI-3 从 [PreviewSelection.selectedItems()](../common/src/main/java/org/profilehub/client/gui/PreviewSelection.java) 获取按来源顺序排列的勾选项。序号仅用于当前界面。将分类、路径段、原始值和来源及目标的原始文件标识冻结到独立计划中。比较时保留原件校验依据，避免只比对可见字段。确认「应用并退出」时重新采集环境并重读文件，发现变化则放弃计划、刷新预览并要求重新确认。
+**本次交接停在 SI-2。SI-3 尚未开始。** 下个会话先检查工作区，切到 `refactor/architectury-1.21.5` 并用 `git pull --ff-only origin refactor/architectury-1.21.5` 同步最新提交。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。不要从 `main` 的旧工程开始。
 
-首先为[原版合并](#9-原版设置合并)和实例内备份编写[故障注入测试](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)。只修改唯一且合法的已选原版差异，按字节保留其他内容。用测试适配器验证第二份文件失败和回滚失败。保留上次有效恢复点，只有核验成功后才退出。禁止把选择交给 `SubMenu.applyAndExit()` 或 `ProfileFiles.apply`。同步扩展归档检查，保留预览只读和旧版路径隔离的断言。
+### 已验证的起点
+
+- [SI-2 验收记录](compatibility.md#si-2-预览与选择)和[分支构建 b4904c6](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50582598034)可作回归基线。137 项 JUnit、15 项交付测试及三端构建通过。SI-2 的游戏内界面仅测过 Fabric。已实测的写入、退出和重启均来自旧版全量入口。
+- [ImportPreviewScreen.init()](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java) 首次打开时采集环境并比较一次。`review()` 通过 [PreviewSelection.selectedItems()](../common/src/main/java/org/profilehub/client/gui/PreviewSelection.java) 获取勾选项，目前只打开只读清单。保留原版列表、复选框、按钮和键盘导航，返回预览时保留勾选、滚动位置和焦点。
+- [Comparison](../common/src/main/java/org/profilehub/importer/Comparison.java) 目前只有差异和文件错误，未保留整份来源与目标的原件校验依据。若只在确认时首次读取摘要，就无法识别预览后发生的改动。
+
+### SI-3 待办
+
+以下均未实现。建议从 [T10 的最小场景](smart-import-testing.md#最小场景)开始，在 `common` 用 `@TempDir` 固定预期，再接客户端。用例编号见[写入与恢复测试表](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)。
+
+- [ ] **选择性合并（T10）**　仅替换 `options.txt` 中唯一存在、校验通过且已选的原版 `CHANGED` 项。推荐只改音乐、语言、鼠标灵敏度，保留视距 8。另用干净副本手动选视距才改为 24。缺键不追加，重复键不修改，未选行、未知行、换行及末尾字节按[合并规则](#9-原版设置合并)保留。
+- [ ] **写入计划与重验（T16、T17）**　从预览读取的同一份原始内容取得校验依据，保存分类、路径段、原始值和相关环境信息。界面行号只用于显示。确认时重读来源、目标并重新采集能力，替换前再检查原件。发生变化则废弃计划、重新比较并要求再次确认。一次计划最多执行一次。
+- [ ] **备份与预检（T13、T22）**　按[安全写入步骤](#11-安全写入与失败回滚)检查实例归属、路径和链接。备份放在当前实例，勿写入共享库。备份、清单和同目录临时文件全部校验成功后才允许替换。预览、返回、取消、Esc 均不创建目录或文件。
+- [ ] **失败与中断（T14、T21、T23 的导入部分）**　用测试适配器模拟第二个文件替换失败，验证逆序逐字节恢复。再注入回滚失败和中途中断，区分未写入、已回滚、恢复不完整。保留上次有效恢复点及未完成记录，报告冲突文件与备份位置。真实模组写入继续禁用。
+- [ ] **确认与退出**　从只读清单接入独立的「应用并退出」确认，说明选中内容、影响文件、备份及重启要求。禁止调用旧版全量回调。失败留在游戏内，成功后重启并通过原版选项再保存，逐项核对 71 个键及实例专属设置。
+- [ ] **交付**　扩展 [verify_jars.py](../scripts/verify_jars.py) 类清单及 [test_delivery.py](../scripts/test_delivery.py) 反例，保留预览只读、全量加载隔离、成功后才退出的检查。按[交付手册](build-and-delivery.md#本地构建)跑三端构建、JUnit、归档和 Python 测试，记录实测与未测范围，更新进度和 `AGENTS.md`。按 Conventional Commits 提交，推送开发分支并检查 Actions。不要合并、打标签或发布。
+
+### 后续阶段与未测项
+
+- **SI-4**　启动后结果展示、用户主动撤销、恢复前冲突确认和跨实例隔离。补 T15、T18、T23 的撤销部分。备份保留数量仍待决定，勿清理未完成或恢复失败的记录。
+- **SI-5**　验证 Sodium、Sodium Extra、Mod Menu 的平台 ID、版本、实际结构和叶子合并，补 T11、T12。未验证组合保持禁用。
+- **SI-6**　补 Forge、NeoForge 预览实测，三端都用最终包重跑[客户端回归](smart-import-testing.md#si-6-客户端回归)。包括确认删除、跨加载器互通、选择性写入后重启及撤销。真实整合包、物理音频设备、触屏和联机分别记录，无法验证的能力继续跳过。

@@ -23,7 +23,7 @@
 
 ## P8 智能导入交接
 
-**下一步从 SI-3 开始。** 先读[接手说明](smart-import.md#15-下次开发从这里开始)、[字段规则](import-rules.md)和[写入与恢复测试](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)。[预览入口](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java)只读，「应用 N 项…」仅打开清单。旧版全量加载仍会追加缺键并覆盖非空模组配置，禁止用它执行预览选择。
+**当前停在 SI-2，SI-3 尚未开始。** 下个会话从[交接基线](smart-import.md#15-下次开发从这里开始)和 [SI-3 待办](smart-import.md#si-3-待办)接手，先用[字段规则](import-rules.md)复核[写入与恢复测试](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)中的 T10。[预览入口](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java)只读，「应用 N 项…」仅打开清单。旧版全量加载仍会追加缺键并覆盖非空模组配置，禁止用它执行预览选择。
 
 随后按[子任务完成条件](smart-import.md#14-子任务与完成条件)推进 SI-3 写入与回滚、SI-4 结果与撤销、SI-5 模组适配、SI-6 三端回归。SI 编号不改变 `2.0.0` 版本号。P6 已复现“稍后退出”导致设置回退，继续使用「应用并退出」。联机、真实整合包与物理音频设备单独验收。
 
