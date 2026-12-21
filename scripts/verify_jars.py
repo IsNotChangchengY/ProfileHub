@@ -30,7 +30,9 @@ PREVIEW_CLASSES = PREVIEW_MODELS | {
         "PreviewTextScreen",
     )
 }
-SCREENS = PREVIEW_CLASSES | {
+CONFIRM = f"{GUI}/ImportConfirmScreen"
+SELECTIVE = "org/profilehub/importer/ImportService.apply:"
+SCREENS = PREVIEW_CLASSES | {CONFIRM, CONFIRM + "$1"} | {
     f"{GUI}/{name}" for name in (
         "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
@@ -43,7 +45,10 @@ CONFIG_CLASSES = {
     "org/profilehub/parser/OptionsParser",
     "org/profilehub/parser/OptionsParser$Result",
     *(f"org/profilehub/importer/{name}" for name in (
-        "Comparison", "Comparison$FileError", "DiffStatus", "ImportEnvironment",
+        "Comparison", "Comparison$FileError", "Comparison$Snapshot", "DiffStatus", "ImportEnvironment",
+        "BackupManifest", "BackupManifest$Entry", "ImportFiles", "ImportPlan", "ImportService",
+        "ImportResult", "ImportResult$FileState", "ImportResult$Status", "ImportTransaction",
+        "ImportTransaction$Change", "ImportTransaction$SourceCheck", "ImportTransaction$Validator",
         "OptionDiff", "OptionDiff$Risk", "ProfileComparator", "ProfileReader",
         "ProfileReader$Field", "ProfileReader$ModTarget", "ProfileReader$Section",
         "ProfileReader$Target", "ProfileValidator", "ProfileValidator$Value", "SkipReason",
@@ -174,11 +179,38 @@ def verify_preview(inspected):
     preview = f"{GUI}/ImportPreviewScreen"
     check(preview in inspected[f"{GUI}/ProfileMenu"], "配置列表未接入智能预览")
     check("org/profilehub/file/ProfileFiles.compare:" in inspected[preview], "预览未接入只读比较器")
-    # SI-2 的勾选清单只供核对。旧版全量加载和独立的删除确认均不得直接绑定到勾选回调。
+    # 预览可以打开确认页，不能直接写入、退出或绑定到旧版全量加载。
     for cls in PREVIEW_CLASSES:
-        for forbidden in ("ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
+        for forbidden in (SELECTIVE, "ImportTransaction.run:", "OptionsParser.applyToOptions:",
+                          "Minecraft.stop:", "class_310.method_1592:", "ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
                           f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
             check(forbidden not in inspected[cls], f"{cls} 预览不得接入写入或全量加载 {forbidden}")
+
+
+def verify_confirmation(inspected, stop):
+    preview = inspected[f"{GUI}/ImportPreviewScreen"]
+    confirm = inspected[CONFIRM]
+    check(CONFIRM in preview and "PreviewSelection.selectedItems:" in preview, "未将勾选清单交给独立确认页")
+    check(f"REF_invokeVirtual {CONFIRM}.applyAndExit:()V" in confirm, "选择性写入未绑定确认按钮")
+    for forbidden in ("ProfileFiles.apply:", "OptionsParser.applyToOptions:", "ProfileFiles.save:",
+                      "ProfileFiles.delete:", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
+        check(forbidden not in confirm, f"确认页不得接入其他写入或全量加载 {forbidden}")
+    for cls in SCREENS:
+        if cls != CONFIRM:
+            check(SELECTIVE not in inspected[cls], f"{cls} 不能绕过确认页写入")
+            if cls != f"{GUI}/SubMenu":
+                check(stop not in inspected[cls], f"{cls} 不能直接退出")
+
+    # 匹配实际指令。successful() 的失败分支必须跳过唯一的 stop()。
+    body = confirm.partition("void applyAndExit();")[2].split("LineNumberTable:", 1)[0]
+    calls = [line for line in confirm.splitlines() if ": invoke" in line]
+    for method in (SELECTIVE, stop):
+        check(sum(method in line for line in calls) == 1, f"确认页应只有一个调用点 {method}")
+    capture = body.find("ClientCapabilities.capture:")
+    guard = re.search(r"ImportResult\.successful:\(\)Z\s+\d+:\s+ifeq\s+(\d+)", body)
+    exit_call = re.search(r"(\d+):\s+invokevirtual[^\n]*" + re.escape(stop), body)
+    check(guard and exit_call and 0 <= capture < body.find(SELECTIVE) < guard.start() < exit_call.start()
+          and int(guard[1]) > int(exit_call[1]), "选择性导入必须重新采集能力且仅在写入成功后退出")
 
 
 def verify(platform, props, path):
@@ -249,6 +281,7 @@ def verify(platform, props, path):
         outline = "renderOutline:(IIIII)V"
         draw = "drawString:(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)I"
         stop = "net/minecraft/client/Minecraft.stop:()V"
+    verify_confirmation(inspected, stop)
     check(f"value=[class L{title};]" in output, "标题界面映射不符")
     for method in methods:
         check(f'method=["{method}"]' in output, f"缺少注入 {method}")

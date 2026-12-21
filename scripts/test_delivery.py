@@ -20,10 +20,40 @@ class PreviewTest(unittest.TestCase):
             jars.verify_preview(inspected)
         inspected[preview] = "org/profilehub/file/ProfileFiles.compare:"
         jars.verify_preview(inspected)
-        for call in ("ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
+        for call in (jars.SELECTIVE, "ImportTransaction.run:", "OptionsParser.applyToOptions:",
+                     "Minecraft.stop:", "class_310.method_1592:", "ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
                      f"{jars.GUI}/SubMenu", f"{jars.GUI}/RestartConfirmScreen"):
             with self.subTest(call=call), self.assertRaisesRegex(ValueError, "预览不得"):
                 jars.verify_preview({**inspected, f"{jars.GUI}/PreviewList$Entry": call})
+
+
+    def test_confirmation_requires_selection_revalidation_and_success_branch(self):
+        stop = "net/minecraft/client/Minecraft.stop:()V"
+        preview = f"{jars.GUI}/ImportPreviewScreen"
+        inspected = dict.fromkeys(jars.SCREENS, "")
+        inspected[preview] = jars.CONFIRM + " PreviewSelection.selectedItems:"
+        valid = f"""REF_invokeVirtual {jars.CONFIRM}.applyAndExit:()V
+          private void applyAndExit();
+             1: invokestatic #1 // Method ClientCapabilities.capture:
+             4: invokestatic #2 // Method {jars.SELECTIVE}
+             7: invokevirtual #3 // Method ImportResult.successful:()Z
+            10: ifeq 21
+            17: invokevirtual #4 // Method {stop}
+            20: return
+            21: return
+        """
+        inspected[jars.CONFIRM] = valid
+        jars.verify_confirmation(inspected, stop)
+        for bad in (valid.replace("ifeq 21", "ifne 21"), valid.replace("ifeq 21", "ifeq 17"),
+                    valid.replace("ClientCapabilities.capture:", ""), valid.replace("successful", "unknown"),
+                    valid.replace(jars.SELECTIVE, "ProfileFiles.apply:"), valid.replace("REF_invokeVirtual", ""),
+                    valid + "\n25: invokevirtual " + stop, valid + f"{jars.GUI}/SubMenu"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                jars.verify_confirmation({**inspected, jars.CONFIRM: bad}, stop)
+        with self.assertRaisesRegex(ValueError, "勾选清单"):
+            jars.verify_confirmation({**inspected, preview: jars.CONFIRM}, stop)
+        with self.assertRaisesRegex(ValueError, "绕过确认"):
+            jars.verify_confirmation({**inspected, f"{jars.GUI}/ProfileMenu": jars.SELECTIVE}, stop)
 
 
 class DeliveryTest(unittest.TestCase):

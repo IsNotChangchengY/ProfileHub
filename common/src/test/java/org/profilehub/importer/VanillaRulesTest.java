@@ -6,6 +6,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.profilehub.file.ProfileFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -197,5 +199,37 @@ class VanillaRulesTest {
         assertEquals(UNAVAILABLE, compare("language", "lang", "missing", "en_us", KNOWN).skipReason());
         var unsupported = new ImportEnvironment("1.21.6", "fabric", Set.of(), 32, 32, Map.of());
         assertEquals(UNVERIFIED_VERSION, compare("video", "gamma", "1", "0", unsupported).skipReason());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void verifiesAllSeventyOneKeysAfterSelectiveWrite(boolean recommended) throws IOException {
+        var root = new JsonObject();
+        var original = new StringBuilder();
+        var expected = new StringBuilder();
+        for (String line : EXAMPLES.lines().toList()) {
+            String[] fields = line.split(" ");
+            String category = fields[0], key = fields[1], low = fields[2], high = fields[3], policy = fields[6];
+            if (!root.has(category)) {
+                root.add(category, new JsonObject());
+            }
+            root.getAsJsonObject(category).addProperty(key, high);
+            boolean selected = recommended ? policy.equals("recommended") : !policy.equals("blocked");
+            String encoded = key.equals("soundDevice") ? "\"B\"" : high;
+            original.append(key).append(':').append(low).append('\n');
+            expected.append(key).append(':').append(selected ? encoded : low).append('\n');
+        }
+        Path game = Files.createDirectory(temp.resolve("game"));
+        Files.writeString(temp.resolve("profile.json"), root.toString());
+        Path options = Files.writeString(game.resolve("options.txt"), original);
+        var files = new ProfileFiles(temp, game);
+        var comparison = files.compare("profile", KNOWN);
+        var selected = comparison.differences().stream()
+                .filter(row -> recommended ? row.defaultSelected() : row.status() == CHANGED).toList();
+        assertEquals(recommended ? 15 : 70, selected.size());
+        var result = ImportService.apply(files, "profile", new ImportPlan(comparison, selected), KNOWN);
+        assertTrue(result.successful(), result::detail);
+        assertEquals(expected.toString(), Files.readString(options));
+        assertEquals(original.toString(), Files.readString(result.backup().resolve("options.txt")));
     }
 }
