@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 只在打开预览时采集能力，不调用选项的 set、save 或设备切换方法。 */
+/** 在打开预览和最终确认时采集能力，不调用选项的 set、save 或设备切换方法。 */
 final class ClientCapabilities {
     private ClientCapabilities() {}
 

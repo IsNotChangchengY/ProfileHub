@@ -4,15 +4,16 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.FittingMultiLineTextWidget;
 import net.minecraft.client.gui.components.MultiLineLabel;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** 长值与勾选清单共享只读文本页，唯一操作为返回。 */
-final class PreviewTextScreen extends ProfileScreen {
+/** 长值、确认清单与错误说明共用原版可滚动文本。 */
+public class PreviewTextScreen extends ProfileScreen {
     private final Component text;
     private FittingMultiLineTextWidget content;
     private MultiLineLabel label;
 
-    PreviewTextScreen(ImportPreviewScreen parent, String title, String text) {
+    public PreviewTextScreen(Screen parent, String title, String text) {
         super(parent, title);
         this.text = Component.literal(text);
     }
@@ -29,7 +30,11 @@ final class PreviewTextScreen extends ProfileScreen {
                     size, height - 68, text, font));
             content.setScrollAmount(offset);
         }
-        button("返回预览", width / 2 - 100, height - 26, 200, this::onClose);
+        addButtons();
+    }
+
+    protected void addButtons() {
+        button(parent instanceof ImportPreviewScreen ? "返回预览" : "返回", width / 2 - 100, height - 26, 200, this::onClose);
     }
 
     @Override

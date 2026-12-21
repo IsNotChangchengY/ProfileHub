@@ -8,7 +8,7 @@ import org.profilehub.client.ProfileHubClient;
 import org.profilehub.importer.Comparison;
 import org.profilehub.importer.OptionDiff;
 
-/** SI-2 只有预览和选择。旧版加载由配置列表单独进入，不接收这里的任何选择。 */
+/** 预览和选择保持只读，确认页独立执行计划。旧版加载由配置列表单独进入，不接收这里的任何选择。 */
 final class ImportPreviewScreen extends ProfileScreen {
     private final String name;
     private Comparison comparison;
@@ -59,7 +59,7 @@ final class ImportPreviewScreen extends ProfileScreen {
         addRenderableWidget(list);
         button("返回", width / 2 - 154, height - 26, 96, this::onClose);
         review = button("", width / 2 - 54, height - 26, 108, this::review);
-        review.setTooltip(Tooltip.create(Component.literal("查看所选项目。当前仅预览，不会写入或退出。")));
+        review.setTooltip(Tooltip.create(Component.literal("核对所选项目，确认应用后将退出游戏。")));
         button("删除配置…", width / 2 + 58, height - 26, 96,
                 () -> minecraft.setScreen(new DeleteConfirmScreen(this, name)));
         refresh();
@@ -94,11 +94,14 @@ final class ImportPreviewScreen extends ProfileScreen {
         minecraft.setScreen(new PreviewTextScreen(this, "设置详情", PreviewText.details(diff)));
     }
 
+    ImportPreviewScreen refreshed() {
+        return new ImportPreviewScreen((ProfileMenu) parent, name);
+    }
+
     private void review() {
         var selected = selection.selectedItems();
         if (!selected.isEmpty()) {
-            minecraft.setScreen(new PreviewTextScreen(this, "已选 " + selected.size() + " 项 · 仅预览，不写入",
-                    PreviewText.review(selected)));
+            minecraft.setScreen(new ImportConfirmScreen(this, name, comparison, selected));
         }
     }
 
@@ -106,7 +109,7 @@ final class ImportPreviewScreen extends ProfileScreen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(font, fit("智能导入 · " + name, width - 24), width / 2, 6, 0xFFFFFFFF);
-        String source = "来源版本 " + comparison.sourceVersion().orElse("未知") + "    当前值 → 配置值    仅预览";
+        String source = "来源版本 " + comparison.sourceVersion().orElse("未知") + "    当前值 → 配置值";
         g.drawCenteredString(font, source, width / 2, 18, 0xFFA0A0A0);
         if (comparison.error() != null) {
             g.drawCenteredString(font, PreviewText.error(comparison.error()), width / 2, height / 2, 0xFFFF5555);

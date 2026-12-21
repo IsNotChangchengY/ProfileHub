@@ -97,6 +97,11 @@ public final class ProfileMenu extends ProfileScreen {
     private void open(String name) {
         message = "";
         failed = false;
+        var pending = ProfileHubClient.profiles().pendingImport();
+        if (pending.isPresent()) {
+            minecraft.setScreen(new PreviewTextScreen(this, "请检查上次导入", pending.get()));
+            return;
+        }
         minecraft.setScreen(legacy ? new SubMenu(this, name) : new ImportPreviewScreen(this, name));
     }
 

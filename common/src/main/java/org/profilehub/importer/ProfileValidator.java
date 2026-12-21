@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 import static org.profilehub.importer.SkipReason.*;
 
-/** 仅用于 1.21.5 的预览。来源和当前值必须通过相同的校验，规范化结果仅供比较。 */
+/** 用于 1.21.5 的预览和写入复核。来源和当前值必须通过相同的校验，规范化结果仅供比较。 */
 final class ProfileValidator {
     private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private static final Pattern INTEGER = Pattern.compile("-?(?:0|[1-9][0-9]*)");

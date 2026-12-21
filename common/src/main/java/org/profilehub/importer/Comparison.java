@@ -1,10 +1,19 @@
 package org.profilehub.importer;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
 /** 文件错误没有部分结果。有效但全部跳过或相同的配置仍可预览。 */
-public record Comparison(List<OptionDiff> differences, FileError error) {
+public record Comparison(List<OptionDiff> differences, FileError error, Snapshot snapshot) {
+    /** 与差异来自同一次读取。即使只变了注释、未知键或 JSON 空白，也须重新确认。 */
+    public record Snapshot(Path profile, String sourceHash, Path options, String original,
+                           ImportEnvironment environment) {}
+
+    public Comparison(List<OptionDiff> differences, FileError error) {
+        this(differences, error, null);
+    }
+
     public enum FileError { UNREADABLE_PROFILE, INVALID_PROFILE, EMPTY_PROFILE, UNREADABLE_OPTIONS }
 
     public Comparison {

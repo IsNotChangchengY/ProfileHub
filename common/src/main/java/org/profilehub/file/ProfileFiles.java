@@ -2,6 +2,7 @@ package org.profilehub.file;
 
 import org.profilehub.importer.Comparison;
 import org.profilehub.importer.ImportEnvironment;
+import org.profilehub.importer.ImportService;
 import org.profilehub.importer.ProfileComparator;
 import org.profilehub.parser.OptionsParser;
 
@@ -11,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
@@ -79,7 +81,16 @@ public final class ProfileFiles {
         }
     }
 
+    public Optional<String> pendingImport() {
+        return ImportService.pending(options.toAbsolutePath().getParent());
+    }
+
     public void apply(OptionsParser.Result profile) throws IOException {
+        // 旧版全量加载同样不能覆盖未核实的恢复现场。
+        var pending = pendingImport();
+        if (pending.isPresent()) {
+            throw new IOException(pending.get());
+        }
         OptionsParser.applyToOptions(profile, options);
     }
 

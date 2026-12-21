@@ -48,10 +48,12 @@ public final class ProfileComparator {
         } catch (IOException e) {
             return Comparison.failed(UNREADABLE_OPTIONS);
         }
-        return compare(source, target, environment);
+        var snapshot = new Comparison.Snapshot(profile.toAbsolutePath().normalize(), ImportFiles.hash(json),
+                optionsFile.toAbsolutePath().normalize(), target.original(), environment);
+        return new Comparison(compare(source, target, environment), null, snapshot);
     }
 
-    private static Comparison compare(Map<String, Section> source, Target target, ImportEnvironment environment) {
+    private static List<OptionDiff> compare(Map<String, Section> source, Target target, ImportEnvironment environment) {
         Set<String> duplicates = duplicateVanillaKeys(source);
         List<OptionDiff> rows = new ArrayList<>();
         source.forEach((category, section) -> {
@@ -72,7 +74,7 @@ public final class ProfileComparator {
                 }
             }
         });
-        return new Comparison(rows, null);
+        return rows;
     }
 
     // 四个原版分类共享同一份 options.txt，不能按分类分别去重。

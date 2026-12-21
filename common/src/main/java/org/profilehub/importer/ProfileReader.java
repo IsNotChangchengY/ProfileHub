@@ -65,10 +65,7 @@ final class ProfileReader {
     }
 
     static String readFile(Path file) throws IOException {
-        if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) {
-            throw new IOException("Expected a regular file: " + file);
-        }
-        return Files.readString(file);
+        return ImportFiles.read(file);
     }
 
     static Map<String, Section> profile(String json) throws IOException {
@@ -151,23 +148,23 @@ final class ProfileReader {
         return JSON.read(reader);
     }
 
-    record Target(Section options, Map<String, ModTarget> mods) {}
+    record Target(String original, Section options, Map<String, ModTarget> mods) {}
 
     /** 仅对存在来源字段的分类取一次快照，纯模组配置不依赖 options.txt。 */
     static Target target(Path optionsFile, Set<String> categories, ImportEnvironment environment) throws IOException {
-        Section options = categories.stream().anyMatch(VANILLA::contains) ? options(optionsFile) : new Section();
+        String original = categories.stream().anyMatch(VANILLA::contains) ? readFile(optionsFile) : "";
         Map<String, ModTarget> mods = new HashMap<>();
         for (String category : MODS) {
             if (categories.contains(category)) {
                 mods.put(category, mod(optionsFile.resolveSibling("config"), category, environment));
             }
         }
-        return new Target(options, mods);
+        return new Target(original, options(original), mods);
     }
 
-    private static Section options(Path file) throws IOException {
+    static Section options(String text) {
         Section result = new Section();
-        readFile(file).lines().forEach(line -> {
+        text.lines().forEach(line -> {
             int colon = line.indexOf(':');
             if (colon >= 0) {
                 String key = line.substring(0, colon).stripLeading();

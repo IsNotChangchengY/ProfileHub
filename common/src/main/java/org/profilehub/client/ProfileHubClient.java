@@ -3,6 +3,7 @@ package org.profilehub.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.profilehub.client.gui.InitScreen;
+import org.profilehub.client.gui.PreviewTextScreen;
 import org.profilehub.file.ProfileFiles;
 import org.profilehub.file.RootFileGenerator;
 import org.slf4j.Logger;
@@ -19,6 +20,7 @@ public final class ProfileHubClient {
     private static FirstRunGuide guide;
     private static Predicate<String> modLookup;
     private static String loader;
+    private static boolean checkedImports;
 
     private ProfileHubClient() {}
 
@@ -53,6 +55,14 @@ public final class ProfileHubClient {
     public static void onEndTick(Minecraft client) {
         boolean titleReady = client.screen instanceof TitleScreen && client.level == null
                 && client.isGameLoadFinished() && client.getOverlay() == null;
+        if (titleReady && !checkedImports) {
+            checkedImports = true;
+            var pending = profiles.pendingImport();
+            if (pending.isPresent()) {
+                client.setScreen(new PreviewTextScreen(client.screen, "请检查上次导入", pending.get()));
+                return;
+            }
+        }
         guide.tick(titleReady, () -> {
             var screen = new InitScreen(client.screen);
             client.setScreen(screen);
