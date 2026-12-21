@@ -20,7 +20,7 @@
 
 - `ImportEnvironment` 的目标游戏版本须为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。
 - `availableValues` 使用原键名和可用值集合。提供 `lang`、解码后的 `soundDevice`、`graphicsMode`、`narrator`、非零 `guiScale` 档位以及 `directionalAudio`、`rawMouseInput`、`touchscreen` 的可用布尔值。缺少集合为 `UNKNOWN_CAPABILITY`，值不在集合为 `UNAVAILABLE`。默认设备可用时明确加入空串。两侧都须通过，不能用配置自身推断环境能力。
-- SI-2 从客户端查询语言表、实际的视距与模拟距离范围、窗口支持的缩放、显卡警告、朗读者和原始鼠标输入。仅当枚举到音频设备时加入默认设备。触屏与定向音频的设置值无法证明硬件支持，保留未知。打开预览不切换设备，不修改原版选项。SI-3 确认时必须重新采集。
+- SI-2 从客户端查询语言表、实际的视距与模拟距离范围、窗口支持的缩放、显卡警告、朗读者和原始鼠标输入。仅当枚举到音频设备时加入默认设备。触屏与定向音频的设置值无法证明硬件支持，保留未知。打开预览不切换设备，不修改原版选项。SI-3 在最终确认时重新采集，能力变化则作废原计划。
 - 对 Loom 的 1.21.5 Mojang 映射合并包执行 `javap -p -c -v -classpath <jar> net.minecraft.client.Options`。查找 `options.accessibility.high_contrast` 对应回调，可见对 `high_contrast` 调用 `PackRepository.addPack`、`removePack` 及 `updateResourcePacks`，因此按资源包保护规则禁用。查找 `options.framerateLimit` 可见滑块范围 1–26 和乘除 10 的转换，故只接受 10 的倍数。
 - JSON 分类内部的嵌套深度限制为 64，避免递归解析和复制过深。某个模组目标超限只禁用该模组。模组未安装时不读取残留文件。已安装且结构与类型相符的标量仍为 `UNVERIFIED_VERSION`，SI-5 验证前一律不可选。
 

@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1、SI-2。配置列表默认进入只读差异预览，「应用 N 项…」只展示勾选清单。实际写入仍需从独立的「旧版加载…」进入 P6 全量流程。下一步为 SI-3。选择性写入、备份、回滚与撤销均未实现。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-3。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置。备份和失败回滚已接通，启动后展示成功摘要和主动撤销留给 SI-4。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -57,7 +57,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 ## 6. 操作流程
 
-以下为完整流程的目标。SI-2 仅实现预览和只读清单，清单页只能返回。
+SI-3 已接通第 1 至 4 步。第 5 步属于 SI-4。
 
 1. 从 Profiles 列表进入配置详情，读取一次快照并预览。返回、取消、Esc 均不写文件。
 2. 玩家调整选择，点击「应用 N 项」进入确认页。N 为零时禁用按钮。确认页列出待改项目、影响文件、备份位置及需从启动器手动重启的提示。
@@ -108,9 +108,9 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | `importer/ProfileComparator`、同包的 `Comparison`、`OptionDiff`、`DiffStatus`、`SkipReason` | 只读计算差异和原因，不持有界面选择状态 |
 | `importer/ImportEnvironment` | 传入目标游戏版本、加载器、已安装模组 ID、距离上限及可用值，待 SI-5 补充模组版本 |
 | `importer/ImportPlan` | 冻结已确认的路径、变更、原始快照标识和预期结果 |
-| `importer/ImportService`、`ImportResult` | 执行写入和恢复，按文件返回修改、跳过、失败与恢复结果 |
+| `importer/ImportService`、`ImportTransaction`、`ImportResult` | 执行写入和恢复，按文件返回修改、跳过、失败与恢复结果 |
 | `importer/adapter/ConfigAdapter` | 统一读取、兼容判断、比较和合并，分别实现 `VanillaOptionsAdapter`、`SodiumAdapter`、`SodiumExtraAdapter`、`ModMenuAdapter` |
-| `backup/BackupManager`、`BackupManifest` | 管理备份、未完成操作、完整性和恢复 |
+| `importer/BackupManifest`、`ImportFiles` | 清单读写、未完成操作检查、目录约束与文件核验 |
 | `client/gui/` | 复用列表、详情和 `RestartConfirmScreen`，按需增加 `ImportResultScreen` 与 `RestoreConfirmScreen` |
 
 三端提供加载器名称、实例目录和 `ProfileHubClient.isModLoaded(id)`。客户端采集游戏版本和动态能力，模组版本查询留给 SI-5。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
@@ -143,7 +143,7 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 [P6 已复现](compatibility.md#复现的缺陷与变化)导入后选择「稍后退出」，再打开原版选项点击「完成」，视距和语言即回退。Minecraft 1.21.5 的 `OptionsScreen.removed()` 会调用 `Options.save()`。
 
-旧版全量加载走 `RestartConfirmScreen` → `SubMenu.applyAndExit()` → `ProfileFiles.apply`。该回调会重新加载整份配置，无法表达预览中的勾选。SI-3 需要独立的确认与写入路径，沿用 P6 的退出时机。仅在确认写入并验证成功后调用 `Minecraft.stop()`。取消、Esc、预检失败或写入失败均不退出。只有解决内存与磁盘同步并在三端验证后，才重新评估「稍后退出」。
+旧版全量加载走 `RestartConfirmScreen` → `SubMenu.applyAndExit()` → `ProfileFiles.apply`。该回调会重新加载整份配置，无法表达预览中的勾选。SI-3 已接入独立的确认与写入路径，沿用 P6 的退出时机。仅在确认写入并验证成功后调用 `Minecraft.stop()`。取消、Esc、预检失败或写入失败均不退出。只有解决内存与磁盘同步并在三端验证后，才重新评估「稍后退出」。
 
 ## 14. 子任务与完成条件
 
@@ -152,31 +152,21 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | SI-0 | [71 项规则草案](import-rules.md)和错误分级 | 已列出字段及策略，依赖运行环境的限制随实现复核 |
 | SI-1 已完成 | 原版只读比较器和临时目录测试 | 三种状态、错误原因、稳定顺序和零写入均有断言 |
 | SI-2 已完成 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
-| SI-3 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
+| SI-3 已完成 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
 | SI-4 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
 | SI-5 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
 | SI-6 | 三端回归与交付 | 记录最终包、实测组合和未测项，按实际结果同步玩家说明与发布说明 |
 
 ## 15. 下次开发从这里开始
 
-**本次交接停在 SI-2。SI-3 尚未开始。** 下个会话先检查工作区，切到 `refactor/architectury-1.21.5` 并用 `git pull --ff-only origin refactor/architectury-1.21.5` 同步最新提交。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。不要从 `main` 的旧工程开始。
+**本次交接停在 SI-3，下一步为 SI-4。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
 
-### 已验证的起点
+### SI-3 已验证的起点
 
-- [SI-2 验收记录](compatibility.md#si-2-预览与选择)和[分支构建 b4904c6](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/50582598034)可作回归基线。137 项 JUnit、15 项交付测试及三端构建通过。SI-2 的游戏内界面仅测过 Fabric。已实测的写入、退出和重启均来自旧版全量入口。
-- [ImportPreviewScreen.init()](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java) 首次打开时采集环境并比较一次。`review()` 通过 [PreviewSelection.selectedItems()](../common/src/main/java/org/profilehub/client/gui/PreviewSelection.java) 获取勾选项，目前只打开只读清单。保留原版列表、复选框、按钮和键盘导航，返回预览时保留勾选、滚动位置和焦点。
-- [Comparison](../common/src/main/java/org/profilehub/importer/Comparison.java) 目前只有差异和文件错误，未保留整份来源与目标的原件校验依据。若只在确认时首次读取摘要，就无法识别预览后发生的改动。
-
-### SI-3 待办
-
-以下均未实现。建议从 [T10 的最小场景](smart-import-testing.md#最小场景)开始，在 `common` 用 `@TempDir` 固定预期，再接客户端。用例编号见[写入与恢复测试表](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)。
-
-- [ ] **选择性合并（T10）**　仅替换 `options.txt` 中唯一存在、校验通过且已选的原版 `CHANGED` 项。推荐只改音乐、语言、鼠标灵敏度，保留视距 8。另用干净副本手动选视距才改为 24。缺键不追加，重复键不修改，未选行、未知行、换行及末尾字节按[合并规则](#9-原版设置合并)保留。
-- [ ] **写入计划与重验（T16、T17）**　从预览读取的同一份原始内容取得校验依据，保存分类、路径段、原始值和相关环境信息。界面行号只用于显示。确认时重读来源、目标并重新采集能力，替换前再检查原件。发生变化则废弃计划、重新比较并要求再次确认。一次计划最多执行一次。
-- [ ] **备份与预检（T13、T22）**　按[安全写入步骤](#11-安全写入与失败回滚)检查实例归属、路径和链接。备份放在当前实例，勿写入共享库。备份、清单和同目录临时文件全部校验成功后才允许替换。预览、返回、取消、Esc 均不创建目录或文件。
-- [ ] **失败与中断（T14、T21、T23 的导入部分）**　用测试适配器模拟第二个文件替换失败，验证逆序逐字节恢复。再注入回滚失败和中途中断，区分未写入、已回滚、恢复不完整。保留上次有效恢复点及未完成记录，报告冲突文件与备份位置。真实模组写入继续禁用。
-- [ ] **确认与退出**　从只读清单接入独立的「应用并退出」确认，说明选中内容、影响文件、备份及重启要求。禁止调用旧版全量回调。失败留在游戏内，成功后重启并通过原版选项再保存，逐项核对 71 个键及实例专属设置。
-- [ ] **交付**　扩展 [verify_jars.py](../scripts/verify_jars.py) 类清单及 [test_delivery.py](../scripts/test_delivery.py) 反例，保留预览只读、全量加载隔离、成功后才退出的检查。按[交付手册](build-and-delivery.md#本地构建)跑三端构建、JUnit、归档和 Python 测试，记录实测与未测范围，更新进度和 `AGENTS.md`。按 Conventional Commits 提交，推送开发分支并检查 Actions。不要合并、打标签或发布。
+- [验收记录](compatibility.md#si-3-原版选择性写入)和[故障注入用例](smart-import-testing.md#si-3-验收记录)对应 `612275b`、`f441c21`。原版写入使用 [ImportConfirmScreen](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java) 和 [ImportService](../common/src/main/java/org/profilehub/importer/ImportService.java)。来源和目标在预览时各读取一次。`Comparison.Snapshot` 保存路径、来源 SHA-256、目标原文与环境，`ImportPlan` 冻结完整选中差异且只消费一次。确认时重新采集能力并比较，失效后回新预览。
+- [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) 在 `<实例>/profilehub/backups/<毫秒时间戳>-<UUID>/` 为每次操作独立保存原件和 `manifest.json`。实例标识为规范化绝对目录字符串的 UTF-8 SHA-256。文件记录用相对路径索引，生产入口和启动检查仅允许 `options.txt`。写入前核对临时文件、清单、备份及原件，替换后复读。多文件仅在测试中模拟。
+- [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java) 记录 `PREPARING`、`PREPARED`、`WRITING` 和结局。仅 `SUCCESS` 表示已验证成功。失败分为 `NOT_WRITTEN`、`ROLLED_BACK`、`INCOMPLETE`，不覆盖以前的记录。清单进度可能落后于磁盘。首次标题就绪和再次加载时只读核对未完成记录，不自动恢复、推断成功或清理。若有冲突，先退出游戏并另存当前文件，比对原件和后续修改，人工核实后将该次记录移出备份目录。
+- 保留[第 11 节](#11-安全写入与失败回滚)的路径和恢复约束。下一步按[第 12 节](#12-撤销上次导入)设计主动撤销，禁止从旧全量入口恢复。按[交付手册](build-and-delivery.md#本地构建)同步归档清单、反例和实测证据。推送开发分支并检查 Actions，不合并、不打标签、不发布。
 
 ### 后续阶段与未测项
 

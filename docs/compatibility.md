@@ -332,6 +332,21 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 - **P6 独立回归**　恢复完整测试输入，从「旧版加载…」选择只含视距和语言的配置。Esc 和「取消」均不写入或退出。确认「应用并退出」后进程返回 0，磁盘仅 `renderDistance` 从 8 改为 12、`lang` 从 `en_us` 改为 `zh_cn`。重启后界面为中文，视频设置显示 12 区块。打开原版选项并点「完成」，再次导出七分类 JSON，71 个原版字段中其余 69 项完全相同，`options.txt` 与确认退出后逐字节一致。引导标记和共享原件保持不变。
 - **限制**　演示环境出现账号属性、公钥与 Realms 请求失败和原版着色器警告。未测试联机、物理音频与触屏、可选模组实装、整合包、Forge 和 NeoForge 的本阶段游戏内界面。SI-3 前无选择性写入，备份、回滚与撤销均未验证。
 
+### SI-3 原版选择性写入
+
+2026-12-21 从 `d77e4cd` 接手。[功能 612275b](https://github.com/IsNotChangchengY/ProfileHub/commit/612275b) 和[测试 f441c21](https://github.com/IsNotChangchengY/ProfileHub/commit/f441c21) 保持 2.0.0、Minecraft 1.21.5、Fabric Loader 0.19.3、Fabric API `0.128.2+1.21.5`、Forge 55.1.18 和 NeoForge 21.5.101。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `b7485594e27b931a402b02978a2ccb2dc06e16c62cf17cd5cb12d1307a42e49c` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `22a9473cbdc7eda02b9c1ef1535923e1e75dc74a9468b0ebddf6736d07853b18` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `73cee4439a30b9c3677c8dc8a18cf413d32b225251fe588ceb38a5989d8164f9` |
+
+- **自动化**　Linux x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Python 3.12.14。179 项 JUnit（新增 42 项，失败、错误、跳过均为 0）、16 项交付测试、三端构建、静态校验、`--stage`、严格摘要检查和 `--check-dir` 均通过。详见[写入与故障验收](smart-import-testing.md#si-3-验收记录)。
+- **复现**　`git archive f441c21` 导出干净源码，离线强制重跑全部 24 个 Gradle 任务。按交付手册在本地用 `v2.0.0` 参数核验说明、版本与 `--stage-release` 三个 JAR，再核验分支交付目录。三端 JAR 和分支摘要文件均逐字节一致。没有创建或推送标签。
+- **Fabric 客户端**　用上表 Fabric 成品、隔离的演示实例和 JVM 主目录，Xorg 虚拟显示、Mesa 软件渲染、OpenAL 空驱动，界面缩放 2。验证标题入口、保存、详情、Esc、取消、过期计划、只读目标、应用退出、重启和原版选项保存。成功退出和重启后退出均返回 0。71 项仅改变语言、音乐和鼠标灵敏度，视距保持 8，按键、资源包、引导标记与共享原件不变。
+- **限制**　演示环境仅准备菜单相关资源，缺失音效及账号、公钥请求错误与本地验收分开记录。多文件故障和中断仅由测试注入，未做实机断电测试。未验证 Forge、NeoForge 的本阶段界面、真实整合包、可选模组、实体音频、触屏及联机。没有实现主动撤销和模组逐项写入。
+
 ### 后续验收目标
 
 以下为[后续验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。
