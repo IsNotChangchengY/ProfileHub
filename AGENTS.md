@@ -9,7 +9,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付。P1 至 P8 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-下一步在 `refactor/architectury-1.21.5` 上做 **SI-4 结果展示与撤销**。SI-3 已接通[原版选择性确认](common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java)、实例内备份与失败回滚。先看[交接说明](docs/smart-import.md#15-下次开发从这里开始)与[验收记录](docs/compatibility.md#si-3-原版选择性写入)。保留确认时重验、预览与取消零写入、失败不退出和成功后立即退出。未完成记录须先核对，不能自动清理或覆盖。旧版全量加载仍会追加缺键并覆盖非空模组配置，不能接收勾选结果。智能导入仅允许写入当前实例的 `options.txt`。
+在 `refactor/architectury-1.21.5` 上已完成 **SI-4 结果展示与撤销**。从[交接说明](docs/smart-import.md#15-下次开发从这里开始)与[验收记录](docs/compatibility.md#si-4-结果展示与撤销)接手 SI-5。当前智能导入和撤销的生产目标仅限本实例的 `options.txt`。保留预览与取消零写入、确认时重验、冲突默认取消、失败不退出、成功立即退出。成功的 `UNDO` 清单关联原导入，不能将撤销前的保护副本当成可撤销的导入。未完成记录须先核对，禁止自动清理或覆盖。旧版全量加载仍会追加缺键并覆盖非空模组配置，禁止用它处理勾选或撤销。
 
 2.0.0 开发完成且该分支合入 `main` 后，所有临时开发文档都可能被删除。是否清理由维护者决定。清理前按[文档处理说明](docs/README.md#合并后的文档处理)保留必要信息，并同步修订本页和其他引用。
 

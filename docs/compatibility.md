@@ -347,6 +347,21 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 - **Fabric 客户端**　用上表 Fabric 成品、隔离的演示实例和 JVM 主目录，Xorg 虚拟显示、Mesa 软件渲染、OpenAL 空驱动，界面缩放 2。验证标题入口、保存、详情、Esc、取消、过期计划、只读目标、应用退出、重启和原版选项保存。成功退出和重启后退出均返回 0。71 项仅改变语言、音乐和鼠标灵敏度，视距保持 8，按键、资源包、引导标记与共享原件不变。
 - **限制**　演示环境仅准备菜单相关资源，缺失音效及账号、公钥请求错误与本地验收分开记录。多文件故障和中断仅由测试注入，未做实机断电测试。未验证 Forge、NeoForge 的本阶段界面、真实整合包、可选模组、实体音频、触屏及联机。没有实现主动撤销和模组逐项写入。
 
+### SI-4 结果展示与撤销
+
+2026-12-22 以 `11f57e0` 为基线，[功能 e80f908](https://github.com/IsNotChangchengY/ProfileHub/commit/e80f908)、[测试 69046d8](https://github.com/IsNotChangchengY/ProfileHub/commit/69046d8)。ProfileHub 2.0.0、Minecraft 1.21.5、Fabric Loader 0.19.3、Fabric API `0.128.2+1.21.5`、Forge 55.1.18、NeoForge 21.5.101。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `1b5b637a91ef055c4009d6efaada88c50bfedbef1c40adf572f6bff3d3beccb4` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `5ac06537f1c27e01954af1dd758ed96507eef25aa654563589833fda5598461d` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `0678bea77c46c00479e657ace6655ec543aeecbd5561c51f528f759780c1cc1c` |
+
+- **自动化**　Linux x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Python 3.12.14。214 项 JUnit（新增 35 项，失败、错误和跳过均为 0）、17 项交付测试、三端构建、静态检查、`--stage`、严格校验和 `--check-dir` 均通过。详见 [T15、T18、T23 及相关故障验收](smart-import-testing.md#si-4-验收记录)。
+- **复现**　用 `git archive 69046d8` 导出干净源码，按交付手册在本地传入 `v2.0.0` 参数，`--offline --rerun-tasks` 重跑 24 个 Gradle 任务和全部交付测试。`--stage-release` 三个 JAR、分支交付目录及 `SHA256SUMS` 与首轮逐字节一致。未创建标签或发布。
+- **Fabric 客户端**　上表 Fabric 成品、演示模式、Xorg 独立虚拟显示、Mesa 软件渲染、OpenAL 空驱动，GUI 缩放 2。800×560 验证保存、详情、应用退出、重启查看摘要、来源移走、只读、过期计划、冲突默认取消、明确覆盖并退出。重启、原版选项保存和导出后 71 项恢复，整份文件与原件一致。640×480 复查菜单及撤销结果。三次运行退出码均为 0。
+- **限制**　预检缺少标题全景资源，按官方索引补齐后再用成品测试。仅准备菜单相关资源，演示模式账号属性、公钥和 Realms 请求失败。未验证 Forge、NeoForge 本阶段游戏内界面、可选模组实装、整合包、实体音频、触屏和联机。跨实例、撤销中断和回滚故障为文件级测试，未做实机断电测试。
+
 ### 后续验收目标
 
 以下为[后续验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。

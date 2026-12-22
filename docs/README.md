@@ -1,10 +1,10 @@
 # ProfileHub 开发路线与进度
 
-目标是让玩家把个人习惯带进新整合包，同时保留整合包的玩法设置。Fabric、Forge、NeoForge 已共用配置和界面逻辑。下一阶段让导入可预览、可选择、可撤销。
+目标是让玩家把个人习惯带进新整合包，同时保留整合包的玩法设置。Fabric、Forge、NeoForge 已共用配置和界面逻辑。智能导入支持预览、选择和撤销原版设置。
 
 ## 当前交接点
 
-**P1 至 P8 同属 ProfileHub 2.0.0 重构周期**。P 编号只标记开发阶段。下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。智能导入已完成原版选择性写入、备份与失败回滚。下一步是结果展示与撤销。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+**P1 至 P8 同属 ProfileHub 2.0.0 重构周期**。P 编号只标记开发阶段。下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。智能导入已完成原版选择性写入、结果展示与撤销。下一步是验证可选模组适配规则。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -19,14 +19,15 @@
 | P6 三端回归 | 核心回归通过，联机待测 | `84a49fc`、`8fd11c0` 修复输入和路径错误，`70f73ec` 修复延后退出导致的设置回退。`a910165` 的 30 项测试、三端构建、静态检查及两轮共六次客户端互通通过。见[实测矩阵](compatibility.md#p6-三端客户端与配置互通) |
 | P7 构建与交付 | 自动化验收通过 | `f681d58` 的 GitHub Actions [49805669699](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/49805669699) 成功。30 项 JUnit、9 项交付测试和三端静态检查通过。下载的成品与本地三轮构建逐字节一致。见[验收记录](compatibility.md#p7-构建与交付)和[交付手册](build-and-delivery.md) |
 | 2.0 交付复核 | 待正式发布 | 三项 JAR 检查已加强。分支保留校验文件和报告，版本标签发布仅附三端 JAR。见[验收记录](compatibility.md#20-交付复核) |
-| P8 智能导入 | **SI-1 至 SI-3 已完成** | `aa8b407`、`7fb9de3` 完成比较器与文件测试。`a30214b`、`94a5ea9` 接入原版控件和只读清单。137 项 JUnit、15 项交付测试、三端构建和静态检查通过，Fabric 实测见[SI-2 记录](compatibility.md#si-2-预览与选择) |
+| P8 比较与预览 | **SI-1 至 SI-2 已完成** | `aa8b407`、`7fb9de3` 完成比较器与文件测试。`a30214b`、`94a5ea9` 接入原版控件和只读清单。137 项 JUnit、15 项交付测试、三端构建和静态检查通过，Fabric 实测见[SI-2 记录](compatibility.md#si-2-预览与选择) |
 | P8 原版选择性写入 | **SI-3 已完成** | `612275b` 接通确认与安全写入，`f441c21` 验证故障和退出条件。179 项 JUnit、16 项交付测试、三端构建和静态检查通过，详见[SI-3 记录](compatibility.md#si-3-原版选择性写入) |
+| P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 
 ## P8 智能导入交接
 
-**当前停在 SI-3。** 下次从[交接基线](smart-import.md#15-下次开发从这里开始)继续 SI-4。对照[字段规则](import-rules.md)和[恢复用例](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)，补 T15、T18、T23 的撤销部分。每次导入的清单与原件均在当前实例，未完成或恢复不完整时优先人工核对。旧版全量加载仍是独立入口，禁止用它处理勾选或恢复。
+**当前停在 SI-4。** 下次从[交接基线](smart-import.md#15-下次开发从这里开始)继续 SI-5。参照[字段规则](import-rules.md#模组适配候选)和[测试计划](smart-import-testing.md#si-3-至-si-5-写入恢复与适配)，逐个验证可选模组的平台 ID、版本与已有叶子字段，补 T11、T12。未经验证的组合继续跳过。当前智能导入与撤销只操作实例内的 `options.txt`，禁止调用旧版全量加载。
 
-继续按[完成条件](smart-import.md#14-子任务与完成条件)区分 SI-4 结果与撤销、SI-5 模组适配、SI-6 三端回归。保持 `2.0.0` 和「应用并退出」。联机、真实整合包与物理音频设备单独验收。
+上次结果与撤销均以本实例的清单为准。清单异常、未完成或恢复不完整时先人工核对。不得自动清理备份。保持 `2.0.0`、原版界面和「应用并退出」。SI-6 三端最终包回归、联机、真实整合包与物理音频设备单独验收。
 
 ## 合并后的文档处理
 

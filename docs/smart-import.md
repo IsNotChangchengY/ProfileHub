@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-3。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置。备份和失败回滚已接通，启动后展示成功摘要和主动撤销留给 SI-4。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-4。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置。重启后从本实例的 Profiles 菜单查看「上次结果」或「撤销上次导入」。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -57,7 +57,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 ## 6. 操作流程
 
-SI-3 已接通第 1 至 4 步。第 5 步属于 SI-4。
+SI-3 接通第 1 至 4 步，SI-4 接通第 5 步。
 
 1. 从 Profiles 列表进入配置详情，读取一次快照并预览。返回、取消、Esc 均不写文件。
 2. 玩家调整选择，点击「应用 N 项」进入确认页。N 为零时禁用按钮。确认页列出待改项目、影响文件、备份位置及需从启动器手动重启的提示。
@@ -67,7 +67,7 @@ SI-3 已接通第 1 至 4 步。第 5 步属于 SI-4。
 
 ## 7. 界面草图
 
-沿用 [ProfileMenu](../common/src/main/java/org/profilehub/client/gui/ProfileMenu.java) 的保存、分页和选择入口，底部增加「撤销上次导入」。没有可用备份时置灰。保留删除配置的独立确认。
+沿用 [ProfileMenu](../common/src/main/java/org/profilehub/client/gui/ProfileMenu.java) 的保存、分页和选择入口，左上角提供「上次结果」，底部提供「撤销上次导入」。没有可用备份时置灰。保留删除配置的独立确认。
 
 SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/gui/ImportPreviewScreen.java) 和原版滚动列表，分类标题可折叠。多项分类和折叠分类可整组勾选，展开的单项分类直接使用字段复选框。无可选项时隐藏复选框。按空格切换选择，左右键折叠或展开，回车或「详情…」打开完整原始值。保留 [SubMenu](../common/src/main/java/org/profilehub/client/gui/SubMenu.java) 供旧版加载独立使用，避免给预览绑定全量写入。下图为[最小场景](smart-import-testing.md#最小场景)的目标示意，旧配置的来源版本显示为未知。
 
@@ -111,7 +111,7 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | `importer/ImportService`、`ImportTransaction`、`ImportResult` | 执行写入和恢复，按文件返回修改、跳过、失败与恢复结果 |
 | `importer/adapter/ConfigAdapter` | 统一读取、兼容判断、比较和合并，分别实现 `VanillaOptionsAdapter`、`SodiumAdapter`、`SodiumExtraAdapter`、`ModMenuAdapter` |
 | `importer/BackupManifest`、`ImportFiles` | 清单读写、未完成操作检查、目录约束与文件核验 |
-| `client/gui/` | 复用列表、详情和 `RestartConfirmScreen`，按需增加 `ImportResultScreen` 与 `RestoreConfirmScreen` |
+| `client/gui/` | 复用列表、详情和 `RestartConfirmScreen`，用 `PreviewTextScreen` 展示结果，`RestoreConfirmScreen` 负责撤销确认 |
 
 三端提供加载器名称、实例目录和 `ProfileHubClient.isModLoaded(id)`。客户端采集游戏版本和动态能力，模组版本查询留给 SI-5。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
 
@@ -135,9 +135,11 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ## 12. 撤销上次导入
 
-撤销只读取当前实例最近一次成功且尚未撤销的记录。核对备份完整性、清单归属和相对路径，拒绝绝对路径、越界路径和链接。当前内容与导入后摘要不同，列出冲突文件并提示恢复整份原件会丢失后续改动，默认取消。
+[LastImport](../common/src/main/java/org/profilehub/importer/LastImport.java) 只读检查当前实例的清单，按时间核对成功记录。原有 `IMPORT` 清单格式保持不变。最近的成功操作为导入时，展示配置名、时间、修改、保留和跳过数量及备份目录。检查实例标识、目录名、清单状态、路径白名单和原件摘要。拒绝链接、越界和不可无损读取的内容。原件损坏、当前文件缺失或已与原件一致时，禁用撤销并解释原因，不改选更早的导入。来源 JSON 即使已删除也可撤销。
 
-确认恢复前先保护当前文件，沿用写入、验证和失败回滚流程。成功后标记已撤销并退出，避免旧内存值再次保存。撤销无需来源配置仍然存在。建议保留最近 5 次成功导入的备份，首版只展示最近一次。保留数量待确认，未完成或恢复失败的记录不得自动清理。
+[撤销确认页](../common/src/main/java/org/profilehub/client/gui/RestoreConfirmScreen.java) 提示将整份恢复 `options.txt`。当前内容与导入后摘要不符时列出冲突文件，提醒后续修改会丢失，默认聚焦「取消」。需经「继续核对…」和「覆盖并退出」两次确认。取消或 Esc 均返回配置列表。确认时重新读取记录、原件和本地内容，任一变化都需重新核对。
+
+`ImportService.restore` 只消费一次计划，复用 `ImportTransaction`。先在新的实例备份目录保护当前文件，再准备、替换、回读。仅 `operation=UNDO` 且 `status=SUCCESS` 的清单通过 `undoOf` 标记对应的导入已撤销。它必须紧接该次成功导入，目标集合和恢复后摘要须与导入原件相符。原导入清单不改写，成功立即退出，重启后不提供重复撤销或更早的恢复点。撤销失败回滚到撤销前的内容，核实回滚后可重新发起。恢复不完整或中断时先人工检查，按第 11 节处理，禁止自动覆盖或删除。
 
 ## 13. 客户端设置持久化
 
@@ -153,23 +155,23 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | SI-1 已完成 | 原版只读比较器和临时目录测试 | 三种状态、错误原因、稳定顺序和零写入均有断言 |
 | SI-2 已完成 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
 | SI-3 已完成 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
-| SI-4 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
+| SI-4 已完成 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
 | SI-5 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
 | SI-6 | 三端回归与交付 | 记录最终包、实测组合和未测项，按实际结果同步玩家说明与发布说明 |
 
 ## 15. 下次开发从这里开始
 
-**本次交接停在 SI-3，下一步为 SI-4。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
+**本次交接停在 SI-4，下一步为 SI-5。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
 
-### SI-3 已验证的起点
+### SI-3 与 SI-4 已验证的起点
 
 - [验收记录](compatibility.md#si-3-原版选择性写入)和[故障注入用例](smart-import-testing.md#si-3-验收记录)对应 `612275b`、`f441c21`。原版写入使用 [ImportConfirmScreen](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java) 和 [ImportService](../common/src/main/java/org/profilehub/importer/ImportService.java)。来源和目标在预览时各读取一次。`Comparison.Snapshot` 保存路径、来源 SHA-256、目标原文与环境，`ImportPlan` 冻结完整选中差异且只消费一次。确认时重新采集能力并比较，失效后回新预览。
 - [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) 在 `<实例>/profilehub/backups/<毫秒时间戳>-<UUID>/` 为每次操作独立保存原件和 `manifest.json`。实例标识为规范化绝对目录字符串的 UTF-8 SHA-256。文件记录用相对路径索引，生产入口和启动检查仅允许 `options.txt`。写入前核对临时文件、清单、备份及原件，替换后复读。多文件仅在测试中模拟。
 - [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java) 记录 `PREPARING`、`PREPARED`、`WRITING` 和结局。仅 `SUCCESS` 表示已验证成功。失败分为 `NOT_WRITTEN`、`ROLLED_BACK`、`INCOMPLETE`，不覆盖以前的记录。清单进度可能落后于磁盘。首次标题就绪和再次加载时只读核对未完成记录，不自动恢复、推断成功或清理。若有冲突，先退出游戏并另存当前文件，比对原件和后续修改，人工核实后将该次记录移出备份目录。
-- 保留[第 11 节](#11-安全写入与失败回滚)的路径和恢复约束。下一步按[第 12 节](#12-撤销上次导入)设计主动撤销，禁止从旧全量入口恢复。按[交付手册](build-and-delivery.md#本地构建)同步归档清单、反例和实测证据。推送开发分支并检查 Actions，不合并、不打标签、不发布。
+- 保留[第 11 节](#11-安全写入与失败回滚)的路径和恢复约束。[第 12 节](#12-撤销上次导入)的检查同样适用于后续新增目标。禁止从旧全量入口恢复。按[交付手册](build-and-delivery.md#本地构建)同步归档清单、反例和实测证据。推送开发分支并检查 Actions，不合并、不打标签、不发布。
+- [SI-4 验收记录](compatibility.md#si-4-结果展示与撤销)和[撤销故障用例](smart-import-testing.md#si-4-验收记录)对应 `e80f908`、`69046d8`。保留 SI-3 清单兼容性。扩展适配器时同步核对预览、写入、启动检查及撤销的目标范围，勿直接信任清单给出的文件名。备份保留数量未定，不自动清理任何记录。
 
 ### 后续阶段与未测项
 
-- **SI-4**　启动后结果展示、用户主动撤销、恢复前冲突确认和跨实例隔离。补 T15、T18、T23 的撤销部分。备份保留数量仍待决定，勿清理未完成或恢复失败的记录。
 - **SI-5**　验证 Sodium、Sodium Extra、Mod Menu 的平台 ID、版本、实际结构和叶子合并，补 T11、T12。未验证组合保持禁用。
 - **SI-6**　补 Forge、NeoForge 预览实测，三端都用最终包重跑[客户端回归](smart-import-testing.md#si-6-客户端回归)。包括确认删除、跨加载器互通、选择性写入后重启及撤销。真实整合包、物理音频设备、触屏和联机分别记录，无法验证的能力继续跳过。

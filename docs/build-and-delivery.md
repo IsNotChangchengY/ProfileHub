@@ -33,6 +33,8 @@ SI-2 起，`PREVIEW_CLASSES` 列出环境采集、界面及其内部类，`PREVI
 
 SI-3 起，`ImportConfirmScreen` 独立于只读预览和旧版全量确认。检查三端成品的勾选入口、确认按钮、能力重采、选择性导入和成功分支。失败分支必须跳过唯一的选择性退出调用。保留旧版确认回调的独立检查。文件事务、清单和快照类继续按 `CONFIG_CLASSES` 检查平台隔离。
 
+SI-4 起，另查 `ProfileMenu` 到上次结果和 `RestoreConfirmScreen` 的入口。只有该确认页可以调用 `ImportService.restore`，且仅在成功分支退出。检查脚本拒绝界面直接执行文件事务。交付反例覆盖缺少入口、绕过确认、混用全量加载、失败后退出和重复调用退出。
+
 要复查可复现性，保留首轮交付目录副本，执行同一 Gradle 命令并追加 `--offline --rerun-tasks`，重新整理成品。再用 `git archive <完整提交> | tar -x -C <空目录>` 导出源码，复用已准备好的 Gradle 依赖缓存，在新目录重复离线重建与检查。逐端使用 `cmp` 比较三轮成品和对应 CI 包。差异排查先比 JDK 版本、依赖与映射，再看 `zipinfo -v`、清单、条目顺序、时间戳、换行和各条目内容。
 
 ## GitHub Actions
