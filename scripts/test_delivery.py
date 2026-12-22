@@ -20,14 +20,13 @@ class PreviewTest(unittest.TestCase):
             jars.verify_preview(inspected)
         inspected[preview] = "org/profilehub/file/ProfileFiles.compare:"
         jars.verify_preview(inspected)
-        for call in (jars.SELECTIVE, "ImportTransaction.run:", "OptionsParser.applyToOptions:",
+        for call in (jars.SELECTIVE, jars.RESTORE, "ImportTransaction.run:", "ImportTransaction.undo:", "OptionsParser.applyToOptions:",
                      "Minecraft.stop:", "class_310.method_1592:", "ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
                      f"{jars.GUI}/SubMenu", f"{jars.GUI}/RestartConfirmScreen"):
             with self.subTest(call=call), self.assertRaisesRegex(ValueError, "预览不得"):
                 jars.verify_preview({**inspected, f"{jars.GUI}/PreviewList$Entry": call})
 
-
-    def test_confirmation_requires_selection_revalidation_and_success_branch(self):
+    def confirmations(self):
         stop = "net/minecraft/client/Minecraft.stop:()V"
         preview = f"{jars.GUI}/ImportPreviewScreen"
         inspected = dict.fromkeys(jars.SCREENS, "")
@@ -43,7 +42,18 @@ class PreviewTest(unittest.TestCase):
             21: return
         """
         inspected[jars.CONFIRM] = valid
+        inspected[f"{jars.GUI}/ProfileMenu"] = jars.RESTORE_CONFIRM + " ProfileFiles.lastImport:"
+        inspected[jars.RESTORE_CONFIRM] = (valid.replace(jars.CONFIRM, jars.RESTORE_CONFIRM)
+                                          .replace("applyAndExit", "restoreAndExit")
+                                          .replace("ClientCapabilities.capture:", "LastImport.plan:")
+                                          .replace(jars.SELECTIVE, jars.RESTORE))
         jars.verify_confirmation(inspected, stop)
+        return inspected, stop
+
+    def test_confirmation_requires_selection_revalidation_and_success_branch(self):
+        inspected, stop = self.confirmations()
+        preview = f"{jars.GUI}/ImportPreviewScreen"
+        valid = inspected[jars.CONFIRM]
         for bad in (valid.replace("ifeq 21", "ifne 21"), valid.replace("ifeq 21", "ifeq 17"),
                     valid.replace("ClientCapabilities.capture:", ""), valid.replace("successful", "unknown"),
                     valid.replace(jars.SELECTIVE, "ProfileFiles.apply:"), valid.replace("REF_invokeVirtual", ""),
@@ -53,7 +63,23 @@ class PreviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "勾选清单"):
             jars.verify_confirmation({**inspected, preview: jars.CONFIRM}, stop)
         with self.assertRaisesRegex(ValueError, "绕过确认"):
-            jars.verify_confirmation({**inspected, f"{jars.GUI}/ProfileMenu": jars.SELECTIVE}, stop)
+            menu = f"{jars.GUI}/ProfileMenu"
+            jars.verify_confirmation({**inspected, menu: inspected[menu] + jars.SELECTIVE}, stop)
+
+    def test_restore_requires_a_separate_confirmation_and_successful_exit(self):
+        inspected, stop = self.confirmations()
+        valid = inspected[jars.RESTORE_CONFIRM]
+        for bad in (valid.replace("ifeq 21", "ifne 21"), valid.replace("ifeq 21", "ifeq 17"),
+                    valid.replace("LastImport.plan:", ""), valid.replace("successful", "unknown"),
+                    valid.replace(jars.RESTORE, "ProfileFiles.apply:"), valid.replace("REF_invokeVirtual", ""),
+                    valid + "\n25: invokevirtual " + stop, valid + jars.SELECTIVE, valid + f"{jars.GUI}/SubMenu"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                jars.verify_confirmation({**inspected, jars.RESTORE_CONFIRM: bad}, stop)
+        menu = f"{jars.GUI}/ProfileMenu"
+        for bad in ("", jars.RESTORE_CONFIRM, inspected[menu] + jars.RESTORE, inspected[menu] + stop,
+                    inspected[menu] + "ImportTransaction.undo:", inspected[menu] + "LastImport$Plan.execute:"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                jars.verify_confirmation({**inspected, menu: bad}, stop)
 
 
 class DeliveryTest(unittest.TestCase):

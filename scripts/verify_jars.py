@@ -31,8 +31,10 @@ PREVIEW_CLASSES = PREVIEW_MODELS | {
     )
 }
 CONFIRM = f"{GUI}/ImportConfirmScreen"
+RESTORE_CONFIRM = f"{GUI}/RestoreConfirmScreen"
+RESTORE = "org/profilehub/importer/ImportService.restore:"
 SELECTIVE = "org/profilehub/importer/ImportService.apply:"
-SCREENS = PREVIEW_CLASSES | {CONFIRM, CONFIRM + "$1"} | {
+SCREENS = PREVIEW_CLASSES | {CONFIRM, CONFIRM + "$1", RESTORE_CONFIRM, RESTORE_CONFIRM + "$1"} | {
     f"{GUI}/{name}" for name in (
         "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
@@ -46,7 +48,8 @@ CONFIG_CLASSES = {
     "org/profilehub/parser/OptionsParser$Result",
     *(f"org/profilehub/importer/{name}" for name in (
         "Comparison", "Comparison$FileError", "Comparison$Snapshot", "DiffStatus", "ImportEnvironment",
-        "BackupManifest", "BackupManifest$Entry", "ImportFiles", "ImportPlan", "ImportService",
+        "BackupManifest", "BackupManifest$Entry", "BackupManifest$History", "LastImport", "LastImport$Plan",
+        "ImportFiles", "ImportPlan", "ImportService",
         "ImportResult", "ImportResult$FileState", "ImportResult$Status", "ImportTransaction",
         "ImportTransaction$Change", "ImportTransaction$SourceCheck", "ImportTransaction$Validator",
         "OptionDiff", "OptionDiff$Risk", "ProfileComparator", "ProfileReader",
@@ -181,7 +184,7 @@ def verify_preview(inspected):
     check("org/profilehub/file/ProfileFiles.compare:" in inspected[preview], "预览未接入只读比较器")
     # 预览可以打开确认页，不能直接写入、退出或绑定到旧版全量加载。
     for cls in PREVIEW_CLASSES:
-        for forbidden in (SELECTIVE, "ImportTransaction.run:", "OptionsParser.applyToOptions:",
+        for forbidden in (SELECTIVE, RESTORE, "ImportTransaction.run:", "ImportTransaction.undo:", "OptionsParser.applyToOptions:",
                           "Minecraft.stop:", "class_310.method_1592:", "ProfileFiles.apply:", "ProfileFiles.save:", "ProfileFiles.delete:",
                           f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
             check(forbidden not in inspected[cls], f"{cls} 预览不得接入写入或全量加载 {forbidden}")
@@ -189,28 +192,37 @@ def verify_preview(inspected):
 
 def verify_confirmation(inspected, stop):
     preview = inspected[f"{GUI}/ImportPreviewScreen"]
-    confirm = inspected[CONFIRM]
     check(CONFIRM in preview and "PreviewSelection.selectedItems:" in preview, "未将勾选清单交给独立确认页")
-    check(f"REF_invokeVirtual {CONFIRM}.applyAndExit:()V" in confirm, "选择性写入未绑定确认按钮")
-    for forbidden in ("ProfileFiles.apply:", "OptionsParser.applyToOptions:", "ProfileFiles.save:",
-                      "ProfileFiles.delete:", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
-        check(forbidden not in confirm, f"确认页不得接入其他写入或全量加载 {forbidden}")
+    menu = inspected[f"{GUI}/ProfileMenu"]
+    check(RESTORE_CONFIRM in menu and "ProfileFiles.lastImport:" in menu, "配置列表缺少导入结果或撤销入口")
     for cls in SCREENS:
         if cls != CONFIRM:
             check(SELECTIVE not in inspected[cls], f"{cls} 不能绕过确认页写入")
-            if cls != f"{GUI}/SubMenu":
-                check(stop not in inspected[cls], f"{cls} 不能直接退出")
+        if cls != RESTORE_CONFIRM:
+            check(RESTORE not in inspected[cls], f"{cls} 不能绕过确认页撤销")
+        if cls not in (CONFIRM, RESTORE_CONFIRM, f"{GUI}/SubMenu"):
+            check(stop not in inspected[cls], f"{cls} 不能直接退出")
+        for call in ("ImportTransaction.run:", "ImportTransaction.undo:", "LastImport$Plan.execute:"):
+            check(call not in inspected[cls], f"{cls} 不能直接执行文件事务")
 
+    verify_exit(inspected[CONFIRM], CONFIRM, "applyAndExit", "ClientCapabilities.capture:", SELECTIVE, stop)
+    verify_exit(inspected[RESTORE_CONFIRM], RESTORE_CONFIRM, "restoreAndExit", "LastImport.plan:", RESTORE, stop)
+
+
+def verify_exit(confirm, cls, callback, preparation, operation, stop):
+    check(f"REF_invokeVirtual {cls}.{callback}:()V" in confirm, f"{cls} 未绑定确认按钮")
+    for forbidden in ("ProfileFiles.apply:", "OptionsParser.applyToOptions:", "ProfileFiles.save:",
+                      "ProfileFiles.delete:", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen"):
+        check(forbidden not in confirm, f"确认页不得接入其他写入或全量加载 {forbidden}")
     # 匹配实际指令。successful() 的失败分支必须跳过唯一的 stop()。
-    body = confirm.partition("void applyAndExit();")[2].split("LineNumberTable:", 1)[0]
+    body = confirm.partition(f"void {callback}();")[2].split("LineNumberTable:", 1)[0]
     calls = [line for line in confirm.splitlines() if ": invoke" in line]
-    for method in (SELECTIVE, stop):
+    for method in (operation, stop):
         check(sum(method in line for line in calls) == 1, f"确认页应只有一个调用点 {method}")
-    capture = body.find("ClientCapabilities.capture:")
     guard = re.search(r"ImportResult\.successful:\(\)Z\s+\d+:\s+ifeq\s+(\d+)", body)
     exit_call = re.search(r"(\d+):\s+invokevirtual[^\n]*" + re.escape(stop), body)
-    check(guard and exit_call and 0 <= capture < body.find(SELECTIVE) < guard.start() < exit_call.start()
-          and int(guard[1]) > int(exit_call[1]), "选择性导入必须重新采集能力且仅在写入成功后退出")
+    check(guard and exit_call and 0 <= body.find(preparation) < body.find(operation) < guard.start() < exit_call.start()
+          and int(guard[1]) > int(exit_call[1]), f"{cls} 必须核对计划且仅在写入成功后退出")
 
 
 def verify(platform, props, path):
