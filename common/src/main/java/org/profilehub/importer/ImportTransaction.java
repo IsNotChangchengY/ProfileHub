@@ -44,7 +44,6 @@ class ImportTransaction {
 
     private final Path game;
     private final List<Change> changes;
-    private final Instant started = Instant.now();
     private final Map<String, FileState> states = new LinkedHashMap<>();
     private final Map<Change, Path> staged = new LinkedHashMap<>();
     private final List<Change> attempted = new ArrayList<>();
@@ -62,18 +61,45 @@ class ImportTransaction {
     }
 
     ImportResult run(String name, int selected, int kept, int skipped, SourceCheck source) {
-        var pending = BackupManifest.pending(game, states.keySet());
-        if (pending.isPresent()) {
-            return ImportResult.rejected(pending.get());
+        return run(name, selected, kept, skipped, source, null);
+    }
+
+    ImportResult undo(BackupManifest original) {
+        if (!states.keySet().equals(original.files().keySet()) || changes.stream().anyMatch(change ->
+                !hash(change.after).equals(original.files().get(change.path).before()))) {
+            return ImportResult.rejected("撤销目标与原件摘要不符。");
+        }
+        return run(original.profile(), original.selected(), original.kept(), original.skipped(), () -> {
+            for (var change : changes) {
+                check(original.folder(game).resolve(change.path), change.after);
+            }
+        }, original);
+    }
+
+    private ImportResult run(String name, int selected, int kept, int skipped, SourceCheck source, BackupManifest undo) {
+        var history = BackupManifest.scan(game, states.keySet(), null);
+        if (history.problem() != null) {
+            return ImportResult.rejected(history.problem());
+        }
+        if (undo != null && (!undo.equals(history.latest()) || undo.undoOf() != null)) {
+            return ImportResult.rejected("上次导入已变化，请重新核对。");
         }
         try {
             for (var change : changes) {
                 preflight(change);
             }
+            Instant started = Instant.now();
+            if (history.latest() != null) {
+                Instant previous = Instant.parse(history.latest().time());
+                if (!started.isAfter(previous)) {
+                    started = previous.plusNanos(1);
+                }
+            }
             Path root = child(child(game, "profilehub"), "backups");
             backup = Files.createDirectory(root.resolve(started.toEpochMilli() + "-" + UUID.randomUUID()));
             manifest = new BackupManifest(hash(game.toString()), backup.getFileName().toString(), started.toString(),
-                    "IMPORT", name, selected, kept, skipped, "PREPARING", Map.of());
+                    undo == null ? "IMPORT" : "UNDO", name, selected, kept, skipped, "PREPARING", Map.of(),
+                    undo == null ? null : undo.id());
             record("PREPARING");
             for (var change : changes) {
                 Path saved = backup.resolve(change.path);
@@ -98,8 +124,10 @@ class ImportTransaction {
             }
             for (var change : changes) {
                 Path temp = staged.get(change);
-                change.verify(temp);
+                checkHistory(history);
                 source.verify();
+                change.verify(temp);
+                check(backup.resolve(change.path), change.before);
                 manifest.checkSaved(backup);
                 preflight(change);
                 // 移动也可能在文件已被替换后才报错。恢复时按实际内容判断。
@@ -109,6 +137,10 @@ class ImportTransaction {
                 change.verify(target);
                 states.put(change.path, REPLACED);
                 record("WRITING");
+            }
+            checkHistory(history);
+            if (undo != null) {
+                source.verify();
             }
             verifyBackups();
             for (var change : changes) {
@@ -126,6 +158,12 @@ class ImportTransaction {
                     // 不跟随已变更的目录，也不让清理错误掩盖原件的实际恢复状态。
                 }
             }
+        }
+    }
+
+    private void checkHistory(BackupManifest.History expected) throws IOException {
+        if (!expected.equals(BackupManifest.scan(game, states.keySet(), backup))) {
+            throw new IOException("备份记录已变化，请重新核对。");
         }
     }
 
@@ -165,13 +203,13 @@ class ImportTransaction {
             manifest.checkSaved(backup);
         }
         var next = new BackupManifest(manifest.instance(), manifest.id(), manifest.time(), manifest.operation(),
-                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries);
+                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries, manifest.undoOf());
         next.save(backup);
         manifest = next;
     }
 
     private ImportResult fail(Exception cause) {
-        StringBuilder detail = new StringBuilder("导入失败：").append(cause.getMessage());
+        StringBuilder detail = new StringBuilder("操作失败：").append(cause.getMessage());
         Status status = Status.NOT_WRITTEN;
         for (var change : attempted.reversed()) {
             try {

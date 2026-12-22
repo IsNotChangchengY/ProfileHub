@@ -12,17 +12,23 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
 
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static org.profilehub.importer.ImportFiles.*;
 
 /** 每次导入使用独立清单。启动检查只读，不根据推测的写入进度覆盖文件或提升为成功。 */
 record BackupManifest(String instance, String id, String time, String operation, String profile,
-                      int selected, int kept, int skipped, String status, Map<String, Entry> files) {
+                      int selected, int kept, int skipped, String status, Map<String, Entry> files, String undoOf) {
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     private static final String NAME = "manifest.json";
 
     record Entry(boolean existed, String before, String after, FileState state) {}
+
+    Path folder(Path game) {
+        return game.resolve("profilehub/backups").resolve(id);
+    }
 
     void checkSaved(Path folder) throws IOException {
         check(folder.resolve(NAME), JSON.toJson(this));
@@ -43,21 +49,32 @@ record BackupManifest(String instance, String id, String time, String operation,
     }
 
     static Optional<String> pending(Path game, Set<String> allowed) {
+        return Optional.ofNullable(scan(game, allowed, null).problem());
+    }
+
+    // 成功撤销的清单本身就是原导入的撤销标记。两份历史原件均不改写，失败记录不消费恢复点。
+    record History(BackupManifest latest, String problem) {}
+
+    static History scan(Path game, Set<String> allowed, Path active) {
         Path root = game.toAbsolutePath().normalize();
         Path folder = root.resolve("profilehub");
         try {
             directory(root);
             if (Files.notExists(folder, NOFOLLOW_LINKS)) {
-                return Optional.empty();
+                return new History(null, null);
             }
             directory(folder);
             folder = folder.resolve("backups");
             if (Files.notExists(folder, NOFOLLOW_LINKS)) {
-                return Optional.empty();
+                return new History(null, null);
             }
             directory(folder);
+            var successes = new TreeMap<Instant, BackupManifest>();
             try (var children = Files.list(folder)) {
                 for (Path path : children.sorted().toList()) {
+                    if (path.equals(active)) {
+                        continue; // 正在执行的事务单独核对自身清单。
+                    }
                     folder = path;
                     directory(path);
                     String raw = read(path.resolve(NAME));
@@ -67,23 +84,44 @@ record BackupManifest(String instance, String id, String time, String operation,
                     }
                     manifest.validate(root, path, allowed);
                     if (!Set.of("SUCCESS", "NOT_WRITTEN", "ROLLED_BACK").contains(manifest.status)) {
-                        return Optional.of(manifest.inspect(root, path));
+                        return new History(null, manifest.inspect(root, path));
+                    }
+                    if ("SUCCESS".equals(manifest.status) && successes.put(Instant.parse(manifest.time), manifest) != null) {
+                        throw new IOException("无法区分同一时间的成功记录");
                     }
                 }
             }
-            return Optional.empty();
+            BackupManifest latest = null;
+            for (BackupManifest next : successes.values()) {
+                if (next.undoOf != null && !next.reverses(latest)) {
+                    throw new IOException("撤销记录与上次导入不符：" + next.id);
+                }
+                latest = next;
+            }
+            return new History(latest, null);
         } catch (IOException | RuntimeException e) {
-            return Optional.of("无法核实导入记录，请先检查目录、链接和清单。\n" + folder + "\n" + e.getMessage());
+            return new History(null, "无法核实导入记录，请先检查目录、链接和清单。\n" + folder + "\n" + e.getMessage());
         }
     }
 
+    private boolean reverses(BackupManifest previous) {
+        return previous != null && previous.undoOf == null && undoOf.equals(previous.id)
+                && profile.equals(previous.profile) && selected == previous.selected
+                && kept == previous.kept && skipped == previous.skipped
+                && files.keySet().equals(previous.files.keySet())
+                && files.entrySet().stream().allMatch(e -> e.getValue().after.equals(previous.files.get(e.getKey()).before));
+    }
+
     private void validate(Path root, Path folder, Set<String> allowed) throws IOException {
+        String prefix = Instant.parse(time).toEpochMilli() + "-";
         if (!hash(root.toString()).equals(instance) || !folder.getFileName().toString().equals(id)
-                || !"IMPORT".equals(operation) || profile.isBlank() || selected < 1 || kept < 0 || skipped < 0
+                || !id.startsWith(prefix) || !id.equals(prefix + UUID.fromString(id.substring(prefix.length())))
+                || !(undoOf == null ? "IMPORT" : "UNDO").equals(operation)
+                || profile.isBlank() || profile.chars().anyMatch(Character::isISOControl)
+                || selected < 1 || kept < 0 || skipped < 0
                 || files.isEmpty() || !allowed.containsAll(files.keySet())) {
             throw new IOException("清单归属或路径无效");
         }
-        Instant.parse(time);
         for (var entry : files.values()) {
             if (("SUCCESS".equals(status) && entry.state != FileState.REPLACED)
                     || ("NOT_WRITTEN".equals(status) && entry.state != FileState.ORIGINAL)
@@ -96,14 +134,15 @@ record BackupManifest(String instance, String id, String time, String operation,
     }
 
     private String inspect(Path root, Path folder) {
-        var report = new StringBuilder("发现未完成的导入，已暂停加载。备份目录：\n").append(folder);
+        var report = new StringBuilder("发现未完成的").append(undoOf == null ? "导入" : "撤销")
+                .append("，已暂停加载。备份目录：\n").append(folder);
         files.forEach((name, entry) -> {
             report.append("\n").append(name).append("：");
             String current = digest(root.resolve(name));
             if (entry.before.equals(current)) {
                 report.append("与原件一致");
             } else if (entry.after.equals(current)) {
-                report.append("与导入后内容一致");
+                report.append(undoOf == null ? "与导入后内容一致" : "与撤销后内容一致");
             } else {
                 report.append("冲突或无法读取");
             }

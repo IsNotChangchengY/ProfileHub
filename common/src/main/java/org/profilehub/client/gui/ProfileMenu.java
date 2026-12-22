@@ -39,11 +39,29 @@ public final class ProfileMenu extends ProfileScreen {
     protected void init() {
         if (!legacy) {
             addSaveControls();
+            addImportControls();
             button("旧版加载…", width - 94, 3, 82, () -> minecraft.setScreen(new ProfileMenu(this, true)))
                     .setTooltip(Tooltip.create(Component.literal("独立的全量加载入口，不使用智能导入的选择。")));
         }
         button("← 返回", 12, height - 30, 64, this::onClose);
         addProfiles();
+    }
+
+    private void addImportControls() {
+        button("上次结果…", 12, 3, 82, () -> showLastImport(false));
+        var undo = button("撤销上次导入…", width / 2 - 50, height - 30, 100, () -> showLastImport(true));
+        undo.active = ProfileHubClient.profiles().lastImport().plan() != null;
+        undo.setTooltip(Tooltip.create(Component.literal(undo.active ? "核对本实例的恢复备份。"
+                : "暂无可用的恢复备份，请查看「上次结果」。")));
+    }
+
+    private void showLastImport(boolean undo) {
+        var last = ProfileHubClient.profiles().lastImport();
+        if (undo && last.plan() != null) {
+            minecraft.setScreen(new RestoreConfirmScreen(this, last, false));
+        } else {
+            minecraft.setScreen(new PreviewTextScreen(this, "本实例的上次导入结果", last.summary()));
+        }
     }
 
     private void addSaveControls() {
@@ -68,7 +86,7 @@ public final class ProfileMenu extends ProfileScreen {
         }
         empty = names.isEmpty();
         int columns = Math.max(1, (width - 32) / 92);
-        int rows = Math.max(1, (height - TOP - 48) / 24);
+        int rows = Math.max(1, (height - TOP - 62) / 24);
         int pageSize = columns * rows;
         pages = Math.max(1, Math.ceilDiv(names.size(), pageSize));
         if (savedName != null) {
@@ -133,7 +151,7 @@ public final class ProfileMenu extends ProfileScreen {
         if (legacy) {
             graphics.drawCenteredString(font, "请选择要全量加载的配置。此处不使用预览勾选。", width / 2, 32, 0xFFFFCC88);
         }
-        graphics.renderOutline(12, TOP, width - 24, height - TOP - 40, 0xFFAAAAAA);
+        graphics.renderOutline(12, TOP, width - 24, height - TOP - 54, 0xFFAAAAAA);
         if (empty && !failed) {
             graphics.drawCenteredString(font, legacy ? "还没有可加载的配置。" : "还没有配置，输入名称即可保存。",
                     width / 2, height / 2, 0xFFDDDDDD);
@@ -141,7 +159,7 @@ public final class ProfileMenu extends ProfileScreen {
         if (pages > 1) {
             graphics.drawCenteredString(font, (page + 1) + "/" + pages, width - 56, height - 24, 0xFFFFFFFF);
         }
-        graphics.drawCenteredString(font, fit(message, width - (pages > 1 ? 208 : 164)), width / 2, height - 24,
+        graphics.drawCenteredString(font, fit(message, width - 24), width / 2, height - 47,
                 failed ? 0xFFFF7777 : 0xFF99FF99);
     }
 }

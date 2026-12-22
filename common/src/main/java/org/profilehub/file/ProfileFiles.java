@@ -3,6 +3,7 @@ package org.profilehub.file;
 import org.profilehub.importer.Comparison;
 import org.profilehub.importer.ImportEnvironment;
 import org.profilehub.importer.ImportService;
+import org.profilehub.importer.LastImport;
 import org.profilehub.importer.ProfileComparator;
 import org.profilehub.parser.OptionsParser;
 
@@ -83,6 +84,10 @@ public final class ProfileFiles {
 
     public Optional<String> pendingImport() {
         return ImportService.pending(options.toAbsolutePath().getParent());
+    }
+
+    public LastImport lastImport() {
+        return LastImport.inspect(options.toAbsolutePath().getParent(), root);
     }
 
     public void apply(OptionsParser.Result profile) throws IOException {
