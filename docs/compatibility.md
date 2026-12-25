@@ -362,6 +362,32 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 - **Fabric 客户端**　上表 Fabric 成品、演示模式、Xorg 独立虚拟显示、Mesa 软件渲染、OpenAL 空驱动，GUI 缩放 2。800×560 验证保存、详情、应用退出、重启查看摘要、来源移走、只读、过期计划、冲突默认取消、明确覆盖并退出。重启、原版选项保存和导出后 71 项恢复，整份文件与原件一致。640×480 复查菜单及撤销结果。三次运行退出码均为 0。
 - **限制**　预检缺少标题全景资源，按官方索引补齐后再用成品测试。仅准备菜单相关资源，演示模式账号属性、公钥和 Realms 请求失败。未验证 Forge、NeoForge 本阶段游戏内界面、可选模组实装、整合包、实体音频、触屏和联机。跨实例、撤销中断和回滚故障为文件级测试，未做实机断电测试。
 
+### SI-5 可选模组适配
+
+2026-12-25，从 `3a9e1cb` 接手。[功能 78453e1](https://github.com/IsNotChangchengY/ProfileHub/commit/78453e1) 和 [回归 7f803c8](https://github.com/IsNotChangchengY/ProfileHub/commit/7f803c8)。ProfileHub 2.0.0、Minecraft 1.21.5、Fabric Loader 0.19.3、Fabric API `0.128.2+1.21.5`、Forge 55.1.18、NeoForge 21.5.101。Linux x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Python 3.12.14。
+
+| 分支构建成品 | SHA-256 |
+| --- | --- |
+| `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `c82f7cc0924384d6965112b320217af897a685d65c58d7aa305d3862061d314e` |
+| `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `c42421d04d3bd67599b26e861c53887a14a8bf19923bb87efc2656a4a830050e` |
+| `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `6e59392b623a344109173bc3a0bb822ed18b71ffb4e35282650a1a8099134fe8` |
+
+**验证组合**　从 Modrinth 查询 1.21.5，按发布文件的 SHA-512 校验。下表用版本链接和 SHA-1 标识实测文件。运行时完整版本由 **ProfileHub 的平台查询** 实读。数值依次为初始、应用后重启、撤销后重启。
+
+| 平台 | ID 与完整版本 | 实测值 | 下载文件 SHA-1 |
+| --- | --- | --- | --- |
+| Fabric | [`sodium` 0.6.13+mc1.21.5](https://modrinth.com/mod/sodium/version/DA250htH) | 区块构建线程 0 → 2 → 0 | `6a7132ea86653541fa53ef88c764c8ac0cde81cc` |
+| Fabric | [`sodium-extra` 0.6.3+mc1.21.5](https://modrinth.com/mod/sodium-extra/version/E5w6eZNE) | 水动画 开 → 关 → 开 | `f791686c1af393dd8931540f38b5aab8e28f2b5c` |
+| Fabric | [`modmenu` 14.0.2](https://modrinth.com/mod/modmenu/version/2ZvBR7XI) | 紧凑列表 关 → 开 → 关 | `37de7f1496d379a7df98f4b400a790ecafc005ff` |
+| NeoForge | [`sodium` 0.6.13+mc1.21.5](https://modrinth.com/mod/sodium/version/dfyNHRhw) | 区块构建线程 0 → 2 → 0 | `8e46bbbc115724bb830ca786a756f730d5b85a48` |
+| NeoForge | [`sodium_extra` 0.6.3+mc1.21.5](https://modrinth.com/mod/sodium-extra/version/vPAuJaoq) | 水动画 开 → 关 → 开 | `3fe9463beea9261d174528385aa32aae440d27d4` |
+
+**客户端**　Fabric 用官方 Loader 启动配置，NeoForge 用官方安装器。演示模式，独立 Xorg 虚拟显示、Mesa llvmpipe、OpenAL 空驱动，800×560、GUI 缩放 2，JVM 可用处理器数 2。每个实例使用独立游戏目录、HOME 与 JVM `-Duser.home`，核对实际装入的成品。先让模组自行生成文件，再加入 ProfileHub。每端通过窗口输入在真实菜单完成保存、详情、取消、勾选、应用退出、重启、重新导出、撤销退出、再次重启及查看结果。临时观察工具从已加载类只读查询 `SodiumClientMod.options().performance.chunkBuilderThreads`、`SodiumExtraClientMod.options().animationSettings.water` 和 `ModMenuConfig.COMPACT_LIST.getValue()`，未修改游戏或模组字节码。装入 ProfileHub 后每端三次实装运行及一次未安装残留测试均以 0 退出。详见[输入、文件摘要及故障记录](smart-import-testing.md#si-5-验收记录)。
+
+**交付**　276 项 JUnit（新增 62 项，失败、错误、跳过均为 0）、18 项 Python 交付测试、三端构建、静态检查、`--stage`、严格 SHA-256 和 `--check-dir` 通过。按[交付手册](build-and-delivery.md#本地构建)在当前目录和 `git archive 7f803c8` 导出的干净源码中分别 `--offline --rerun-tasks`，两轮均执行 24 项任务，逐端用 `cmp` 对照首轮 JAR 与 `SHA256SUMS`，全部逐字节一致。
+
+**边界**　Forge 三个候选、NeoForge Mod Menu 未找到对应 1.21.5 构建，不支持。Forge 本阶段只构建和静态检查。其他版本、其他字段、完整整合包、实际画面和性能、实体音频、联机与断电未验证。仅准备菜单相关资源，日志中有缺少可选资源包、账号服务、公钥、Realms、更新检查失败和映射警告，未阻止上述操作。SI-6 未开始。
+
 ### 后续验收目标
 
 以下为[后续验收计划](smart-import-testing.md)，保留上文 1.0 和 P6、P7 的实测结论。按当次操作区分预期。

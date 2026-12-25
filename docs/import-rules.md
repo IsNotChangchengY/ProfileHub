@@ -2,7 +2,7 @@
 
 [智能导入设计](smart-import.md) · [测试与验收](smart-import-testing.md) · [临时文档处理](README.md#合并后的文档处理)
 
-**SI-1 只读规则**　[ProfileValidator](../common/src/main/java/org/profilehub/importer/ProfileValidator.java) 实现 Minecraft 1.21.5 的字段限制，[OptionsCategory](../common/src/main/java/org/profilehub/parser/OptionsCategory.java) 决定分类。独立的 [VanillaRulesTest](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java) 逐项核对 71 个键及推荐策略。SI-2 由 [ClientCapabilities](../common/src/main/java/org/profilehub/client/gui/ClientCapabilities.java) 在预览时采集环境，文件测试继续注入固定能力。模组适配候选仍待验证。
+**SI-1 只读规则**　[ProfileValidator](../common/src/main/java/org/profilehub/importer/ProfileValidator.java) 实现 Minecraft 1.21.5 的字段限制，[OptionsCategory](../common/src/main/java/org/profilehub/parser/OptionsCategory.java) 决定分类。独立的 [VanillaRulesTest](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java) 逐项核对 71 个键及推荐策略。SI-2 由 [ClientCapabilities](../common/src/main/java/org/profilehub/client/gui/ClientCapabilities.java) 在预览时采集环境，文件测试继续注入固定能力。SI-5 的模组规则见[下表](#模组适配候选)。
 
 ## 如何判断一项能否导入
 
@@ -22,7 +22,7 @@
 - `availableValues` 使用原键名和可用值集合。提供 `lang`、解码后的 `soundDevice`、`graphicsMode`、`narrator`、非零 `guiScale` 档位以及 `directionalAudio`、`rawMouseInput`、`touchscreen` 的可用布尔值。缺少集合为 `UNKNOWN_CAPABILITY`，值不在集合为 `UNAVAILABLE`。默认设备可用时明确加入空串。两侧都须通过，不能用配置自身推断环境能力。
 - SI-2 从客户端查询语言表、实际的视距与模拟距离范围、窗口支持的缩放、显卡警告、朗读者和原始鼠标输入。仅当枚举到音频设备时加入默认设备。触屏与定向音频的设置值无法证明硬件支持，保留未知。打开预览不切换设备，不修改原版选项。SI-3 在最终确认时重新采集，能力变化则作废原计划。
 - 对 Loom 的 1.21.5 Mojang 映射合并包执行 `javap -p -c -v -classpath <jar> net.minecraft.client.Options`。查找 `options.accessibility.high_contrast` 对应回调，可见对 `high_contrast` 调用 `PackRepository.addPack`、`removePack` 及 `updateResourcePacks`，因此按资源包保护规则禁用。查找 `options.framerateLimit` 可见滑块范围 1–26 和乘除 10 的转换，故只接受 10 的倍数。
-- JSON 分类内部的嵌套深度限制为 64，避免递归解析和复制过深。某个模组目标超限只禁用该模组。模组未安装时不读取残留文件。已安装且结构与类型相符的标量仍为 `UNVERIFIED_VERSION`，SI-5 验证前一律不可选。
+- JSON 分类内部的嵌套深度限制为 64，避免递归解析和复制过深。某个模组目标超限只禁用该模组。模组未安装时不读取残留文件。结构与类型相符仍须通过版本、路径及值域校验，缺少可信版本时为 `UNVERIFIED_VERSION`。
 
 ## 原版字段
 
@@ -125,15 +125,15 @@
 
 ## 模组适配候选
 
-[旧版样例](../common/src/test/resources/profile-1.0.json)提供测试路径。[P6 真实模组记录](compatibility.md#可选模组)验证的是整份配置应用后的运行时读数。以下字段仅用于安排 SI-5 的逐项验证，首版默认全部不选，适配器通过验证前标为 `UNSUPPORTED`。
+[SI-5 实测](compatibility.md#si-5-可选模组适配)使用 Minecraft 1.21.5。[ModAdapter](../common/src/main/java/org/profilehub/importer/ModAdapter.java) 仅允许下列五种组合。每项默认保留本地值，只有两侧值均合法且不同才可手动勾选。[1.0 样例](../common/src/test/resources/profile-1.0.json) 没有版本元数据，来源版本仍显示未知，禁止根据文件猜测目标安装状态。
 
-| 分类与目标文件（相对实例） | 1.21.5 候选组合 | 首批验证的叶子 | 暂不处理 |
+| 分类和实例文件 | 已验证平台与实际 ID | 加载器返回的完整版本 | 唯一开放的叶子及原生 JSON 类型 |
 | --- | --- | --- | --- |
-| `sodium` · `config/sodium-options.json` | Fabric、NeoForge 的 Sodium 0.6.13 | `performance.chunk_builder_threads`，整数，核对自动值和目标上限 | 未验证的质量枚举及其他性能项 |
-| `sodium_extra` · `config/sodium-extra-options.json` | Sodium Extra 0.6.3。Fabric 查询 `sodium-extra`，NeoForge 查询 `sodium_extra` | `animation_settings.water`，布尔 | 未验证的动画和附加项 |
-| `modmenu` · `config/modmenu.json` | Fabric 的 Mod Menu 14.0.2 | `compact_list`，布尔 | `hidden_mods` 数组及更新检查设置 |
+| `sodium` · `config/sodium-options.json` | Fabric、NeoForge 均为 `sodium` | `0.6.13+mc1.21.5` | `performance.chunk_builder_threads` · 整数，0 为自动，最大为客户端 JVM 的 `Runtime.availableProcessors()` |
+| `sodium_extra` · `config/sodium-extra-options.json` | Fabric 查询 `sodium-extra`，NeoForge 查询 `sodium_extra` | `0.6.3+mc1.21.5`，同时要求上行 Sodium 已安装且版本匹配 | `animation_settings.water` · 布尔 `true` 或 `false` |
+| `modmenu` · `config/modmenu.json` | 仅 Fabric 的 `modmenu` | `14.0.2` | `compact_list` · 布尔 `true` 或 `false` |
 
-- 平台 ID 与存档分类分开维护。P6 未找到上述三个模组的对应 Forge 构建，也未找到 NeoForge 的 Mod Menu 构建。不得据此推断其他版本的支持情况。
-- 未安装、版本规则缺失、目标配置缺失、JSON 损坏或根类型异常时禁用该分类。不要创建文件，不因无关模组的异常阻止原版预览。
-- 按已验证的路径段访问对象。中间节点缺失、叶子缺失、类型改变、数组或未知对象默认跳过。只替换已选的现有标量，保留其他字段的值和类型。原生模组 JSON 的布尔和数字不得转成原版字符串。
-- 每开放一个字段，记录平台、模组 ID、版本范围、存储类型、合法值和真实客户端回读结果。保留目标独有字段和未选相邻字段的测试。Iris、ModernFix 另行评估。
+- 两端分别用 `javap -p -c` 检查 `net.caffeinemc.mods.sodium.client.gui.SodiumGameOptionPages` 中的线程滑块、绑定及默认值。最小 0，步长 1，最大为当前 JVM 可用处理器数。本次实机上限 2。未知上限、负数、越界、浮点、指数或字符串均不放行。布尔不接受数字和字符串。
+- 精确比较版本，不能省略构建后缀。Forge 三项及 NeoForge 的 Mod Menu 在该版本候选中没有对应构建，保持禁用。其他版本或 ID、质量枚举、其他动画、`hidden_mods`、更新检查等均未开放。
+- 只按完整路径段定位唯一的现有标量。带点的单个键不等于嵌套路径。缺文件、损坏 JSON、根或父节点类型异常、重复父节点或叶子、缺字段、数组和类型冲突分别跳过。未安装时不读取残留文件。其他独立分类仍可比较。
+- 来源和目标先严格解析。写入只替换目标叶子的字面量，不序列化整棵树。保留相邻值、数组、精度、转义、空白和目标独有字段，不补建文件、父节点或叶子。应用和撤销均需确认，见[写入与恢复](smart-import.md#11-安全写入与失败回滚)。

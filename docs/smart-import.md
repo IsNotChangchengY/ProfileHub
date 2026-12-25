@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-4。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置。重启后从本实例的 Profiles 菜单查看「上次结果」或「撤销上次导入」。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-5。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置和已验证的模组叶子。重启后从本实例的 Profiles 菜单查看「上次结果」或「撤销上次导入」。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -37,7 +37,7 @@ Fabric 1.0 曾用两个临时目录和模拟模组 JSON 复现下列问题。原
 
 读取时区分三种情况。
 
-1. **无法预览**　来源不可读、JSON 截断、根节点或已知分类结构错误、空配置、缺少必要的 `options.txt` 时显示文件错误，禁止应用。损坏配置仍可在列表中定位。
+1. **无法预览**　来源不可读、JSON 截断、根节点或已知分类结构错误、空配置、来源包含原版项但缺少必要的 `options.txt` 时显示文件错误，禁止应用。损坏配置仍可在列表中定位。
 2. **局部不兼容**　单个字段类型不符、目标缺键、可选模组文件损坏等只影响对应字段或分类，显示原因。原版和其他独立分类仍可比较。
 3. **没有可应用项**　仅有未知项、全部相同或全部跳过时解释原因，禁用应用，不创建备份、不退出。
 
@@ -99,21 +99,21 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ## 8. 公共层与平台分工
 
-以下名称为建议，按任务逐步引入。公共业务代码位于 `common/src/main/java/org/profilehub/`。比较器和文件测试不加载 Minecraft 或平台类。
+公共业务代码位于 `common/src/main/java/org/profilehub/`。比较器和文件测试不加载 Minecraft 或平台类。
 
 | 建议位置与对象 | 职责 |
 | --- | --- |
 | `parser/OptionsParser`、`OptionsCategory`、`file/ProfileFiles` | 复用现有格式、白名单、名称和实例路径约束 |
 | `importer/ProfileReader`、`importer/ProfileValidator` | 读取时保留重复项、类型、路径及原文，校验原版来源与目标 |
 | `importer/ProfileComparator`、同包的 `Comparison`、`OptionDiff`、`DiffStatus`、`SkipReason` | 只读计算差异和原因，不持有界面选择状态 |
-| `importer/ImportEnvironment` | 传入目标游戏版本、加载器、已安装模组 ID、距离上限及可用值，待 SI-5 补充模组版本 |
+| `importer/ImportEnvironment` | 传入目标游戏版本、加载器、已安装模组 ID、完整版本、处理器数量、距离上限及可用值 |
 | `importer/ImportPlan` | 冻结已确认的路径、变更、原始快照标识和预期结果 |
 | `importer/ImportService`、`ImportTransaction`、`ImportResult` | 执行写入和恢复，按文件返回修改、跳过、失败与恢复结果 |
-| `importer/adapter/ConfigAdapter` | 统一读取、兼容判断、比较和合并，分别实现 `VanillaOptionsAdapter`、`SodiumAdapter`、`SodiumExtraAdapter`、`ModMenuAdapter` |
+| `importer/ModAdapter` | 三个枚举项分别提供文件、平台、版本、叶子路径、类型、值域和合并校验 |
 | `importer/BackupManifest`、`ImportFiles` | 清单读写、未完成操作检查、目录约束与文件核验 |
 | `client/gui/` | 复用列表、详情和 `RestartConfirmScreen`，用 `PreviewTextScreen` 展示结果，`RestoreConfirmScreen` 负责撤销确认 |
 
-三端提供加载器名称、实例目录和 `ProfileHubClient.isModLoaded(id)`。客户端采集游戏版本和动态能力，模组版本查询留给 SI-5。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
+三端提供加载器名称、实例目录和 `ProfileHubClient.isModLoaded(id)`。客户端在预览、导入确认、查看结果和撤销确认时采集游戏版本、模组版本及动态能力。详见[平台接口交接](architectury-migration.md#p8-智能导入接口交接)。
 
 ## 9. 原版设置合并
 
@@ -123,7 +123,9 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 先核对实际安装、平台 ID、适配版本、目标文件和嵌套类型。没有可验证规则时只展示并解释跳过原因。仅更新已选的现有叶子，保留所有目标独有字段。禁止整份覆盖，也不补建缺少的文件或父节点。
 
-例如，假定某适配器已允许 `quality.weather`。目标为 `{"quality":{"weather":"FAST","unique_setting":true}}`，导入 `{"quality":{"weather":"FANCY"}}` 后应为 `{"quality":{"weather":"FANCY","unique_setting":true}}`。这是合并算法示例，实际路径见[模组适配候选](import-rules.md#模组适配候选)。
+[SI-5 的五个组合](import-rules.md#模组适配候选)每个模组只开放一个字段，均为手动选择。例：目标为 `{"animation_settings":{"water":true,"lava":true}}`，勾选水动画关后仅将 `water` 改为 `false`，保留本地 `lava`。严格解析时按路径段和重复次数判断，记录字面量起点。实际写入从当前目标原文拼接出结果，临时文件和写后文件均须逐字节一致且能按同一规则解析。
+
+`Comparison.Snapshot` 保存读取成功的模组原文，来源 SHA-256、目标原文、完整差异或环境变化都会使旧计划失效。纯模组来源无需读取或备份 `options.txt`。确认页列出实际目标，事务按原版、Sodium、Sodium Extra、Mod Menu 的顺序处理选中的文件。
 
 ## 11. 安全写入与失败回滚
 
@@ -135,11 +137,11 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ## 12. 撤销上次导入
 
-[LastImport](../common/src/main/java/org/profilehub/importer/LastImport.java) 只读检查当前实例的清单，按时间核对成功记录。原有 `IMPORT` 清单格式保持不变。最近的成功操作为导入时，展示配置名、时间、修改、保留和跳过数量及备份目录。检查实例标识、目录名、清单状态、路径白名单和原件摘要。拒绝链接、越界和不可无损读取的内容。原件损坏、当前文件缺失或已与原件一致时，禁用撤销并解释原因，不改选更早的导入。来源 JSON 即使已删除也可撤销。
+[LastImport](../common/src/main/java/org/profilehub/importer/LastImport.java) 只读检查当前实例的清单，按时间核对成功记录。只有含模组的记录增加 `platform`。旧版单文件记录仍可读取，不含平台的清单不可声明模组文件。最近的成功操作为导入时，展示配置名、时间、修改、保留和跳过数量及备份目录。检查实例标识、目录名、清单状态、路径白名单和原件摘要。拒绝链接、越界和不可无损读取的内容。原件损坏、当前文件缺失、模组环境或结构不再兼容、全部设置已恢复时，禁用撤销并解释原因，不改选更早的导入。来源 JSON 即使已删除也可撤销。
 
-[撤销确认页](../common/src/main/java/org/profilehub/client/gui/RestoreConfirmScreen.java) 提示将整份恢复 `options.txt`。当前内容与导入后摘要不符时列出冲突文件，提醒后续修改会丢失，默认聚焦「取消」。需经「继续核对…」和「覆盖并退出」两次确认。取消或 Esc 均返回配置列表。确认时重新读取记录、原件和本地内容，任一变化都需重新核对。
+[撤销确认页](../common/src/main/java/org/profilehub/client/gui/RestoreConfirmScreen.java) 列出所有涉及的文件。原版整份恢复，模组逐叶恢复并保留后续修改的其他字段。仍需修改且当前摘要与导入后不同的文件按冲突列出，提醒待恢复设置的后续修改会丢失，默认聚焦「取消」。需经「继续核对…」和「覆盖并退出」两次确认。取消或 Esc 均返回配置列表。确认时重新读取记录、原件和本地内容，任一变化都需重新核对。
 
-`ImportService.restore` 只消费一次计划，复用 `ImportTransaction`。先在新的实例备份目录保护当前文件，再准备、替换、回读。仅 `operation=UNDO` 且 `status=SUCCESS` 的清单通过 `undoOf` 标记对应的导入已撤销。它必须紧接该次成功导入，目标集合和恢复后摘要须与导入原件相符。原导入清单不改写，成功立即退出，重启后不提供重复撤销或更早的恢复点。撤销失败回滚到撤销前的内容，核实回滚后可重新发起。恢复不完整或中断时先人工检查，按第 11 节处理，禁止自动覆盖或删除。
+`ImportService.restore` 只消费一次计划，复用 `ImportTransaction`。先在新的实例备份目录保护当前文件，再准备、替换、回读。仅 `operation=UNDO` 且 `status=SUCCESS` 的清单通过 `undoOf` 标记对应的导入已撤销。它必须紧接该次成功导入，平台、目标集合、配置名与计数必须一致。原版恢复后摘要必须等于导入原件摘要。模组因后续修改导致恢复后摘要不同时，必须用两份经摘要核实的备份重算叶子合并并匹配结果。若部分文件已恢复，仍核验并备份，但不替换，状态为 `ORIGINAL`。原导入清单不改写，成功立即退出，重启后不提供重复撤销或更早的恢复点。撤销失败回滚到撤销前的内容，核实回滚后可重新发起。恢复不完整或中断时先人工检查，按第 11 节处理，禁止自动覆盖或删除。
 
 ## 13. 客户端设置持久化
 
@@ -156,22 +158,27 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | SI-2 已完成 | 分类预览与选择 | 计数、筛选、缩放、取消正常。安全写入接通前不把选择交给旧的全量应用路径 |
 | SI-3 已完成 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
 | SI-4 已完成 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
-| SI-5 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
+| SI-5 已完成 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
 | SI-6 | 三端回归与交付 | 记录最终包、实测组合和未测项，按实际结果同步玩家说明与发布说明 |
 
 ## 15. 下次开发从这里开始
 
-**本次交接停在 SI-4，下一步为 SI-5。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
+**本次交接停在 SI-5，SI-6 尚未开始。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
 
-### SI-3 与 SI-4 已验证的起点
+### SI-5 已验证的起点
+
+- 从 `3a9e1cb` 接手。功能 `78453e1`，回归 `7f803c8`。阅读[客户端与成品记录](compatibility.md#si-5-可选模组适配)、[T11、T12 和故障用例](smart-import-testing.md#si-5-验收记录)及[精确版本清单](import-rules.md#模组适配候选)。
+- Fabric 已验证三项，NeoForge 已验证两项。Forge 三项、NeoForge Mod Menu、其他版本和未列出的叶子都不启用。不要用 P6 的全量覆盖结果证明选择性导入可用。
+- 历史校验按 `ImportService.TARGETS` 的固定四路径检查，不按当前选择过滤旧记录。只有本次选中的文件进入写入计划。启动检查不依赖模组当前是否安装，撤销必须在原平台重新核对所有涉及的模组、原件、当前值和运行环境。
+
+### SI-3 与 SI-4 保留的约束
 
 - [验收记录](compatibility.md#si-3-原版选择性写入)和[故障注入用例](smart-import-testing.md#si-3-验收记录)对应 `612275b`、`f441c21`。原版写入使用 [ImportConfirmScreen](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java) 和 [ImportService](../common/src/main/java/org/profilehub/importer/ImportService.java)。来源和目标在预览时各读取一次。`Comparison.Snapshot` 保存路径、来源 SHA-256、目标原文与环境，`ImportPlan` 冻结完整选中差异且只消费一次。确认时重新采集能力并比较，失效后回新预览。
-- [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) 在 `<实例>/profilehub/backups/<毫秒时间戳>-<UUID>/` 为每次操作独立保存原件和 `manifest.json`。实例标识为规范化绝对目录字符串的 UTF-8 SHA-256。文件记录用相对路径索引，生产入口和启动检查仅允许 `options.txt`。写入前核对临时文件、清单、备份及原件，替换后复读。多文件仅在测试中模拟。
+- [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) 在 `<实例>/profilehub/backups/<毫秒时间戳>-<UUID>/` 为每次操作独立保存原件和 `manifest.json`。实例标识为规范化绝对目录字符串的 UTF-8 SHA-256。文件记录用相对路径索引，SI-5 前仅允许 `options.txt`。写入前核对临时文件、清单、备份及原件，替换后复读。多文件事务已在两个加载器上用真实模组验证。
 - [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java) 记录 `PREPARING`、`PREPARED`、`WRITING` 和结局。仅 `SUCCESS` 表示已验证成功。失败分为 `NOT_WRITTEN`、`ROLLED_BACK`、`INCOMPLETE`，不覆盖以前的记录。清单进度可能落后于磁盘。首次标题就绪和再次加载时只读核对未完成记录，不自动恢复、推断成功或清理。若有冲突，先退出游戏并另存当前文件，比对原件和后续修改，人工核实后将该次记录移出备份目录。
 - 保留[第 11 节](#11-安全写入与失败回滚)的路径和恢复约束。[第 12 节](#12-撤销上次导入)的检查同样适用于后续新增目标。禁止从旧全量入口恢复。按[交付手册](build-and-delivery.md#本地构建)同步归档清单、反例和实测证据。推送开发分支并检查 Actions，不合并、不打标签、不发布。
 - [SI-4 验收记录](compatibility.md#si-4-结果展示与撤销)和[撤销故障用例](smart-import-testing.md#si-4-验收记录)对应 `e80f908`、`69046d8`。保留 SI-3 清单兼容性。扩展适配器时同步核对预览、写入、启动检查及撤销的目标范围，勿直接信任清单给出的文件名。备份保留数量未定，不自动清理任何记录。
 
 ### 后续阶段与未测项
 
-- **SI-5**　验证 Sodium、Sodium Extra、Mod Menu 的平台 ID、版本、实际结构和叶子合并，补 T11、T12。未验证组合保持禁用。
-- **SI-6**　补 Forge、NeoForge 预览实测，三端都用最终包重跑[客户端回归](smart-import-testing.md#si-6-客户端回归)。包括确认删除、跨加载器互通、选择性写入后重启及撤销。真实整合包、物理音频设备、触屏和联机分别记录，无法验证的能力继续跳过。
+- **SI-6**　补 Forge 预览实测，三端都用最终包重跑[客户端回归](smart-import-testing.md#si-6-客户端回归)。包括确认删除、跨加载器互通、选择性写入后重启及撤销。真实整合包、物理音频设备、触屏和联机分别记录，无法验证的能力继续跳过。
