@@ -45,7 +45,7 @@ class PreviewTest(unittest.TestCase):
         inspected[f"{jars.GUI}/ProfileMenu"] = jars.RESTORE_CONFIRM + " ProfileFiles.lastImport:"
         inspected[jars.RESTORE_CONFIRM] = (valid.replace(jars.CONFIRM, jars.RESTORE_CONFIRM)
                                           .replace("applyAndExit", "restoreAndExit")
-                                          .replace("ClientCapabilities.capture:", "LastImport.plan:")
+                                          .replace("ClientCapabilities.capture:", "LastImport.plan: ClientCapabilities.capture:")
                                           .replace(jars.SELECTIVE, jars.RESTORE))
         jars.verify_confirmation(inspected, stop)
         return inspected, stop
@@ -70,7 +70,8 @@ class PreviewTest(unittest.TestCase):
         inspected, stop = self.confirmations()
         valid = inspected[jars.RESTORE_CONFIRM]
         for bad in (valid.replace("ifeq 21", "ifne 21"), valid.replace("ifeq 21", "ifeq 17"),
-                    valid.replace("LastImport.plan:", ""), valid.replace("successful", "unknown"),
+                    valid.replace("LastImport.plan:", ""), valid.replace("ClientCapabilities.capture:", ""),
+                    valid.replace("successful", "unknown"),
                     valid.replace(jars.RESTORE, "ProfileFiles.apply:"), valid.replace("REF_invokeVirtual", ""),
                     valid + "\n25: invokevirtual " + stop, valid + jars.SELECTIVE, valid + f"{jars.GUI}/SubMenu"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -189,6 +190,19 @@ class DeliveryTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, reason):
                         jars.stage(self.root, self.props)
                     self.assertFalse(self.output.exists())
+
+    def test_missing_adapter_or_leaf_locator(self):
+        path = self.sources["fabric"]
+        original = jars.build_paths(jars.ROOT, self.props)["fabric"]
+        for cls in ("ModAdapter", "ProfileReader$Input"):
+            with self.subTest(cls=cls), ZipFile(original) as before:
+                with ZipFile(path, "w") as after:
+                    for name in before.namelist():
+                        if name != f"org/profilehub/importer/{cls}.class":
+                            after.writestr(name, before.read(name))
+                with self.assertRaisesRegex(ValueError, "归档条目"):
+                    jars.stage(self.root, self.props)
+                self.assertFalse(self.output.exists())
 
     def test_unexpected_jar_contents(self):
         path = self.sources["fabric"]
