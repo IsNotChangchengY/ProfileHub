@@ -87,7 +87,11 @@ public final class ProfileFiles {
     }
 
     public LastImport lastImport() {
-        return LastImport.inspect(options.toAbsolutePath().getParent(), root);
+        return lastImport(null);
+    }
+
+    public LastImport lastImport(ImportEnvironment environment) {
+        return LastImport.inspect(options.toAbsolutePath().getParent(), root, environment);
     }
 
     public void apply(OptionsParser.Result profile) throws IOException {

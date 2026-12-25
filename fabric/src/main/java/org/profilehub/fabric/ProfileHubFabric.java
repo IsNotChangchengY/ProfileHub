@@ -10,6 +10,7 @@ public final class ProfileHubFabric implements ClientModInitializer {
     public void onInitializeClient() {
         var loader = FabricLoader.getInstance();
         ProfileHubClient.initialize(loader.getGameDir(), "fabric", loader::isModLoaded,
+                id -> loader.getModContainer(id).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(""),
                 () -> ClientTickEvents.END_CLIENT_TICK.register(ProfileHubClient::onEndTick));
     }
 }

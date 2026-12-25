@@ -28,7 +28,7 @@ class ImportTransaction {
 
     record Change(String path, String before, String after, Validator validator) {
         Change {
-            if (!path.matches("options\\.txt|config/[a-z0-9_-]+\\.json") || before.equals(after)) {
+            if (!path.matches("options\\.txt|config/[a-z0-9_-]+\\.json")) {
                 throw new IllegalArgumentException("无效的导入目标：" + path);
             }
         }
@@ -43,6 +43,7 @@ class ImportTransaction {
     }
 
     private final Path game;
+    private final String platform;
     private final List<Change> changes;
     private final Map<String, FileState> states = new LinkedHashMap<>();
     private final Map<Change, Path> staged = new LinkedHashMap<>();
@@ -51,8 +52,13 @@ class ImportTransaction {
     private BackupManifest manifest;
 
     ImportTransaction(Path game, List<Change> changes) {
+        this(game, changes, null);
+    }
+
+    ImportTransaction(Path game, List<Change> changes, String loader) {
         this.game = game.toAbsolutePath().normalize();
         this.changes = List.copyOf(changes);
+        platform = changes.stream().anyMatch(c -> !c.path.equals(ImportService.OPTIONS)) ? loader : null;
         for (var change : changes) {
             if (states.put(change.path, ORIGINAL) != null) {
                 throw new IllegalArgumentException("重复目标：" + change.path);
@@ -65,19 +71,33 @@ class ImportTransaction {
     }
 
     ImportResult undo(BackupManifest original) {
-        if (!states.keySet().equals(original.files().keySet()) || changes.stream().anyMatch(change ->
-                !hash(change.after).equals(original.files().get(change.path).before()))) {
+        if (!states.keySet().equals(original.files().keySet()) || !java.util.Objects.equals(platform, original.platform())) {
             return ImportResult.rejected("撤销目标与原件摘要不符。");
         }
-        return run(original.profile(), original.selected(), original.kept(), original.skipped(), () -> {
+        SourceCheck checkOriginals = () -> {
             for (var change : changes) {
-                check(original.folder(game).resolve(change.path), change.after);
+                original.checkUndo(game, change.path, change.before, change.after);
             }
-        }, original);
+        };
+        try {
+            checkOriginals.verify();
+        } catch (IOException e) {
+            return ImportResult.rejected(e.getMessage());
+        }
+        return run(original.profile(), original.selected(), original.kept(), original.skipped(), checkOriginals, original);
     }
 
     private ImportResult run(String name, int selected, int kept, int skipped, SourceCheck source, BackupManifest undo) {
-        var history = BackupManifest.scan(game, states.keySet(), null);
+        if (changes.isEmpty() || !ImportService.TARGETS.containsAll(states.keySet()) || selected < changes.size()
+                || (undo == null && changes.stream().anyMatch(c -> c.before.equals(c.after)))) {
+            return ImportResult.rejected("无效的写入计划。");
+        }
+        for (var adapter : ModAdapter.values()) {
+            if (states.containsKey(adapter.file) && !adapter.supportsPlatform(platform)) {
+                return ImportResult.rejected("未验证的模组平台：" + adapter.file);
+            }
+        }
+        var history = BackupManifest.scan(game, ImportService.TARGETS, null);
         if (history.problem() != null) {
             return ImportResult.rejected(history.problem());
         }
@@ -99,7 +119,7 @@ class ImportTransaction {
             backup = Files.createDirectory(root.resolve(started.toEpochMilli() + "-" + UUID.randomUUID()));
             manifest = new BackupManifest(hash(game.toString()), backup.getFileName().toString(), started.toString(),
                     undo == null ? "IMPORT" : "UNDO", name, selected, kept, skipped, "PREPARING", Map.of(),
-                    undo == null ? null : undo.id());
+                    undo == null ? null : undo.id(), platform);
             record("PREPARING");
             for (var change : changes) {
                 Path saved = backup.resolve(change.path);
@@ -111,6 +131,9 @@ class ImportTransaction {
             }
             record("PREPARED");
             for (var change : changes) {
+                if (change.before.equals(change.after)) {
+                    continue; // 部分目标已自行恢复，仍保护并核对它，但不替换。
+                }
                 Path temp = temporary(game.resolve(change.path));
                 stage(temp, change.after);
                 staged.put(change, temp);
@@ -123,6 +146,9 @@ class ImportTransaction {
                 preflight(change);
             }
             for (var change : changes) {
+                if (!staged.containsKey(change)) {
+                    continue;
+                }
                 Path temp = staged.get(change);
                 checkHistory(history);
                 source.verify();
@@ -162,7 +188,7 @@ class ImportTransaction {
     }
 
     private void checkHistory(BackupManifest.History expected) throws IOException {
-        if (!expected.equals(BackupManifest.scan(game, states.keySet(), backup))) {
+        if (!expected.equals(BackupManifest.scan(game, ImportService.TARGETS, backup))) {
             throw new IOException("备份记录已变化，请重新核对。");
         }
     }
@@ -170,7 +196,7 @@ class ImportTransaction {
     private void preflight(Change change) throws IOException {
         Path target = game.resolve(change.path);
         check(target, change.before);
-        if (!Files.isWritable(target) || !Files.isWritable(target.getParent())) {
+        if (!change.before.equals(change.after) && (!Files.isWritable(target) || !Files.isWritable(target.getParent()))) {
             throw new IOException("无写入权限：" + target);
         }
     }
@@ -190,6 +216,9 @@ class ImportTransaction {
     }
 
     void move(Path temp, Path target) throws IOException {
+        if (!Files.isRegularFile(target, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("替换目标已消失或类型变化：" + target);
+        }
         replace(temp, target);
     }
 
@@ -203,7 +232,7 @@ class ImportTransaction {
             manifest.checkSaved(backup);
         }
         var next = new BackupManifest(manifest.instance(), manifest.id(), manifest.time(), manifest.operation(),
-                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries, manifest.undoOf());
+                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries, manifest.undoOf(), platform);
         next.save(backup);
         manifest = next;
     }

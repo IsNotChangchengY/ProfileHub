@@ -20,10 +20,12 @@ final class ClientCapabilities {
     static ImportEnvironment capture(Minecraft client) {
         String loader = ProfileHubClient.loader();
         var mods = new HashSet<String>();
+        var versions = new HashMap<String, String>();
         String extra = loader.equals("fabric") ? "sodium-extra" : "sodium_extra";
         for (String id : List.of("sodium", extra, "modmenu")) {
             if (ProfileHubClient.isModLoaded(id)) {
                 mods.add(id);
+                versions.put(id, ProfileHubClient.modVersion(id));
             }
         }
 
@@ -52,7 +54,8 @@ final class ClientCapabilities {
                 ? Set.of("false", "true") : Set.of("false"));
         // 无法从选项开关推断触屏或当前音频设备的 HRTF 支持，保留未知状态。
         return new ImportEnvironment(SharedConstants.getCurrentVersion().getName(), loader, mods,
-                upperLimit(client.options.renderDistance()), upperLimit(client.options.simulationDistance()), values);
+                upperLimit(client.options.renderDistance()), upperLimit(client.options.simulationDistance()), values,
+                versions, Runtime.getRuntime().availableProcessors());
     }
 
     private static int upperLimit(OptionInstance<Integer> option) {

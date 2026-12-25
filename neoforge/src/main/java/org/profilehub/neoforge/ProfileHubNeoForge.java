@@ -13,6 +13,8 @@ import org.profilehub.client.ProfileHubClient;
 public final class ProfileHubNeoForge {
     public ProfileHubNeoForge() {
         ProfileHubClient.initialize(FMLPaths.GAMEDIR.get(), "neoforge", ModList.get()::isLoaded,
+                id -> ModList.get().getModContainerById(id)
+                        .map(mod -> mod.getModInfo().getVersion().toString()).orElse(""),
                 () -> NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) ->
                         ProfileHubClient.onEndTick(Minecraft.getInstance())));
     }

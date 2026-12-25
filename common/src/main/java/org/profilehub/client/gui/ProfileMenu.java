@@ -50,13 +50,13 @@ public final class ProfileMenu extends ProfileScreen {
     private void addImportControls() {
         button("上次结果…", 12, 3, 82, () -> showLastImport(false));
         var undo = button("撤销上次导入…", width / 2 - 50, height - 30, 100, () -> showLastImport(true));
-        undo.active = ProfileHubClient.profiles().lastImport().plan() != null;
+        undo.active = ProfileHubClient.profiles().lastImport(ClientCapabilities.capture(minecraft)).plan() != null;
         undo.setTooltip(Tooltip.create(Component.literal(undo.active ? "核对本实例的恢复备份。"
                 : "暂无可用的恢复备份，请查看「上次结果」。")));
     }
 
     private void showLastImport(boolean undo) {
-        var last = ProfileHubClient.profiles().lastImport();
+        var last = ProfileHubClient.profiles().lastImport(ClientCapabilities.capture(minecraft));
         if (undo && last.plan() != null) {
             minecraft.setScreen(new RestoreConfirmScreen(this, last, false));
         } else {

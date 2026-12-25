@@ -11,15 +11,27 @@ import java.util.stream.Collectors;
  */
 public record ImportEnvironment(String minecraftVersion, String loader, Set<String> loadedModIds,
                                 int maxRenderDistance, int maxSimulationDistance,
-                                Map<String, Set<String>> availableValues) {
+                                Map<String, Set<String>> availableValues, Map<String, String> modVersions,
+                                int availableProcessors) {
+    /** 缺少版本和硬件信息的调用方只允许进行原版导入。 */
+    public ImportEnvironment(String minecraftVersion, String loader, Set<String> loadedModIds,
+                             int maxRenderDistance, int maxSimulationDistance, Map<String, Set<String>> availableValues) {
+        this(minecraftVersion, loader, loadedModIds, maxRenderDistance, maxSimulationDistance, availableValues,
+                Map.of(), 0);
+    }
+
     public ImportEnvironment {
+        modVersions = Map.copyOf(modVersions);
         loadedModIds = Set.copyOf(loadedModIds);
         availableValues = availableValues.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 
+    String modId(String category) {
+        return category.equals("sodium_extra") && "fabric".equals(loader) ? "sodium-extra" : category;
+    }
+
     boolean installed(String category) {
-        String id = category.equals("sodium_extra") && "fabric".equals(loader) ? "sodium-extra" : category;
-        return loadedModIds.contains(id);
+        return loadedModIds.contains(modId(category));
     }
 }

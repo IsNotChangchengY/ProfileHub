@@ -244,7 +244,7 @@ class RestoreTest {
         String edited = AFTER + "\n# local";
         Files.writeString(options, edited);
         var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, List.of(plan.change())) {
+        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
             int moves;
             @Override void copy(Change change, Path target) throws IOException {
                 super.copy(change, target);
@@ -287,7 +287,7 @@ class RestoreTest {
     void rechecksBothBackupsManifestAndCurrentFileBeforeMove(String changed) throws IOException {
         Path saved = apply(files);
         var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, List.of(plan.change())) {
+        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
             Path protection;
             @Override void copy(Change change, Path target) throws IOException {
                 super.copy(change, target);
@@ -316,7 +316,7 @@ class RestoreTest {
     void failedRollbackKeepsBothCopiesAndBlocksFurtherWrites(boolean external) throws IOException {
         Path saved = apply(files);
         var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, List.of(plan.change())) {
+        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
             int moves;
             @Override void move(Path temp, Path target) throws IOException {
                 if (++moves == 2) {
@@ -353,7 +353,7 @@ class RestoreTest {
     void interruptedUndoIsNeverCountedAsSuccess(boolean moved) throws IOException {
         var saved = apply(files);
         var plan = files.lastImport().plan();
-        var transaction = new ImportTransaction(game, List.of(plan.change())) {
+        var transaction = new ImportTransaction(game, plan.changes()) {
             @Override void move(Path temp, Path target) throws IOException {
                 if (moved) {
                     super.move(temp, target);

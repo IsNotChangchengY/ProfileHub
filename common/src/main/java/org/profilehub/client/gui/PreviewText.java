@@ -2,6 +2,7 @@ package org.profilehub.client.gui;
 
 import com.google.gson.JsonElement;
 import org.profilehub.importer.Comparison;
+import org.profilehub.importer.DiffStatus;
 import org.profilehub.importer.OptionDiff;
 import org.profilehub.importer.SkipReason;
 import org.profilehub.parser.OptionsCategory;
@@ -60,6 +61,13 @@ final class PreviewText {
 
     static String name(OptionDiff diff) {
         String path = String.join(" › ", diff.path());
+        if (diff.status() != DiffStatus.UNSUPPORTED) {
+            switch (diff.category()) {
+                case "sodium": return "区块构建线程";
+                case "sodium_extra": return "水动画";
+                case "modmenu": return "紧凑列表";
+            }
+        }
         if (!diff.category().equals(OptionsCategory.categorize(path))) {
             return path.isEmpty() ? diff.category() : path;
         }
@@ -141,6 +149,9 @@ final class PreviewText {
 
     static String value(OptionDiff diff, JsonElement value) {
         String text = value.getAsString();
+        if (diff.category().equals("sodium") && text.equals("0")) {
+            return "自动";
+        }
         if (diff.category().equals("audio") && diff.path().getFirst().startsWith("soundCategory_")) {
             BigDecimal percent = new BigDecimal(text).scaleByPowerOfTen(2).stripTrailingZeros();
             return (percent.scale() > 12 ? percent.toString() : percent.toPlainString()) + "%";

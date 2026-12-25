@@ -49,7 +49,7 @@ CONFIG_CLASSES = {
     *(f"org/profilehub/importer/{name}" for name in (
         "Comparison", "Comparison$FileError", "Comparison$Snapshot", "DiffStatus", "ImportEnvironment",
         "BackupManifest", "BackupManifest$Entry", "BackupManifest$History", "LastImport", "LastImport$Plan",
-        "ImportFiles", "ImportPlan", "ImportService",
+        "ImportFiles", "ImportPlan", "ImportService", "ModAdapter", "ProfileReader$Input",
         "ImportResult", "ImportResult$FileState", "ImportResult$Status", "ImportTransaction",
         "ImportTransaction$Change", "ImportTransaction$SourceCheck", "ImportTransaction$Validator",
         "OptionDiff", "OptionDiff$Risk", "ProfileComparator", "ProfileReader",
@@ -115,8 +115,14 @@ def verify_client(platform, output):
         count = sum(method in line for line in calls)
         check(count == 1, f"{platform} 应调用一次 {method}，实际 {count} 次")
 
-    once(f"{CLIENT}.initialize:(Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/function/Predicate;Ljava/lang/Runnable;)V")
+    once(f"{CLIENT}.initialize:(Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/function/Function;Ljava/lang/Runnable;)V")
     once("java/lang/Runnable.run:()V")
+    if platform == "fabric":
+        once("net/fabricmc/loader/api/FabricLoader.getModContainer:")
+        once("net/fabricmc/loader/api/Version.getFriendlyString:")
+    elif platform == "neoforge":
+        once("net/neoforged/fml/ModList.getModContainerById:")
+        once("getVersion:()Lorg/apache/maven/artifact/versioning/ArtifactVersion;")
     if platform == "fabric":
         check("ClientTickEvents.END_CLIENT_TICK:" in output, "Fabric 缺少客户端结束事件")
         once("net/fabricmc/fabric/api/event/Event.register:")
@@ -206,6 +212,7 @@ def verify_confirmation(inspected, stop):
             check(call not in inspected[cls], f"{cls} 不能直接执行文件事务")
 
     verify_exit(inspected[CONFIRM], CONFIRM, "applyAndExit", "ClientCapabilities.capture:", SELECTIVE, stop)
+    check("ClientCapabilities.capture:" in inspected[RESTORE_CONFIRM], "撤销前必须重新核对模组环境")
     verify_exit(inspected[RESTORE_CONFIRM], RESTORE_CONFIRM, "restoreAndExit", "LastImport.plan:", RESTORE, stop)
 
 
@@ -263,6 +270,9 @@ def verify(platform, props, path):
         check(b"net/minecraft/client/" not in classes[entry], "Forge 入口直接引用客户端游戏类")
     inspected = inspect_classes(path, classes)
     verify_preview(inspected)
+    capabilities = inspected[f"{GUI}/ClientCapabilities"]
+    for call in (f"{CLIENT}.isModLoaded:", f"{CLIENT}.modVersion:", "java/lang/Runtime.availableProcessors:"):
+        check(call in capabilities, f"缺少模组环境检查 {call}")
     # 锁定的 TinyRemapper 会为这些公共类补全方法参数表。Forge 两端的
     # 开发包与成品使用相同的游戏类名，不能靠映射名称或 ZIP 顺序区分。
     for cls in (GUIDE, CLIENT, TITLE):

@@ -17,7 +17,7 @@ final class RestoreConfirmScreen extends PreviewTextScreen {
 
     RestoreConfirmScreen(Screen menu, LastImport last, boolean overwrite) {
         super(menu, overwrite ? "确认丢弃导入后的修改？" : "撤销上次导入？",
-                "将先备份本实例当前的 options.txt，再恢复导入前的整份文件。"
+                "先备份涉及的文件。原版恢复整份选项，模组只还原导入的字段。"
                         + "\n成功后游戏将立即退出，请从启动器重新启动。\n\n" + last.summary());
         this.last = last;
         this.overwrite = overwrite;
@@ -50,7 +50,8 @@ final class RestoreConfirmScreen extends PreviewTextScreen {
     }
 
     private void restoreAndExit() {
-        ImportResult result = ImportService.restore(ProfileHubClient.profiles(), last.plan(), overwrite);
+        ImportResult result = ImportService.restore(ProfileHubClient.profiles(), last.plan(), overwrite,
+                ClientCapabilities.capture(minecraft));
         if (result.successful()) {
             minecraft.stop();
             return;

@@ -11,6 +11,7 @@ import org.profilehub.parser.OptionsCategory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -48,8 +49,14 @@ public final class ProfileComparator {
         } catch (IOException e) {
             return Comparison.failed(UNREADABLE_OPTIONS);
         }
+        var originals = new HashMap<String, String>();
+        target.mods().forEach((category, mod) -> {
+            if (mod.original() != null) {
+                originals.put(category, mod.original());
+            }
+        });
         var snapshot = new Comparison.Snapshot(profile.toAbsolutePath().normalize(), ImportFiles.hash(json),
-                optionsFile.toAbsolutePath().normalize(), target.original(), environment);
+                optionsFile.toAbsolutePath().normalize(), target.original(), originals, environment);
         return new Comparison(compare(source, target, environment), null, snapshot);
     }
 
@@ -65,8 +72,17 @@ public final class ProfileComparator {
             } else if (ProfileReader.MODS.contains(category)) {
                 ModTarget mod = target.mods().get(category);
                 for (Field field : section.fields) {
-                    SkipReason reason = section.duplicate(field.path()) ? DUPLICATE_SOURCE : modReason(field, mod);
-                    rows.add(skipped(category, field, mod.section().values(field.path()), reason));
+                    var adapter = ModAdapter.forCategory(category);
+                    var current = mod.section().values(field.path());
+                    SkipReason reason = section.duplicate(field.path()) ? DUPLICATE_SOURCE
+                            : modReason(field, mod, adapter, environment);
+                    if (reason != null) {
+                        rows.add(skipped(category, field, current, reason));
+                    } else {
+                        var status = current.getFirst().equals(field.value()) ? UNCHANGED : CHANGED;
+                        rows.add(new OptionDiff(category, field.path(), current, field.value(), status,
+                                OptionDiff.Risk.MANUAL, null));
+                    }
                 }
             } else {
                 for (Field field : section.fields) {
@@ -130,7 +146,7 @@ public final class ProfileComparator {
         return new OptionDiff(category, field.path(), current, field.value(), status, ProfileValidator.risk(key), null);
     }
 
-    private static SkipReason modReason(Field field, ModTarget target) {
+    private static SkipReason modReason(Field field, ModTarget target, ModAdapter adapter, ImportEnvironment env) {
         if (target.error() != null) {
             return target.error();
         }
@@ -158,8 +174,14 @@ public final class ProfileComparator {
         if (a.isBoolean() != b.isBoolean() || a.isNumber() != b.isNumber()) {
             return TYPE_MISMATCH;
         }
-        // SI-5 验证版本与叶子规则之前，即使值相同也不能标为兼容。
-        return UNVERIFIED_VERSION;
+        if (!adapter.supported(env)) {
+            return UNVERIFIED_VERSION;
+        }
+        if (!path.equals(adapter.path)) {
+            return UNKNOWN_KEY;
+        }
+        SkipReason desired = adapter.validate(b, env);
+        return desired != null ? desired : adapter.validate(a, env);
     }
 
     private static OptionDiff skipped(String category, Field field, List<JsonElement> current, SkipReason reason) {

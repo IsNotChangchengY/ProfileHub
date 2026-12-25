@@ -15,12 +15,16 @@ final class ImportConfirmScreen extends PreviewTextScreen {
     private final ImportPlan plan;
 
     ImportConfirmScreen(ImportPreviewScreen preview, String name, Comparison comparison, List<OptionDiff> selected) {
+        this(preview, name, new ImportPlan(comparison, selected), selected);
+    }
+
+    private ImportConfirmScreen(ImportPreviewScreen preview, String name, ImportPlan plan, List<OptionDiff> selected) {
         super(preview, "确认应用 " + selected.size() + " 项并退出？",
-                "只修改本实例的 options.txt\n原件备份至本实例的 profilehub/backups/ 目录"
+                "只修改本实例的以下文件：\n" + String.join("\n", plan.targets()) + "\n原件备份至本实例的 profilehub/backups/ 目录"
                         + "\n成功后游戏将立即退出，请从启动器重新启动。\n\n" + PreviewText.review(selected));
         this.preview = preview;
         this.name = name;
-        plan = new ImportPlan(comparison, selected);
+        this.plan = plan;
     }
 
     @Override

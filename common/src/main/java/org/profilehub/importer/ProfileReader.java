@@ -30,7 +30,7 @@ import static org.profilehub.importer.SkipReason.*;
 final class ProfileReader {
     static final List<String> VANILLA = List.of(OptionsCategory.VIDEO, OptionsCategory.AUDIO,
             OptionsCategory.LANGUAGE, OptionsCategory.ACCESSIBILITY);
-    static final List<String> MODS = List.of("sodium", "sodium_extra", "modmenu");
+    static final List<String> MODS = java.util.Arrays.stream(ModAdapter.values()).map(adapter -> adapter.category).toList();
     private static final TypeAdapter<JsonElement> JSON = new Gson().getAdapter(JsonElement.class);
 
     private ProfileReader() {}
@@ -40,6 +40,7 @@ final class ProfileReader {
     static final class Section {
         final List<Field> fields = new ArrayList<>();
         private final Map<List<String>, List<JsonElement>> values = new HashMap<>();
+        final Map<List<String>, Integer> offsets = new HashMap<>();
         private boolean repeated;
 
         private void add(List<String> path, JsonElement value, boolean leaf) {
@@ -72,7 +73,7 @@ final class ProfileReader {
         Map<String, Section> sections = new LinkedHashMap<>();
         VANILLA.forEach(key -> sections.put(key, null));
         MODS.forEach(key -> sections.put(key, null));
-        try (var reader = reader(json)) {
+        try (var reader = new Input(json, false)) {
             reader.beginObject();
             while (reader.hasNext()) {
                 String name = reader.nextName();
@@ -96,10 +97,41 @@ final class ProfileReader {
         return sections;
     }
 
-    private static JsonReader reader(String json) {
-        var reader = new JsonReader(new StringReader(json));
-        reader.setStrictness(Strictness.STRICT);
-        return reader;
+    /** Gson 负责严格解析和路径判断。同步定位每个对象成员的值，避免重新序列化未选内容。 */
+    private static final class Input extends JsonReader {
+        private final String original;
+        private int cursor;
+
+        Input(String json, boolean trackOffsets) {
+            super(new StringReader(json));
+            setStrictness(Strictness.STRICT);
+            original = trackOffsets ? json : null;
+        }
+
+        // 每次 nextName 后调用，包括数组中的对象。合法 JSON 中只有成员分隔符是引号外的冒号。
+        void locate(Section section, List<String> path) throws IOException {
+            if (original == null) {
+                return;
+            }
+            boolean quoted = false;
+            while (cursor < original.length()) {
+                char c = original.charAt(cursor++);
+                if (quoted && c == '\\') {
+                    cursor++;
+                } else if (c == '"') {
+                    quoted = !quoted;
+                } else if (!quoted && c == ':') {
+                    while (cursor < original.length() && Character.isWhitespace(original.charAt(cursor))) {
+                        cursor++;
+                    }
+                    if (section != null) {
+                        section.offsets.put(path, cursor);
+                    }
+                    return;
+                }
+            }
+            throw new IOException("无法定位 JSON 成员");
+        }
     }
 
     private static void requireEnd(JsonReader reader) throws IOException {
@@ -109,7 +141,7 @@ final class ProfileReader {
     }
 
     // 逐项收集原始值。仅模组对象展开为路径段，数组和误放在原版字段中的容器保持原类型。
-    private static JsonObject members(JsonReader reader, Section section, List<String> parent,
+    private static JsonObject members(Input reader, Section section, List<String> parent,
                                       boolean expand, int depth) throws IOException {
         reader.beginObject();
         JsonObject object = new JsonObject();
@@ -117,6 +149,7 @@ final class ProfileReader {
             String key = reader.nextName();
             var path = new ArrayList<>(parent);
             path.add(key);
+            reader.locate(section, path);
             JsonElement value = value(reader, expand ? section : null, path, depth + 1);
             if (section != null) {
                 section.add(path, value, !expand || !value.isJsonObject() || value.getAsJsonObject().isEmpty());
@@ -127,7 +160,7 @@ final class ProfileReader {
         return object;
     }
 
-    private static JsonElement value(JsonReader reader, Section section, List<String> path, int depth)
+    private static JsonElement value(Input reader, Section section, List<String> path, int depth)
             throws IOException {
         // 限制损坏或恶意输入的递归深度，也保护结果中的容器拷贝。
         if (depth > 64) {
@@ -156,7 +189,7 @@ final class ProfileReader {
         Map<String, ModTarget> mods = new HashMap<>();
         for (String category : MODS) {
             if (categories.contains(category)) {
-                mods.put(category, mod(optionsFile.resolveSibling("config"), category, environment));
+                mods.put(category, mod(optionsFile.toAbsolutePath().getParent(), category, environment));
             }
         }
         return new Target(original, options(original), mods);
@@ -174,33 +207,40 @@ final class ProfileReader {
         return result;
     }
 
-    record ModTarget(Section section, SkipReason error) {}
+    record ModTarget(Section section, SkipReason error, String original) {
+        ModTarget(SkipReason error) {
+            this(new Section(), error, null);
+        }
+    }
 
-    private static ModTarget mod(Path config, String category, ImportEnvironment environment) {
+    static Section modSection(String text) throws IOException {
         Section section = new Section();
-        if (!environment.installed(category)) {
-            return new ModTarget(section, MOD_NOT_INSTALLED);
-        }
-        // 文件名只能来自固定映射，不允许用来源提供的路径访问实例。
-        String filename = switch (category) {
-            case "sodium" -> "sodium-options.json";
-            case "sodium_extra" -> "sodium-extra-options.json";
-            case "modmenu" -> "modmenu.json";
-            default -> throw new IllegalArgumentException(category);
-        };
-        Path file = config.resolve(filename);
-        if (!Files.isDirectory(config, NOFOLLOW_LINKS)) {
-            return new ModTarget(section, Files.notExists(config, NOFOLLOW_LINKS) ? MISSING_MOD_FILE : INVALID_MOD_FILE);
-        }
-        if (Files.notExists(file, NOFOLLOW_LINKS)) {
-            return new ModTarget(section, MISSING_MOD_FILE);
-        }
-        try (var reader = reader(readFile(file))) {
+        try (var reader = new Input(text, true)) {
             members(reader, section, List.of(), true, 0);
             requireEnd(reader);
-            return new ModTarget(section, null);
-        } catch (IOException | IllegalStateException | JsonParseException e) {
-            return new ModTarget(new Section(), INVALID_MOD_FILE);
+            return section;
+        } catch (IllegalStateException | JsonParseException e) {
+            throw new IOException("模组配置结构错误", e);
+        }
+    }
+
+    private static ModTarget mod(Path game, String category, ImportEnvironment environment) {
+        if (!environment.installed(category)) {
+            return new ModTarget(MOD_NOT_INSTALLED);
+        }
+        Path file = game.resolve(ModAdapter.forCategory(category).file);
+        Path config = file.getParent();
+        if (!Files.isDirectory(config, NOFOLLOW_LINKS)) {
+            return new ModTarget(Files.notExists(config, NOFOLLOW_LINKS) ? MISSING_MOD_FILE : INVALID_MOD_FILE);
+        }
+        if (Files.notExists(file, NOFOLLOW_LINKS)) {
+            return new ModTarget(MISSING_MOD_FILE);
+        }
+        try {
+            String original = readFile(file);
+            return new ModTarget(modSection(original), null, original);
+        } catch (IOException e) {
+            return new ModTarget(INVALID_MOD_FILE);
         }
     }
 }

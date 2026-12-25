@@ -20,7 +20,7 @@ import static org.profilehub.importer.ImportFiles.*;
 
 /** 每次导入使用独立清单。启动检查只读，不根据推测的写入进度覆盖文件或提升为成功。 */
 record BackupManifest(String instance, String id, String time, String operation, String profile,
-                      int selected, int kept, int skipped, String status, Map<String, Entry> files, String undoOf) {
+                      int selected, int kept, int skipped, String status, Map<String, Entry> files, String undoOf, String platform) {
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     private static final String NAME = "manifest.json";
 
@@ -93,7 +93,7 @@ record BackupManifest(String instance, String id, String time, String operation,
             }
             BackupManifest latest = null;
             for (BackupManifest next : successes.values()) {
-                if (next.undoOf != null && !next.reverses(latest)) {
+                if (next.undoOf != null && !next.reverses(latest, root)) {
                     throw new IOException("撤销记录与上次导入不符：" + next.id);
                 }
                 latest = next;
@@ -104,12 +104,44 @@ record BackupManifest(String instance, String id, String time, String operation,
         }
     }
 
-    private boolean reverses(BackupManifest previous) {
-        return previous != null && previous.undoOf == null && undoOf.equals(previous.id)
+    void checkUndo(Path game, String name, String current, String restored) throws IOException {
+        String original = read(folder(game).resolve(name));
+        if (!hash(original).equals(files.get(name).before)) {
+            throw new IOException(name + " 原备份已变化");
+        }
+        String expected = ImportService.OPTIONS.equals(name) ? original
+                : ModAdapter.forFile(name).restore(original, current, null);
+        if (!expected.equals(restored)) {
+            throw new IOException(name + " 撤销内容不符");
+        }
+    }
+
+    private boolean reverses(BackupManifest previous, Path game) throws IOException {
+        boolean linked = previous != null && previous.undoOf == null && undoOf.equals(previous.id)
                 && profile.equals(previous.profile) && selected == previous.selected
                 && kept == previous.kept && skipped == previous.skipped
-                && files.keySet().equals(previous.files.keySet())
-                && files.entrySet().stream().allMatch(e -> e.getValue().after.equals(previous.files.get(e.getKey()).before));
+                && java.util.Objects.equals(platform, previous.platform)
+                && files.keySet().equals(previous.files.keySet());
+        if (!linked) {
+            return false;
+        }
+        for (String name : files.keySet()) {
+            Entry entry = files.get(name);
+            if (entry.after.equals(previous.files.get(name).before)) {
+                continue;
+            }
+            if (ImportService.OPTIONS.equals(name)) {
+                return false;
+            }
+            // 模组撤销须保留后续无关修改，结果可能和最初原件不同。核对双份备份后重算单叶合并。
+            String current = read(folder(game).resolve(name));
+            String original = read(previous.folder(game).resolve(name));
+            if (!hash(current).equals(entry.before) || !hash(original).equals(previous.files.get(name).before)
+                    || !hash(ModAdapter.forFile(name).restore(original, current, null)).equals(entry.after)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void validate(Path root, Path folder, Set<String> allowed) throws IOException {
@@ -122,12 +154,27 @@ record BackupManifest(String instance, String id, String time, String operation,
                 || files.isEmpty() || !allowed.containsAll(files.keySet())) {
             throw new IOException("清单归属或路径无效");
         }
+        // SI-3/4 的清单不含平台信息，绝不能通过替换文件名将其变成模组恢复点。
+        boolean mod = false;
+        for (var adapter : ModAdapter.values()) {
+            if (files.containsKey(adapter.file)) {
+                mod = true;
+                if (!adapter.supportsPlatform(platform)) {
+                    throw new IOException("模组目标与平台不符：" + adapter.file);
+                }
+            }
+        }
+        if ((!mod && platform != null) || selected < files.size()) {
+            throw new IOException("清单目标与选择不符");
+        }
         for (var entry : files.values()) {
-            if (("SUCCESS".equals(status) && entry.state != FileState.REPLACED)
+            boolean unchanged = entry.before.equals(entry.after);
+            if ((unchanged && (undoOf == null || entry.state != FileState.ORIGINAL))
+                    || ("SUCCESS".equals(status) && !unchanged && entry.state != FileState.REPLACED)
                     || ("NOT_WRITTEN".equals(status) && entry.state != FileState.ORIGINAL)
                     || ("ROLLED_BACK".equals(status) && entry.state != FileState.RESTORED && entry.state != FileState.ORIGINAL)
                     || !entry.existed || entry.state == null || !entry.before.matches("[0-9a-f]{64}")
-                    || !entry.after.matches("[0-9a-f]{64}") || entry.before.equals(entry.after)) {
+                    || !entry.after.matches("[0-9a-f]{64}")) {
                 throw new IOException("清单文件记录无效");
             }
         }
