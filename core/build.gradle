@@ -1,0 +1,46 @@
+plugins {
+    id 'java'
+}
+
+// 独立编译现有公共源码，类路径中没有游戏、加载器或界面类。
+def jdk = Runtime.version().feature()
+if (!(jdk in [21, 25])) {
+    throw new GradleException('公共核心测试请使用 JDK 21 或 25')
+}
+layout.buildDirectory = file("build/jdk${jdk}")
+
+sourceSets {
+    [main, test].each { sources ->
+        sources.java {
+            setSrcDirs(["../common/src/${sources.name}/java"])
+            include 'org/profilehub/file/**', 'org/profilehub/parser/**', 'org/profilehub/importer/**'
+        }
+    }
+    test.resources.setSrcDirs(['../common/src/test/resources'])
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    // 以 1.21.5 的 API 编译，在各自宿主 Gson 下执行测试，不把依赖打入模组。
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'org.slf4j:slf4j-api:2.0.16'
+    if (jdk == 25) {
+        testRuntimeOnly 'com.google.code.gson:gson:2.14.0'
+    }
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+test {
+    useJUnitPlatform()
+    workingDir temporaryDir
+    environment 'HOME', temporaryDir.absolutePath
+    systemProperty 'user.home', temporaryDir.absolutePath
+}
