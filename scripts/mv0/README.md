@@ -12,6 +12,7 @@ export HOME="$lab/home"
 mkdir "$HOME"
 export JAVA_TOOL_OPTIONS="-Duser.home=$HOME"
 python3 scripts/mv0/prepare.py "$lab/fg26" 26.3 forge
+python3 scripts/mv0/prepare.py "$lab/loomfg" 26.3 forge --loom-forge
 python3 scripts/mv0/prepare.py "$lab/fab26" 26.3 fabric
 python3 scripts/mv0/prepare.py "$lab/neo26" 26.3 neoforge
 ```
@@ -20,9 +21,12 @@ python3 scripts/mv0/prepare.py "$lab/neo26" 26.3 neoforge
 
 ```sh
 sh "$mdk/gradlew" -p "$lab/fg26" --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx512m jar
+sh "$mdk/gradlew" -p "$lab/loomfg" --no-daemon --max-workers=1 jar
 sh "$mdk/gradlew" -p "$lab/fab26" --no-daemon --max-workers=2 jar
 sh "$mdk/gradlew" -p "$lab/neo26" --no-daemon --max-workers=2 jar
 ```
+
+`fg26` 使用 ForgeGradle 7.0.42，`loomfg` 使用 Architectury Loom no-remap 1.17.495。生成的源码相同，两个目录的 `build/libs/mv0-26.3-forge.jar` 需要分别校验、分别启动。官方示例另用 `sh "$mdk/gradlew" -p "$mdk" --no-configuration-cache --no-daemon --max-workers=1 compileJava jar`，不要装入探针实例。
 
 1.21.1 和 1.21.11 使用 JDK 21。Fabric 使用本仓库 Wrapper 9.6.1，选 `build/libs/` 下的 remapJar。另两个加载器的 Gradle 模板供后续试验，本轮实测用下文的安装器路径。
 
@@ -37,7 +41,7 @@ done
 
 ## 对照安装器路径
 
-使用与目标完全匹配的官方 installer 在专用空启动器目录安装客户端。设置 `project` 为生成的目录，`cp` 为安装后当前平台的命名客户端与库的类路径，`loader` 为 `forge` 或 `neoforge`。先取安装器生成的补丁 JAR，再按加载器 JSON、原版 JSON 顺序加入本平台库。不能把多个游戏版本或不同平台的库混在一起。
+使用与目标完全匹配的官方 installer 在专用空启动器目录安装客户端。设置 `project` 为生成的目录，`cp` 为安装后当前平台的命名客户端与库的类路径，`loader` 为 `forge` 或 `neoforge`。先取安装器生成的补丁 JAR，再按加载器 JSON、原版 JSON 顺序加入本平台库。不能把多个游戏版本或不同平台的库混在一起。NeoForge 21.1.268 安装器的 JVM 参数中，`${version_name}` 需要与原版客户端 JAR 的文件名（不含扩展名）一致，避免重复加载客户端模块。
 
 - Forge 取对应的 `forge-*-client.jar`、universal、FML 和 Mixin 等。26.3 另可直接用未混淆的官方客户端加 Forge 库。
 - NeoForge 21.1.268 还需加入安装器生成的 `client-*-srg.jar` 和 `neoforge-*-client.jar`。21.11.48 使用 `minecraft-client-patched-21.11.48.jar`。仅使用 universal 会缺游戏类。

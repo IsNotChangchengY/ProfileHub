@@ -1,0 +1,15 @@
+plugins {
+    id 'java'
+    id 'dev.architectury.loom-no-remap' version '1.17.495'
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories { mavenCentral() }
+loom {
+    forge {
+        mixinConfig 'mv0.mixins.json'
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${game}"
+    forge "net.minecraftforge:forge:${game}-${loaderVersion}"
+}
