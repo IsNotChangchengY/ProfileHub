@@ -232,4 +232,67 @@ class VanillaRulesTest {
         assertEquals(expected.toString(), Files.readString(options));
         assertEquals(original.toString(), Files.readString(result.backup().resolve("options.txt")));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"neoforge,forge", "forge,neoforge"})
+    void reexportsSelectedSettingsAtEachHopAndUndoesOnlyTheReceiver(String middle) throws IOException {
+        // 首尾分别用两个 Fabric 实例，确保最后一跳也有真实的差异。
+        var loaders = ("fabric," + middle + ",fabric").split(",");
+        Path library = temp.resolve("ProfileHub");
+        for (int i = 0; i < loaders.length; i++) {
+            Path game = Files.createDirectory(temp.resolve(loaders[i] + i));
+            var files = new ProfileFiles(library, game);
+            String local = "key_key.jump:key.keyboard." + (char) ('a' + i) + "\nresourcePacks:[\"file/local" + i + "\"]\n";
+            var options = new StringBuilder(local);
+            for (String line : EXAMPLES.lines().toList()) {
+                String[] fields = line.split(" ");
+                String value = switch (fields[1]) {
+                    case "renderDistance" -> Integer.toString(8 + i * 2);
+                    case "soundCategory_music" -> i == 0 ? "0.25" : "1.0";
+                    default -> fields[2];
+                };
+                options.append(fields[1]).append(':').append(value).append('\n');
+            }
+            Path target = Files.writeString(game.resolve("options.txt"), options);
+            Path marker = Files.writeString(Files.createDirectory(game.resolve("config")).resolve("profilehub_init"), loaders[i]);
+            if (i == 0) {
+                files.save("hop0");
+                continue;
+            }
+
+            String from = "hop" + (i - 1);
+            Path source = library.resolve(from + ".json");
+            byte[] before = Files.readAllBytes(source);
+            var env = new ImportEnvironment("1.21.5", loaders[i], Set.of(), 32, 16, KNOWN.availableValues());
+            var comparison = files.compare(from, env);
+            var selected = comparison.differences().stream().filter(OptionDiff::defaultSelected).toList();
+            assertEquals(71, comparison.differences().size());
+            assertEquals(2, comparison.differences().stream().filter(d -> d.status() == CHANGED).count());
+            assertEquals(List.of("soundCategory_music"), selected.stream().map(d -> d.path().getFirst()).toList());
+
+            var result = ImportService.apply(files, from, new ImportPlan(comparison, selected), env);
+            assertTrue(result.successful(), result::detail);
+            String expected = options.toString().replace("soundCategory_music:1.0", "soundCategory_music:0.25");
+            assertEquals(expected, Files.readString(target));
+            assertEquals(options.toString(), Files.readString(result.backup().resolve("options.txt")));
+            var restarted = new ProfileFiles(library, game);
+            String to = "hop" + i;
+            restarted.save(to);
+            var exported = restarted.load(to);
+            assertEquals(71, exported.all.size());
+            assertEquals(Integer.toString(8 + i * 2), exported.video.get("renderDistance"));
+            assertEquals("0.25", exported.audio.get("soundCategory_music"));
+
+            var plan = restarted.lastImport(env).plan();
+            assertNotNull(plan);
+            assertFalse(plan.conflict());
+            var undo = ImportService.restore(restarted, plan, false, env);
+            assertTrue(undo.successful(), undo::detail);
+            assertEquals(expected, Files.readString(undo.backup().resolve("options.txt")));
+            assertEquals(options.toString(), Files.readString(target));
+            assertNull(restarted.lastImport(env).plan());
+            assertEquals(loaders[i], Files.readString(marker));
+            assertArrayEquals(before, Files.readAllBytes(source));
+        }
+    }
 }
