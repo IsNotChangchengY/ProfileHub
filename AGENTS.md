@@ -9,7 +9,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付及 P8 智能导入的限定范围验收。P1 至 P9 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 复核从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-**下一步是 [P9 多版本兼容](docs/multi-version.md) 的 [MV-0 调研](docs/multi-version.md#mv-0-交接)。** 在 `refactor/architectury-1.21.5` 核对 HEAD 和远端。先复核 `e696169` 的 1.21.5 三端基线，首个新增探测为 26.3 Forge，再查 26.3 其余两端与 1.21.1、1.21.11。MV-0 至 MV-8 沿用 2.0.0，P9 完成后再进入 RC。按 27 个候选组合规划，只有 1.21.5 三端有 2.0.0 实测记录。不得凭依赖可用或试编译扩大兼容声明。
+**下一步是 [P9 的 MV-1 公共核心与双版本构建](docs/multi-version.md#mv-1-交接)。** 在 `refactor/architectury-1.21.5` 核对 HEAD、远端和工作区。先读 [MV-0 调研](docs/mv-0.md)、[逐键记录](docs/mv-0-options.md)和[验收边界](docs/compatibility.md#mv-0-技术可行性)。首批构建 1.21.5 与 26.3 各三端，保留 27 组候选。以 Java 21 为核心基准，在 21、25 分别跑测试，隔离构建、报告和交付目录。26.3 优先试用 Loom no-remap，ForgeGradle 为备选。早期版本的 Gson 2.10.1 缺 Strictness，禁止降级严格解析。探针只能用于调研，不能加入交付。仍仅 1.21.5 三端有 2.0.0 成品实测，MV-0 至 MV-8 保持 2.0.0，P9 完成后再进入 RC。
 
 **P8 约束**　SI-6 在 Minecraft 1.21.5 三端和五个可选模组组合内通过。复核[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[成品实测](docs/compatibility.md#si-6-三端成品回归)和[回归记录](docs/smart-import-testing.md#si-6-验收记录)。保持 2.0.0 和 `legacy-fabric/` 不变。联机、完整整合包、实体音频、触屏和一次 NeoForge 启动异常仍需独立复核。尚未授权合并、打标签或发布。
 

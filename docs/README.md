@@ -4,7 +4,9 @@
 
 ## 当前交接点
 
-**下一步是 [P9 多版本兼容](multi-version.md) 的 [MV-0 可行性调研](multi-version.md#mv-0-交接)。** P1 至 P9 沿用 ProfileHub `2.0.0`。P8 已在限定范围内通过，P9 路线已记录，尚未开始新增版本的编译与客户端验证。完成 MV-0 至 MV-8 后进入发布候选验收（RC）。
+**[P9 的 MV-0 调研](mv-0.md)已完成，下一步是 [MV-1 公共核心与双版本构建](multi-version.md#mv-1-交接)。** 首批独立构建 1.21.5 和 26.3 各三端，保留 1.21.5 的构建、测试和交付检查。P1 至 P9 沿用 ProfileHub `2.0.0`。完成 MV-8 后进入发布候选验收（RC）。
+
+[调研记录](compatibility.md#mv-0-技术可行性)覆盖 27 组依赖、四版[选项实值](mv-0-options.md)与九组新增只读探针。26.3 Forge 已用两套插件构建并启动探针。1.21 至 1.21.3 的 Gson 2.10.1 缺少严格解析接口，隔离方案尚待加载器验证。新增 24 组均未验收成品。
 
 下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
@@ -26,7 +28,7 @@
 | P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 | P8 可选模组适配 | **SI-5 已完成** | `78453e1` 实现三个适配器及多文件事务，`7f803c8` 覆盖 T11、T12 和恢复故障。276 项 JUnit、18 项交付测试。Fabric 三项、NeoForge 两项通过[实测](compatibility.md#si-5-可选模组适配) |
 | P8 三端回归 | **SI-6 限定范围通过** | `4df5aa5` 修复共享配置删错文件及保存误写，`664679c` 补两条选择性互通测试。282 项 JUnit、18 项交付测试。见[三端成品与边界](compatibility.md#si-6-三端成品回归) |
-| P9 多版本兼容 | **MV-0 待开始** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。以 `e696169` 为对照，首先探测 26.3 Forge。见[九阶段完成条件](multi-version.md#阶段与完成条件) |
+| P9 多版本兼容 | **MV-0 已完成，MV-1 待开发** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。见[构建选型与阻塞项](mv-0.md)、[九阶段完成条件](multi-version.md#阶段与完成条件) |
 
 ## P8 智能导入交接
 

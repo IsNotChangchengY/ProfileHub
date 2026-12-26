@@ -2,13 +2,13 @@
 
 [开发进度](README.md) · [SI-6 实测](compatibility.md#si-6-三端成品回归) · [智能导入交接](smart-import.md#15-下次开发从这里开始) · [字段规则](import-rules.md) · [当前交付手册](build-and-delivery.md)
 
-**P9 已列入开发计划，MV-0 待开始。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。下次开发从 [MV-0 交接](#mv-0-交接)开始。
+**[MV-0 技术可行性调研](mv-0.md)已完成，下次从 [MV-1 交接](#mv-1-交接)开始。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。
 
 **当前证据**　以 [e696169](https://github.com/IsNotChangchengY/ProfileHub/commit/e6961693e88d6c928c9230e4e286fedf53a7fffe) 为对照。2.0.0 仅在 Minecraft 1.21.5 三端通过 P8 限定范围验收。[Actions #14](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/51908000047) 构建成功，282 项 JUnit、18 项 Python 测试及三端交付核验通过。Fabric 1.0 的历史实测只适用于当时的发布包。
 
 ## 候选矩阵
 
-按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 基线，24 组尚未验证。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
+按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 成品基线，新增 9 组做过只读探针，15 组只核对依赖和版本信息。新增 24 组均未做成品验收。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
 
 | Minecraft | Java | Fabric | Forge | NeoForge |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@
 
 - 保留 Fabric 1.0 用户曾实测的 1.21 至 1.21.5 六个游戏版本作为迁移目标。1.21.8 和 1.21.11 覆盖[历史上文字绘制、边框和界面变化](compatibility.md#失败位置)。逐版验证，禁止用连续版本范围跨过未验证的小版本。
 - 先验证三端均有非预发布依赖的 26.3。26.4.1 的 Fabric、Forge 可另行评估，当前不计入 27 组。26.1、26.1.1、26.4、26.4.1 在本次目录核对时仅有 NeoForge 预发布构建。1.20.1 和其他未列出的组合暂缓。
-- 2026-12-26 核对了 [Mojang 版本清单](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)、[Fabric API](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)、[Forge](https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml) 和 [NeoForge](https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml)。依赖目录会更新。MV-0 需重新核对、试编译和启动，再决定具体依赖与必交组合。调整范围时保留原因与未通过记录。
+- 2026-12-26 核对了 [Mojang 版本清单](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)、[Fabric API](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)、[Forge](https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml) 和 [NeoForge](https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml)。依赖目录会更新。[MV-0 逐组合依赖表](mv-0.md#27-组依赖核对)记录本轮选型与未测项。调整范围时保留原因与未通过记录。
 
 ## 阶段与完成条件
 
@@ -44,17 +44,27 @@
 
 ## MV-0 交接
 
+以下为本次调研的执行顺序，已归档到[兼容性记录](compatibility.md#mv-0-技术可行性)。
+
 1. 在 `refactor/architectury-1.21.5` 核对工作区、HEAD 和远端。读 [AGENTS.md](../AGENTS.md)、[构建手册](build-and-delivery.md)、[P8 回归记录](smart-import-testing.md#si-6-验收记录)。保留 `2.0.0`、`legacy-fabric/`、模组 ID、原版界面风格和共享库路径。先复核 1.21.5 基线。
 2. **首个新增探测为 26.3 Forge。** 在隔离的试验目录检查 Java 25、开发插件、启动入口、标题 Mixin 和资源格式。先试编译，再启动客户端，依次记录标题入口、配置列表与非空详情。区分官方示例、最小试验包与 ProfileHub 成品。无法继续时记录首个异常、复现命令及已验证的替代方案。
 3. 继续探测 26.3 Fabric、NeoForge，以及 1.21.1、1.21.11 三端。与 1.21.5 对照，分别采集原版首次保存、修改单项和再次保存后的 `options.txt`。按键记录类型、编码、范围、是否存在及实际含义。只保留合成样例或脱敏差异。
 4. 为每个候选核对精确 Java、Gradle、插件、游戏、加载器、Fabric API、映射与资源格式。未试的组合显式写“未测”。在[兼容性记录](compatibility.md)新增 MV-0 调研结果，链接试验提交和证据，说明 MV-1 的构建方案、未解风险及下一项工作。
 5. 本阶段限于调研和试验。保留现有玩家支持声明、加载器版本约束及安全检查。不得为通过探测直接放宽版本号、关闭校验或将试验包列入发行清单。
 
+## MV-1 交接
+
+**首批必交为 1.21.5 和 26.3 各三端。** MV-1 验证同一提交的六组独立构建。26.3 只交试验包，成品适配在 MV-5 验收。其余 21 组继续按原阶段推进。参考 [MV-0 验证记录](mv-0.md)、[选项对照](mv-0-options.md)和[探针复现步骤](../scripts/mv0/README.md)。
+
+1. 先保留现有 1.21.5 的 JDK 21、Gradle 9.6.1、Architectury 四模块及三端交付校验。复核 282 项 JUnit、18 项 Python 测试和 `SHA256SUMS`。基线发生变化时说明原因。
+2. 复用不依赖游戏类的 `file`、`parser`、`importer` 及测试，核心采用 Java 21 可用的 API。在 JDK 21、25 各运行一次。MV-0 将这三部分合起来独立运行，共 268 项测试，仍需保留包含客户端逻辑的整套测试。1.21 至 1.21.3 的 [Gson 版本冲突](mv-0.md#公共核心与严格-json)要在早期版本打包前解决。
+3. 新建 26.3 的独立构建入口，先试 Forge，再试 Fabric 与 NeoForge。分开客户端界面、标题注入、输入、能力读取、加载器入口和资源。不要把探针、测试类或其他平台的实现带入试验包。保持客户端独立安装，无需额外安装 Architectury API。
+4. 分开版本和平台的构建目录、报告与交付暂存。分别验证单独、连续、逆序构建不会覆盖其他目标。原三端交付检查继续严格执行。只对已验证的组合扩充检查，不放宽游戏版本声明。
+
 ### 构建方案待验证
 
-- 共用不依赖游戏类的解析、差异比较、选择、备份、事务和恢复逻辑。以 Java 21 可用的 API 为公共核心基准，在 Java 21 与 25 分别运行测试。原版界面绘制、输入、标题注入、能力读取、加载器入口和资源按实际差异隔离。先用试验结果确定模块或源码目录划分。
-- 1.21.x 保留 [现有 Architectury 构建](architectury-migration.md#p0-已验证的边界)作为起点。26.x 采用 Java 25 和未混淆的官方名称。参考 [Architectury 26.3 构建脚本](https://github.com/architectury/architectury-api/blob/26.3/build.gradle)试验 `dev.architectury.loom-no-remap`。其[平台清单](https://github.com/architectury/architectury-api/blob/26.3/gradle.properties)只列 Fabric、NeoForge。保持客户端独立安装，无需额外安装 Architectury API。
-- Forge 若无法共用插件，试验同仓库独立构建并复用公共源码。已查阅 [26.3-66.1.13 官方 MDK](https://maven.minecraftforge.net/net/minecraftforge/forge/26.3-66.1.13/forge-26.3-66.1.13-mdk.zip) 的 ForgeGradle 7、Gradle 9.7.1 与 Java 25 配置。Fabric 可先试 [26.3 官方示例](https://github.com/FabricMC/fabric-example-mod/blob/26.3/gradle.properties)中的 Loader 0.20.1 和 Fabric API 0.170.0+26.3。NeoForge 可先试 26.3.0.119。这些版本尚未锁定。
+- 1.21.x 从[既有 Architectury 构建](architectury-migration.md#p0-已验证的边界)出发。26.3 用 Java 25、Gradle 9.7.1 和未混淆的官方名称。优先试 `dev.architectury.loom-no-remap` 1.17.495。[Architectury 26.3 上游清单](https://github.com/architectury/architectury-api/blob/26.3/gradle.properties)只列 Fabric 与 NeoForge，Forge 的可行性依据是[独立探针对照](mv-0.md#263-forge-对照实验)，尚待公共核心和完整模块验证。
+- Forge 如遇确实无法共用插件的问题，改用同仓库独立的 ForgeGradle 7.0.42 入口复用公共源码。对照 [66.1.13 官方 MDK](https://maven.minecraftforge.net/net/minecraftforge/forge/26.3-66.1.13/forge-26.3-66.1.13-mdk.zip) 和客户端资源版本。保留失败步骤和复测结果，不用编译成功代替客户端实测。
 
 ## 跨版本配置与恢复
 
