@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.architectury.dev/' }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://maven.neoforged.net/releases/' }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'ProfileHub-26.3'
+include 'core'
+project(':core').projectDir = file('../../core')
+
+// 单端开发无需解析其他加载器。
+def loaders = ['forge', 'fabric', 'neoforge']
+def selected = providers.gradleProperty('loader').orNull
+if (selected != null && !loaders.contains(selected)) {
+    throw new GradleException("未知加载器：$selected")
+}
+include(selected == null ? loaders : [selected])

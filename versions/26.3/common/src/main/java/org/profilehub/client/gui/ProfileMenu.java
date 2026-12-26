@@ -1,0 +1,141 @@
+package org.profilehub.client.gui;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.profilehub.client.ProfileHubClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public final class ProfileMenu extends ProfileScreen {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfileMenu.class);
+    private static final int TOP = 54;
+    private static final int GAP = 4;
+
+    private EditBox nameField;
+    private int page;
+    private int pages;
+    private String savedName;
+    private boolean empty;
+    private String message = "";
+    private boolean failed;
+
+    public ProfileMenu(Screen titleScreen) {
+        super(titleScreen, "ProfileHub · 26.3 试验包");
+    }
+
+    @Override
+    protected void init() {
+        addSaveControls();
+        button("← 返回", 12, height - 30, 64, this::onClose);
+        addProfiles();
+    }
+
+    private void addSaveControls() {
+        var hint = Component.literal("配置名称");
+        nameField = new EditBox(font, 12, 26, width - 142, 20, nameField, hint);
+        nameField.setHint(hint);
+        addRenderableWidget(nameField);
+        var save = button("保存当前配置", width - 124, 26, 112, this::save);
+        save.active = !nameField.getValue().isBlank();
+        nameField.setResponder(value -> save.active = !value.isBlank());
+    }
+
+    private void addProfiles() {
+        List<String> names;
+        try {
+            names = ProfileHubClient.profiles().listNames();
+        } catch (IOException e) {
+            LOGGER.error("Failed to list profiles", e);
+            message = "无法读取配置目录";
+            failed = true;
+            names = List.of();
+        }
+        empty = names.isEmpty();
+        int columns = Math.max(1, (width - 32) / 92);
+        int rows = Math.max(1, (height - TOP - 62) / 24);
+        int pageSize = columns * rows;
+        pages = Math.max(1, Math.ceilDiv(names.size(), pageSize));
+        if (savedName != null) {
+            page = Math.max(0, names.indexOf(savedName)) / pageSize;
+            savedName = null;
+        }
+        page = Math.min(page, pages - 1);
+        int cellWidth = (width - 32) / columns;
+        int first = page * pageSize;
+        for (int index = first; index < Math.min(first + pageSize, names.size()); index++) {
+            String name = names.get(index);
+            int x = 18 + (index - first) % columns * cellWidth;
+            int y = TOP + 6 + (index - first) / columns * 24;
+            String label = fit(name, cellWidth - GAP - 10);
+            var open = button(label, x, y, cellWidth - GAP, () -> open(name));
+            if (!label.equals(name)) {
+                open.setTooltip(Tooltip.create(Component.literal(name)));
+            }
+        }
+        if (pages > 1) {
+            button("←", width - 100, height - 30, 20, () -> changePage(-1)).active = page > 0;
+            button("→", width - 32, height - 30, 20, () -> changePage(1)).active = page + 1 < pages;
+        }
+    }
+
+    private void open(String name) {
+        message = "";
+        failed = false;
+        var pending = ProfileHubClient.profiles().pendingImport();
+        if (pending.isPresent()) {
+            minecraft.gui.setScreen(new PreviewTextScreen(this, "请检查上次导入", pending.get()));
+            return;
+        }
+        // MV-2 验证目标规则之前，只展示真实比较结果。旧清单不能用于跨版本撤销。
+        var comparison = ProfileHubClient.profiles().compare(name, ClientCapabilities.capture(minecraft));
+        String details = comparison.error() != null ? PreviewText.error(comparison.error())
+                : comparison.differences().stream().map(PreviewText::details).collect(Collectors.joining("\n\n"));
+        minecraft.gui.setScreen(new PreviewTextScreen(this, "只读预览 · " + name,
+                "来源版本 " + comparison.sourceVersion().orElse("未知") + "\n\n" + details));
+    }
+
+    private void changePage(int delta) {
+        page += delta;
+        rebuildWidgets();
+    }
+
+    private void save() {
+        String name = nameField.getValue().strip();
+        try {
+            ProfileHubClient.profiles().save(name);
+            savedName = name;
+            message = "已保存「" + name + "」";
+            failed = false;
+            nameField.setValue("");
+            rebuildWidgets();
+        } catch (IOException e) {
+            LOGGER.error("Failed to save profile", e);
+            message = "保存失败，请检查名称和文件";
+            failed = true;
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        graphics.centeredText(font, title, width / 2, 9, 0xFFFFFFFF);
+        graphics.outline(12, TOP, width - 24, height - TOP - 54, 0xFFAAAAAA);
+        if (empty && !failed) {
+            graphics.centeredText(font, "还没有配置，输入名称即可保存。",
+                    width / 2, height / 2, 0xFFDDDDDD);
+        }
+        if (pages > 1) {
+            graphics.centeredText(font, (page + 1) + "/" + pages, width - 56, height - 24, 0xFFFFFFFF);
+        }
+        String status = message.isEmpty() ? "点击配置查看差异，暂不支持导入与撤销。" : message;
+        graphics.centeredText(font, fit(status, width - 24), width / 2, height - 47,
+                failed ? 0xFFFF7777 : 0xFF99FF99);
+    }
+}

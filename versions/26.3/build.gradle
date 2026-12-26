@@ -1,0 +1,58 @@
+plugins {
+    id 'base'
+    id 'dev.architectury.loom-no-remap' version "${architectury_loom_version}" apply false
+}
+
+if (Runtime.version().feature() != 25 || minecraft_version != '26.3') {
+    throw new GradleException('此构建仅用于 Minecraft 26.3 和 JDK 25')
+}
+def repo = file('../..')
+def base = new Properties()
+new File(repo, 'gradle.properties').withReader('UTF-8') { base.load(it) }
+def versions = [
+    version: base.mod_version,
+    minecraft_version: minecraft_version,
+    fabric_loader_version: fabric_loader_version,
+    fabric_api_version: fabric_api_version,
+    forge_version: forge_version,
+    neoforge_version: neoforge_version
+]
+
+evaluationDependsOn(':core')
+configure(subprojects.findAll { it.name != 'core' }) {
+    apply plugin: 'java'
+    apply plugin: 'dev.architectury.loom-no-remap'
+
+    version = versions.version
+    group = 'org.profilehub'
+    repositories { mavenCentral() }
+    dependencies {
+        minecraft "com.mojang:minecraft:${minecraft_version}"
+        implementation(project(':core')) { transitive = false }
+    }
+
+    sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+    compileJava {
+        options.release = 25
+        options.encoding = 'UTF-8'
+        source fileTree(new File(repo, 'common/src/main/java')) {
+            include 'org/profilehub/client/FirstRunGuide.java', 'org/profilehub/client/gui/PreviewText.java'
+        }
+    }
+    processResources {
+        from(new File(repo, 'common/src/main/resources')) {
+            include 'assets/profilehub/icon.png', 'profilehub.client.mixins.json'
+        }
+        inputs.properties(versions)
+        filteringCharset = 'UTF-8'
+        filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+            expand(versions)
+        }
+    }
+    jar {
+        archiveFileName = "ProfileHub-${project.version}+mc${minecraft_version}-${project.name}.jar"
+        from project(':core').sourceSets.main.output
+        from new File(repo, 'LICENSE')
+    }
+    check.dependsOn ':core:test'
+}

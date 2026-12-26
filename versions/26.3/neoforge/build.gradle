@@ -1,0 +1,8 @@
+repositories {
+    maven { url = 'https://maven.neoforged.net/releases/' }
+}
+dependencies {
+    neoForge "net.neoforged:neoforge:${neoforge_version}"
+}
+
+sourceSets.main.java.srcDir rootProject.file('../../neoforge/src/main/java')
