@@ -2,7 +2,9 @@
 
 [开发进度](README.md) · [P7 验收记录](compatibility.md#p7-构建与交付) · [工作流](../.github/workflows/build.yml)
 
-开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。P1 至 P8 统一面向 `2.0.0`。分支推送、PR 和手动构建只生成测试产物。只有维护者确认后推送的新版本标签会触发[公开发布](#按标签发布)。工作流不创建标签，也不上传到模组平台。
+开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。P1 至 P9 统一面向 `2.0.0`。分支推送、PR 和手动构建只生成测试产物。只有维护者确认后推送的新版本标签会触发[公开发布](#按标签发布)。工作流不创建标签，也不上传到模组平台。
+
+**适用范围**　以下命令和工作流对应 1.21.5 三端。P9 计划分开构建 Java 21 与 Java 25 目标，详见[构建方案](multi-version.md#构建方案待验证)和[交付要求](multi-version.md#交付与后续交接)。当前工作流只收集一个游戏版本的三个 JAR，尚未实现多版本发布。
 
 ## 构建前
 

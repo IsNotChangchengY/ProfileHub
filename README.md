@@ -4,7 +4,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-**ProfileHub 2.0.0** 面向 Minecraft 1.21.5，分支构建仅供测试。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与 Fabric、Forge 或 NeoForge 对应的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
+**ProfileHub 2.0.0** 当前测试包仅面向 Minecraft 1.21.5。[多版本兼容](docs/multi-version.md)仍在规划中。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与游戏版本和加载器匹配的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
 
 ## 2.0.0 测试包的智能导入
 
@@ -56,7 +56,7 @@ python3 scripts/verify_jars.py --stage
 python3 -m unittest discover -s scripts -v
 ```
 
-具体版本、验收步骤和下一阶段见[开发进度](docs/README.md)和[迁移方案](docs/architectury-migration.md)。
+具体版本与验收步骤见[开发进度](docs/README.md)和[迁移方案](docs/architectury-migration.md)。下一阶段见 [P9 多版本开发路线](docs/multi-version.md)。
 
 ## 许可证
 

@@ -1,6 +1,6 @@
 # Minecraft 兼容性记录与回归方法
 
-[返回路线图](README.md) · [三加载器迁移](architectury-migration.md) · [P8 智能导入测试计划](smart-import-testing.md)
+[返回路线图](README.md) · [三加载器迁移](architectury-migration.md) · [P9 候选矩阵与验收计划](multi-version.md) · [P8 智能导入测试计划](smart-import-testing.md)
 
 ## Fabric 1.0 发布包
 
