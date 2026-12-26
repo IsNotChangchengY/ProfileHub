@@ -151,8 +151,8 @@ def filename_for(platform, props):
     return f"ProfileHub-{props['mod_version']}+mc{props['minecraft_version']}-{platform}.jar"
 
 
-def check_contents(files, platform, metadata, entry):
-    classes = {CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | SCREENS
+def check_contents(files, platform, metadata, entry, *, screens=SCREENS):
+    classes = {CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | screens
     allowed = {"META-INF/MANIFEST.MF", "LICENSE", ICON, MIXINS, metadata}
     if platform == "forge":
         classes.add(entry + "$Client")
@@ -344,9 +344,9 @@ def build_paths(root, props):
     return {p: root / p / "build/libs" / filename_for(p, props) for p in PLATFORMS}
 
 
-def checksums(paths, props):
+def checksums(paths, props, verifier=verify):
     # 固定平台顺序、两个空格和 LF，兼容 sha256sum --strict --check。
-    return "".join(f"{verify(p, props, paths[p])}  {paths[p].name}\n" for p in PLATFORMS)
+    return "".join(f"{verifier(p, props, paths[p])}  {paths[p].name}\n" for p in PLATFORMS)
 
 
 def check_tests(directory):
@@ -357,12 +357,12 @@ def check_tests(directory):
     return totals
 
 
-def stage(root, props, *, jars_only=False):
+def stage(root, props, *, jars_only=False, verifier=verify, reports=None):
     output = root / "build/delivery"
     check(not output.parent.is_symlink() and not output.is_symlink(), "交付目录不能是符号链接")
     if output.exists():
         shutil.rmtree(output)
-    totals = check_tests(root / "common/build/test-results/test")
+    totals = reports(root) if reports else check_tests(root / "common/build/test-results/test")
     output.parent.mkdir(exist_ok=True)
     # 仅复制预期文件。在副本上完成全部检查后，再一次性移入交付目录。
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -376,19 +376,19 @@ def stage(root, props, *, jars_only=False):
                 verify(platform, props, path)
             result = "".join(f"{path.name}\n" for path in paths.values())
         else:
-            result = checksums(paths, props)
+            result = checksums(paths, props, verifier)
             (Path(tmp) / "SHA256SUMS").write_bytes(result.encode())
         Path(tmp).rename(output)
     return result, totals
 
 
-def check_delivery(directory, props):
+def check_delivery(directory, props, verifier=verify):
     paths = {p: directory / filename_for(p, props) for p in PLATFORMS}
     manifest = directory / "SHA256SUMS"
     expected = {*paths.values(), manifest}
     check(set(directory.iterdir()) == expected, "交付目录应仅包含三个成品和 SHA256SUMS")
     check(manifest.is_file() and not manifest.is_symlink(), "无效的 SHA256SUMS")
-    sums = checksums(paths, props)
+    sums = checksums(paths, props, verifier)
     check(manifest.read_bytes() == sums.encode(), "SHA256SUMS 内容或格式不符")
     return sums
 
