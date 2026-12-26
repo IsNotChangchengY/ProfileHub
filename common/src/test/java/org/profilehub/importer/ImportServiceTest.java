@@ -98,7 +98,7 @@ class ImportServiceTest {
         var forged = new OptionDiff("video", invalid.path(), valid.currentValues(), invalid.profileValue(),
                 DiffStatus.CHANGED, valid.risk(), null);
         assertThrows(IllegalArgumentException.class, () -> new ImportPlan(preview, List.of(forged)));
-        var fake = new Comparison(List.of(forged), null, preview.snapshot());
+        var fake = new Comparison(List.of(forged), null, preview.snapshot(), preview.sourceHash());
         assertEquals(NOT_WRITTEN, confirm(new ImportPlan(fake, fake.differences())).status());
         assertFalse(Files.exists(game.resolve("profilehub")));
     }

@@ -33,21 +33,22 @@ public final class ProfileComparator {
         } catch (IOException e) {
             return Comparison.failed(UNREADABLE_PROFILE);
         }
+        String sourceHash = ImportFiles.hash(json);
         Map<String, Section> source;
         try {
             source = ProfileReader.profile(json);
         } catch (IOException | JsonParseException | IllegalStateException e) {
-            return Comparison.failed(INVALID_PROFILE);
+            return Comparison.failed(INVALID_PROFILE, sourceHash);
         }
         if (source.isEmpty()) {
-            return Comparison.failed(EMPTY_PROFILE);
+            return Comparison.failed(EMPTY_PROFILE, sourceHash);
         }
 
         Target target;
         try {
             target = ProfileReader.target(optionsFile, source.keySet(), environment);
         } catch (IOException e) {
-            return Comparison.failed(UNREADABLE_OPTIONS);
+            return Comparison.failed(UNREADABLE_OPTIONS, sourceHash);
         }
         var originals = new HashMap<String, String>();
         target.mods().forEach((category, mod) -> {
@@ -55,9 +56,9 @@ public final class ProfileComparator {
                 originals.put(category, mod.original());
             }
         });
-        var snapshot = new Comparison.Snapshot(profile.toAbsolutePath().normalize(), ImportFiles.hash(json),
+        var snapshot = new Comparison.Snapshot(profile.toAbsolutePath().normalize(),
                 optionsFile.toAbsolutePath().normalize(), target.original(), originals, environment);
-        return new Comparison(compare(source, target, environment), null, snapshot);
+        return new Comparison(compare(source, target, environment), null, snapshot, sourceHash);
     }
 
     private static List<OptionDiff> compare(Map<String, Section> source, Target target, ImportEnvironment environment) {

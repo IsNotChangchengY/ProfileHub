@@ -23,6 +23,7 @@ final class SubMenu extends ProfileScreen {
     private final List<Line> lines = new ArrayList<>();
     private int offset;
     private String error = "";
+    private String sourceHash;
 
     SubMenu(ProfileMenu menu, String name) {
         super(menu, "配置详情");
@@ -31,14 +32,16 @@ final class SubMenu extends ProfileScreen {
 
     @Override
     protected void init() {
+        sourceHash = null;
         lines.clear();
         error = "";
         var load = button("全量加载", width / 2 - 139, height - 32, 90,
                 () -> minecraft.setScreen(new RestartConfirmScreen(this)));
-        button("删除配置", width / 2 - 45, height - 32, 90,
-                () -> minecraft.setScreen(new DeleteConfirmScreen(this, name)));
+        var delete = button("删除配置", width / 2 - 45, height - 32, 90,
+                () -> minecraft.setScreen(new DeleteConfirmScreen(this, name, sourceHash)));
         button("返回", width / 2 + 49, height - 32, 90, this::onClose);
         try {
+            sourceHash = ProfileHubClient.profiles().sourceHash(name);
             var profile = ProfileHubClient.profiles().load(name);
             addCategory("视频设置", profile.video);
             addCategory("音频设置", profile.audio);
@@ -51,6 +54,7 @@ final class SubMenu extends ProfileScreen {
             LOGGER.error("Failed to read profile: {}", name, e);
             error = "无法读取配置，请检查 JSON 文件。";
         }
+        delete.active = sourceHash != null;
         load.active = !lines.isEmpty();
         offset = Math.min(offset, maxOffset());
     }

@@ -61,7 +61,8 @@ final class ImportPreviewScreen extends ProfileScreen {
         review = button("", width / 2 - 54, height - 26, 108, this::review);
         review.setTooltip(Tooltip.create(Component.literal("核对所选项目，确认应用后将退出游戏。")));
         button("删除配置…", width / 2 + 58, height - 26, 96,
-                () -> minecraft.setScreen(new DeleteConfirmScreen(this, name)));
+                () -> minecraft.setScreen(new DeleteConfirmScreen(this, name, comparison.sourceHash())))
+                .active = comparison.sourceHash() != null;
         refresh();
     }
 

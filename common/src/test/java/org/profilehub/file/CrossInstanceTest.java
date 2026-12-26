@@ -103,6 +103,6 @@ class CrossInstanceTest {
         assertFalse(Files.exists(config.resolve("sodium-extra-options.json")));
         files.save("空白 + (2)");
         assertTrue(files.load("空白 + (2)").sodium.has("new"));
-        assertThrows(IOException.class, () -> files.delete("missing"));
+        assertThrows(IOException.class, () -> files.delete("missing", "invalid"));
     }
 }

@@ -24,7 +24,12 @@ public final class ImportService {
 
     private ImportService() {}
 
-    static void checkLibrary(Path game, Path library) throws IOException {
+    public static String sourceHash(Path profile) throws IOException {
+        return ImportFiles.hash(ImportFiles.read(profile));
+    }
+
+    public static void checkLibrary(Path game, Path library) throws IOException {
+        game = game.toAbsolutePath().normalize();
         Path root = library.toAbsolutePath().normalize();
         if (root.startsWith(game.resolve("profilehub")) || root.equals(game.resolve("config"))) {
             throw new IOException("实例备份或模组配置目录与共享配置库重叠。");
@@ -83,7 +88,7 @@ public final class ImportService {
             }
             var transaction = new ImportTransaction(game, plan.changes(), environment.loader());
             return transaction.run(name, plan.size(), changed - plan.size(), skipped, () -> {
-                if (!ImportFiles.hash(ImportFiles.read(snapshot.profile())).equals(snapshot.sourceHash())) {
+                if (!sourceHash(snapshot.profile()).equals(current.sourceHash())) {
                     throw new IOException("来源配置已变化，请重新确认。");
                 }
             });
