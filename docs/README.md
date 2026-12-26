@@ -4,7 +4,7 @@
 
 ## 当前交接点
 
-**P1 至 P8 同属 ProfileHub 2.0.0 重构周期**。P 编号只标记开发阶段。下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。智能导入已完成 SI-5，三端最终回归仍待单独验收。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+**P1 至 P8 同属 ProfileHub 2.0.0 重构周期**。P 编号只标记开发阶段。下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。智能导入已完成 SI-6，在下列实测范围内通过 P8 验收。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -23,12 +23,13 @@
 | P8 原版选择性写入 | **SI-3 已完成** | `612275b` 接通确认与安全写入，`f441c21` 验证故障和退出条件。179 项 JUnit、16 项交付测试、三端构建和静态检查通过，详见[SI-3 记录](compatibility.md#si-3-原版选择性写入) |
 | P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 | P8 可选模组适配 | **SI-5 已完成** | `78453e1` 实现三个适配器及多文件事务，`7f803c8` 覆盖 T11、T12 和恢复故障。276 项 JUnit、18 项交付测试。Fabric 三项、NeoForge 两项通过[实测](compatibility.md#si-5-可选模组适配) |
+| P8 三端回归 | **SI-6 限定范围通过** | `4df5aa5` 修复共享配置删错文件及保存误写，`664679c` 补两条选择性互通测试。282 项 JUnit、18 项交付测试。见[三端成品与边界](compatibility.md#si-6-三端成品回归) |
 
 ## P8 智能导入交接
 
-**当前停在 SI-5。** 阅读[交接基线](smart-import.md#15-下次开发从这里开始)、[模组规则](import-rules.md#模组适配候选)与[T11、T12 验收](smart-import-testing.md#si-5-验收记录)。只开放 Sodium 区块构建线程、Sodium Extra 水动画和 Fabric Mod Menu 紧凑列表，全部手动选择。Forge 三项及 NeoForge 的 Mod Menu 暂不支持，其他版本未验证。禁止将勾选交给旧版全量加载。
+**P8 功能与三端菜单回归已完成。** 阅读[交接基线](smart-import.md#15-下次开发从这里开始)、[模组规则](import-rules.md#模组适配候选)和[验收记录](smart-import-testing.md#si-6-验收记录)。只开放 Sodium 区块构建线程、Sodium Extra 水动画和 Fabric Mod Menu 紧凑列表，全部手动选择。Forge 三项及 NeoForge 的 Mod Menu 不支持。禁止将勾选交给旧版全量加载。
 
-上次结果与撤销均以本实例的清单为准。清单异常、未完成或恢复不完整时先人工核对。不得自动清理备份。保持 `2.0.0`、原版界面和「应用并退出」。SI-6 三端最终包回归、联机、真实整合包与物理音频设备单独验收。
+未完成记录先人工核对，不得自动清理。保留 `2.0.0`、原版界面和「应用并退出」。联机、真实整合包、物理音频、触屏和其他系统仍未验证。NeoForge 在一次启动时出现 FML 早期窗口异常，原实例重试通过，根因待查。合并与发布由维护者决定，后续功能未开始。
 
 ## 合并后的文档处理
 

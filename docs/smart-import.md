@@ -2,7 +2,7 @@
 
 [开发进度](README.md) · [字段与适配规则](import-rules.md) · [测试与验收](smart-import-testing.md) · [P6 实测记录](compatibility.md#p6-三端客户端与配置互通)
 
-**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-5。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置和已验证的模组叶子。重启后从本实例的 Profiles 菜单查看「上次结果」或「撤销上次导入」。
+**接手点**　`refactor/architectury-1.21.5` 已完成 P7 和 P8 的 SI-1 至 SI-6。配置列表默认进入差异预览，确认「应用并退出」后才写入选中的原版设置和已验证的模组叶子。重启后从本实例的 Profiles 菜单查看「上次结果」或「撤销上次导入」。
 
 > 本文、规则表和测试计划均为临时开发文档。2.0.0 开发完成且上述分支合入 `main` 后，所有临时开发文档都可能被删除。参见[合并后的文档处理](README.md#合并后的文档处理)。
 
@@ -159,11 +159,17 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 | SI-3 已完成 | 写入计划、备份和回滚 | 仅修改选中原版项，能模拟第二份文件失败并恢复 |
 | SI-4 已完成 | 结果展示与撤销 | 恢复原件、后续修改冲突、恢复失败和实例隔离均有验证 |
 | SI-5 已完成 | 三个可选模组适配器 | 逐个验证版本和叶子合并，缺席或未知组合保持禁用 |
-| SI-6 | 三端回归与交付 | 记录最终包、实测组合和未测项，按实际结果同步玩家说明与发布说明 |
+| SI-6 限定范围通过 | 三端回归与交付 | 记录最终包、实测组合和未测项，按实际结果同步玩家说明与发布说明 |
 
 ## 15. 下次开发从这里开始
 
-**本次交接停在 SI-5，SI-6 尚未开始。** 检查工作区，切到 `refactor/architectury-1.21.5`，执行 `git pull --ff-only origin refactor/architectury-1.21.5`。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。
+**当前为 SI-6 验收后交接。** 在 `refactor/architectury-1.21.5` 上检查工作区和远端提交。保持 ProfileHub 2.0.0、Minecraft 1.21.5 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。分支包仅供测试。不要据此发布或扩展支持范围。
+
+### SI-6 复核入口
+
+- 从 `d2dc917` 接手，`4df5aa5` 保护同名删除和保存，`664679c` 补选择性互通。查看[成品、实测矩阵与一次启动异常](compatibility.md#si-6-三端成品回归)和[回归步骤](smart-import-testing.md#si-6-验收记录)。SI-6、P8 在文档限定范围内通过。
+- 智能导入的来源摘要现存于 `Comparison.sourceHash()`。即使 JSON 结构损坏，也只允许删除已核对的同一份内容。读取失败时不提供删除按钮操作。旧版详情也要携带打开时的摘要。保存或删除不能通过目录链接进入实例配置或备份目录。禁止对硬链接就地截断。
+- 复查分支 HEAD 的 push 工作流与交付文件，按[交付手册](build-and-delivery.md)比对校验值。若成品字节变化，须重验受影响组合。合并、标签和发布均待维护者明确决定。
 
 ### SI-5 已验证的起点
 
@@ -173,7 +179,7 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ### SI-3 与 SI-4 保留的约束
 
-- [验收记录](compatibility.md#si-3-原版选择性写入)和[故障注入用例](smart-import-testing.md#si-3-验收记录)对应 `612275b`、`f441c21`。原版写入使用 [ImportConfirmScreen](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java) 和 [ImportService](../common/src/main/java/org/profilehub/importer/ImportService.java)。来源和目标在预览时各读取一次。`Comparison.Snapshot` 保存路径、来源 SHA-256、目标原文与环境，`ImportPlan` 冻结完整选中差异且只消费一次。确认时重新采集能力并比较，失效后回新预览。
+- [验收记录](compatibility.md#si-3-原版选择性写入)和[故障注入用例](smart-import-testing.md#si-3-验收记录)对应 `612275b`、`f441c21`。原版写入使用 [ImportConfirmScreen](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java) 和 [ImportService](../common/src/main/java/org/profilehub/importer/ImportService.java)。来源和目标在预览时各读取一次。`Comparison` 保存来源 SHA-256，`Comparison.Snapshot` 保存路径、目标原文与环境，`ImportPlan` 冻结完整选中差异且只消费一次。确认时重新采集能力并比较，失效后回新预览。
 - [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) 在 `<实例>/profilehub/backups/<毫秒时间戳>-<UUID>/` 为每次操作独立保存原件和 `manifest.json`。实例标识为规范化绝对目录字符串的 UTF-8 SHA-256。文件记录用相对路径索引，SI-5 前仅允许 `options.txt`。写入前核对临时文件、清单、备份及原件，替换后复读。多文件事务已在两个加载器上用真实模组验证。
 - [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java) 记录 `PREPARING`、`PREPARED`、`WRITING` 和结局。仅 `SUCCESS` 表示已验证成功。失败分为 `NOT_WRITTEN`、`ROLLED_BACK`、`INCOMPLETE`，不覆盖以前的记录。清单进度可能落后于磁盘。首次标题就绪和再次加载时只读核对未完成记录，不自动恢复、推断成功或清理。若有冲突，先退出游戏并另存当前文件，比对原件和后续修改，人工核实后将该次记录移出备份目录。
 - 保留[第 11 节](#11-安全写入与失败回滚)的路径和恢复约束。[第 12 节](#12-撤销上次导入)的检查同样适用于后续新增目标。禁止从旧全量入口恢复。按[交付手册](build-and-delivery.md#本地构建)同步归档清单、反例和实测证据。推送开发分支并检查 Actions，不合并、不打标签、不发布。
@@ -181,4 +187,4 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ### 后续阶段与未测项
 
-- **SI-6**　补 Forge 预览实测，三端都用最终包重跑[客户端回归](smart-import-testing.md#si-6-客户端回归)。包括确认删除、跨加载器互通、选择性写入后重启及撤销。真实整合包、物理音频设备、触屏和联机分别记录，无法验证的能力继续跳过。
+- 联机需有多人权限的账号，按 [P6 的隔离方式](compatibility.md#异常路径与边界)另测。真实整合包、物理音频设备、触屏和其他系统单独记录。NeoForge 早期窗口异常可在原版加载环境与本次精确版本组合分别尝试复现。未验证的模组及能力继续跳过。

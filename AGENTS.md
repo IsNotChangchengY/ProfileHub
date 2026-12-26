@@ -6,10 +6,12 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 1. 先读 [开发路线与进度](docs/README.md)，再检查 `git status --short --branch` 和 `git log -1 --oneline`。若代码已推进，以当前分支的实现和可复现测试为准。
 2. 最近发布的基线是 **Fabric 1.0**（`ph1.0+mc1.21`，`4a0bb94`）。保留的完整工程在 `legacy-fabric/`，修订版 `1.0+compat` 收紧了游戏版本声明。原发布标签不变。
-3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付。P1 至 P8 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
-4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
+3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付及 P8 智能导入的限定范围验收。P1 至 P8 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
+4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 复核从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-在 `refactor/architectury-1.21.5` 上已完成 **SI-5 可选模组适配**。从[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[字段白名单](docs/import-rules.md#模组适配候选)和[实测记录](docs/compatibility.md#si-5-可选模组适配)接手。SI-6 尚未开始。
+在 `refactor/architectury-1.21.5` 上已完成 **SI-6 三端客户端回归**。P8 在 Minecraft 1.21.5 和已验证的五个模组组合内完成。先读[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[成品实测](docs/compatibility.md#si-6-三端成品回归)和[回归记录](docs/smart-import-testing.md#si-6-验收记录)。保持 2.0.0 和 `legacy-fabric/` 不变。联机、完整整合包、实体音频、触屏和一次 NeoForge 启动异常仍需独立复核。尚未授权合并、打标签或发布。
+
+保护共享库及备份。保存前检查实例目录重叠和目录链接，同名保存使用同目录临时文件。智能预览与旧版详情的删除确认都要核对展示时的来源摘要，不能重新取一个摘要后自动重试。保留七分类和损坏来源的安全处理。
 
 智能导入仅可修改本实例 `options.txt` 和三份指定模组 JSON 中已验证的现有叶子。模组默认不选。须核对平台 ID、完整版本、值域和文件，禁止补建。撤销时原版恢复整份原件，模组只还原对应叶子。历史检查始终使用固定路径白名单，本次只备份实际目标，不能用本次勾选缩小历史检查范围。保留预览与取消零写入、确认时重验、冲突默认取消、失败不退出、成功立即退出。成功的 `UNDO` 清单关联原导入，不能将撤销前的保护副本当成可撤销的导入。未完成记录须先核对，禁止自动清理或覆盖。旧版全量加载仍会追加缺键并覆盖非空模组配置，禁止用它处理勾选或撤销。
 

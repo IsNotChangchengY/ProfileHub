@@ -139,4 +139,5 @@ P7 已提供四模块构建、三端入口和隔离文件测试。[智能导入]
 - **SI-3 已完成**　[确认页](../common/src/main/java/org/profilehub/client/gui/ImportConfirmScreen.java)重采环境并调用独立的选择性导入服务。禁止将勾选交给旧版全量回调。保留 P6 的取消零写入、失败不退出、成功才调用 `Minecraft.stop()`。恢复点归当前实例，不放入共享库。
 - **SI-4 已完成**　`ProfileFiles.lastImport()` 只读核对本实例的上次结果。[撤销确认页](../common/src/main/java/org/profilehub/client/gui/RestoreConfirmScreen.java)把一次性计划交给 `ImportService.restore`。复用导入事务保护当前文件，成功的 `UNDO` 清单标记原导入已撤销。未完成记录仍走原有启动检查。
 - **SI-5 已完成**　复用 P5 的 `isModLoaded(id)` 并通过 `initialize` 传入版本查询函数。Fabric 从 `getModContainer` 读取 `getFriendlyString()`，NeoForge 从 `getModContainerById` 读取 `getModInfo().getVersion().toString()`。Forge 没有已验证组合，版本返回空串。版本不可用时保持禁用。Sodium Extra 的存档分类始终为 `sodium_extra`，实际查询 ID 在 Fabric 为 `sodium-extra`，在 NeoForge 为 `sodium_extra`。详见[适配候选](import-rules.md#模组适配候选)。
+- **SI-6 限定范围通过**　三端成品、两条选择性互通链路及真实模组读数见[验收记录](compatibility.md#si-6-三端成品回归)。保存与删除现复核共享目录，预览的 `Comparison.sourceHash()` 由删除确认和导入重验共用。老版本工程未改。联机仍需单独验证。
 - **每步交付**　新增类、内部类或资源时更新 `scripts/verify_jars.py` 的归档清单。当前脚本还检查 `SubMenu.applyAndExit()`、`ProfileFiles.apply` 与退出调用的顺序和次数。若写入入口变化，同步调整检查与反例测试，保留“确认后才写、成功后才退出”的约束。按[测试计划](smart-import-testing.md)逐步复核。
