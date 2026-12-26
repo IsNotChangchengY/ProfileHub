@@ -1,0 +1,68 @@
+package org.profilehub.probe;
+
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.@GRAPHICS@;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.profilehub.parser.OptionsCategory;
+
+// 只读内嵌的合成样例。没有玩家文件路径、导入、保存或退出逻辑。
+public final class ProbeScreen extends Screen {
+    private final Screen parent;
+    private final String detail;
+
+    public static void open(Screen title) {
+        show(new ProbeScreen(title, null));
+    }
+
+    private static void show(Screen next) {
+        Minecraft.getInstance().@SET_SCREEN@(next);
+    }
+
+    private ProbeScreen(Screen parent, String detail) {
+        super(Component.literal("MV-0"));
+        this.parent = parent;
+        this.detail = detail;
+    }
+
+    @Override
+    protected void init() {
+        if (detail == null) {
+            addRenderableWidget(Button.builder(Component.literal("profile-1.0.json"),
+                    button -> show(new ProbeScreen(this, readDetail())))
+                    .bounds(20, 40, 160, 20).build());
+        }
+        addRenderableWidget(Button.builder(Component.literal("Back"), button -> onClose())
+                .bounds(20, 80, 100, 20).build());
+        System.out.println("MV0 " + (detail == null ? "list" : detail));
+    }
+
+    private static String readDetail() {
+        try (var reader = new InputStreamReader(
+                ProbeScreen.class.getResourceAsStream("/profile-1.0.json"), StandardCharsets.UTF_8)) {
+            var root = JsonParser.parseReader(reader).getAsJsonObject();
+            String key = "renderDistance";
+            int distance = root.getAsJsonObject(OptionsCategory.categorize(key)).get(key).getAsInt();
+            return key + " = " + distance + " / " + root.size() + " categories";
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        show(parent);
+    }
+
+    @Override
+    public void @RENDER@(@GRAPHICS@ graphics, int x, int y, float delta) {
+        super.@RENDER@(graphics, x, y, delta);
+        graphics.@BORDER@(12, 12, 210, 100, 0xffffffff);
+        graphics.@TEXT@(font, detail == null ? "Profiles" : detail, 20, 22, 0xffffffff);
+    }
+}
