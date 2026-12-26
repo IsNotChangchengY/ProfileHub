@@ -456,3 +456,36 @@ P1 至 P8 都属于 ProfileHub 2.0.0 的重构周期。上文各阶段的包名�
 | 公共核心 | Java 21、25 各自运行同一批 268 项测试。Gson 2.10.1 直接编译失败，重定位 2.11.0 后独立测试通过，加载器共存与成品打包未测 |
 
 [首轮失败和复测](mv-0.md#263-forge-对照实验)包括反编译内存不足、Mixin 版本声明、图形后端及[启动器模块和类路径问题](mv-0.md#其余客户端及接口差异)。探针仅消费内嵌的旧七分类样例，未接入玩家共享库、引导、备份或事务。**没有新增成品兼容结论。** 互通、重启、导入、撤销、失败恢复均未在新增版本上验证。下一步按 [MV-1 交接](multi-version.md#mv-1-交接)构建 1.21.5 与 26.3 各三端。
+
+### MV-1 公共核心与双版本构建
+
+2026-12-26（UTC），`refactor/architectury-1.21.5` 从 [25d9057](https://github.com/IsNotChangchengY/ProfileHub/commit/25d905766a4966c0e33a7dd4bd40b9be2003a348) 接手。[aa9667c](https://github.com/IsNotChangchengY/ProfileHub/commit/aa9667c23f2771b30421ec6b5e870e662222e74f) 加入独立公共核心测试，[e122a29](https://github.com/IsNotChangchengY/ProfileHub/commit/e122a29a3a3962b6058ca253a4fb722963acc150) 加入 26.3 独立构建和试验界面，[2b10794](https://github.com/IsNotChangchengY/ProfileHub/commit/2b107944d97e0495e934bcd05a9883a1cf8c41bf) 增加归档检查及反例。下表按同一代码提交 `2b10794` 复核，保留 ProfileHub 2.0.0。**26.3 仅验收到导出和只读比较，未增加玩家支持声明。**
+
+Debian 13 x86_64，2 个可用处理器，8 GiB，Python 3.12.14。[双版本复核命令](build-and-delivery.md#mv-1-双版本复核) · [27 组依赖记录](mv-0.md#27-组依赖核对) · [候选范围与后续任务](multi-version.md#mv-2-交接)。
+
+| 目标与运行依赖 | JAR | SHA-256 | 客户端证据 |
+| --- | --- | --- | --- |
+| 1.21.5 Fabric Loader 0.19.3、API 0.128.2+1.21.5 | `ProfileHub-2.0.0+mc1.21.5-fabric.jar` | `77eeba18c507ffff9c98954b07cc3f35558d4944884345d0ae9eb47d173d3bf7` | 与 [SI-6](#si-6-三端成品回归) 一致，本轮未重启 |
+| 1.21.5 Forge 55.1.18 | `ProfileHub-2.0.0+mc1.21.5-forge.jar` | `2d34c5b0d058184c4fde3dac33b87f1ec2c248d5233bca84f0e8e9f5c4db5c6a` | 同 SI-6，本轮未重启 |
+| 1.21.5 NeoForge 21.5.101 | `ProfileHub-2.0.0+mc1.21.5-neoforge.jar` | `fea5455185e7e9abbd6adbf97cd81eb71a80638bfd9b3a6a078ce0ca4038f919` | 同 SI-6，本轮未重启 |
+| 26.3 Forge 66.1.13 | `ProfileHub-2.0.0+mc26.3-forge.jar` | `d3d2ac8f988dbb5c44cb360129e1b69761f11a9105309a63933347a5aef75114` | 首次缺资源退出 255，补资源复测菜单通过，退出 0 |
+| 26.3 Fabric Loader 0.20.1、API 0.170.0+26.3 | `ProfileHub-2.0.0+mc26.3-fabric.jar` | `7ab59a80f6ba1dfb44ffd1ec19d960865640f308950067c56560d891e661b21a` | 菜单通过，退出 0 |
+| 26.3 NeoForge 26.3.0.119 | `ProfileHub-2.0.0+mc26.3-neoforge.jar` | `0d114e767ef4997821f47cb80e09b7654d9a3534bd27d911bd0e394620ca4ed8` | 菜单通过，退出 0 |
+
+**工具链与构建**
+
+- 1.21.5 使用 OpenJDK 21.0.13、Gradle 9.6.1、Architectury Plugin 3.5.170、Loom 1.17.495、Mojang 映射和 Gson 2.11.0。原四模块 282 项 JUnit、18 项 Python 测试和三包交付检查通过。Fabric 生产名为 intermediary。三包与交接提交逐字节相同。
+- 26.3 使用 Temurin 25.0.5.1+2、Gradle 9.7.1、Architectury Loom no-remap 1.17.495、官方名称和宿主 Gson 2.14.0。首次 `-Ploader=forge :forge:build` 在 `ProfileHubForge` 报缺 `ModList.get()`。按实际类签名改用静态查询，结束事件使用 `ClientTickEvent.Post.BUS`。离线重试通过。再分别构建 Fabric 和 NeoForge，沿用各自现有入口。Forge 包按客户端格式限定 97.1。三端无额外 Architectury API 依赖，未使用 ForgeGradle。试验包检查和 7 项 Python 测试通过，覆盖串包、过宽声明、探针、类版本、错误报告目录及越权写入等反例。
+- 核心使用 Java 21 API，同一批 268 项测试在 JDK 21 与 25 各通过一次，失败、错误、跳过均为 0。这些用例包含于原 282 项中。保留原严格解析和七分类样例，未解决 1.21 至 1.21.3 的旧 Gson 共存问题。
+
+**隔离与复现**
+
+- 在 `git archive 2b10794` 的空目录按 NeoForge、Fabric、Forge 顺序构建 26.3，随后跑 JDK 21 核心测试和原 1.21.5 四模块命令。工作区按 1.21.5、26.3 正序复核。两轮使用已预热的独立缓存、`--offline --rerun-tasks --max-workers=2`。两套检查分别运行 `--stage`、`--check-dir`、`sha256sum --strict --check SHA256SUMS` 和对应 Python 测试。六包与表内摘要一致。两次比对中另一版本的 JAR、测试报告和交付暂存文件内容及修改时间均未变。26.3 三端各有 38 个核心类，逐个与独立编译输出比对，字节一致。
+- 第二个空目录按 Forge、Fabric、NeoForge 顺序，每端先 26.3 后 1.21.5 单独离线构建。26.3 用 `-Ploader=<平台>` 和单端检查，1.21.5 用 `:平台:build`，最后跑原三端检查。每两次构建后最终包依次有 2、4、6 个，已有平台的包修改时间不变。逐包与首轮比对，六个 JAR 字节一致。另在临时副本将同加载器两版 JAR 互换并改成目标文件名，两套脚本分别拒绝三次。
+
+**26.3 菜单复现与限制**
+
+1. 使用对应的官方 Forge、NeoForge 客户端安装器或 Fabric 启动配置，演示模式。只放上表对应试验包和必要依赖，逐实例核对装入 JAR。测试使用专用 Xorg、Mesa 25.0.7 软件渲染、OpenGL 4.5、`SDL_VIDEO_FORCE_EGL=1`、`ALSOFT_DRIVERS=null`。分别隔离游戏目录、HOME 和 JVM `-Duser.home`。首次 Forge 缺少 `minecraft/textures/gui/title/background/panorama_1.png`，资源加载抛出 `NoSuchFileException`，未进入标题。按官方资源索引 34 补齐标题全景等菜单资源，使用新实例和原 JAR 重试。没有导入事务或待恢复的玩家原件。
+2. 各实例的临时 `~/ProfileHub/Legacy.json` 放同一份 [1.0 样例](../common/src/test/resources/profile-1.0.json)，初始选项设为英语、视距 8、自动跳跃开、缩放 2、帧率上限 30、跳过原版辅助功能欢迎页。实际窗口 800×560，逻辑 400×280。用窗口输入与截图核对首次引导、跳过、唯一 Profiles 按钮、输入 `trial`、保存、打开旧样例和新导出、End 与 Home、Esc 返回和从标题退出。旧样例显示来源未知，视距当前值 8、配置值 12，因规则未验证而跳过。未安装的模组字段显示跳过。
+3. 引导标记位于各实例的 `config/profilehub_init`。分别比对菜单操作前和退出后的 194 行 `options.txt`，逐字节未变，旧样例未变。三份 `trial.json` 均为七分类，视频 24、音频 13、语言 1、辅助功能 30、三个模组分类为空。逐键核对 68 个原版值与本实例文件一致，三份 SHA-256 均为 `a7e47aa32f5f4eda73181f372b5be5d15050e463e2adcb378412512ff9274882`。三实例独立生成文件，未做互通。
+4. 仅准备菜单所需的部分资源。日志中有外部资源索引的 `pack.mcmeta`、`realms/lang/en_us.json` 缺失，以及账号或 Realms 请求失败。试验包内 Forge 的 `pack.mcmeta` 已另行核对。未测联机、真实整合包、实体音频、触屏、其他系统、不同缩放或开发启动任务。26.3 未开放删除、智能应用、旧版全量加载及撤销，未验收重启持久化、跨版本恢复、故障回滚或真实模组。保留 SI-6 的 NeoForge 早期窗口异常记录。下一步按 [MV-2](multi-version.md#mv-2-交接)验证版本、规则和双向迁移。

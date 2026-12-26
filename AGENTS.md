@@ -9,7 +9,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付及 P8 智能导入的限定范围验收。P1 至 P9 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 复核从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-**下一步是 [P9 的 MV-1 公共核心与双版本构建](docs/multi-version.md#mv-1-交接)。** 在 `refactor/architectury-1.21.5` 核对 HEAD、远端和工作区。先读 [MV-0 调研](docs/mv-0.md)、[逐键记录](docs/mv-0-options.md)和[验收边界](docs/compatibility.md#mv-0-技术可行性)。首批构建 1.21.5 与 26.3 各三端，保留 27 组候选。以 Java 21 为核心基准，在 21、25 分别跑测试，隔离构建、报告和交付目录。26.3 优先试用 Loom no-remap，ForgeGradle 为备选。早期版本的 Gson 2.10.1 缺 Strictness，禁止降级严格解析。探针只能用于调研，不能加入交付。仍仅 1.21.5 三端有 2.0.0 成品实测，MV-0 至 MV-8 保持 2.0.0，P9 完成后再进入 RC。
+**下一步是 [P9 的 MV-2 版本识别与配置规则](docs/multi-version.md#mv-2-交接)。** 先在 `refactor/architectury-1.21.5` 核对分支、远端和工作区。读 [MV-1 验收](docs/compatibility.md#mv-1-公共核心与双版本构建)、[逐键记录](docs/mv-0-options.md)和[恢复约束](docs/multi-version.md#跨版本配置与恢复)。保持 2.0.0、三加载器和 27 组候选。仅 1.21.5 三端有 SI-6 成品基线。26.3 三端已构建并实测保存、只读预览，禁止据此扩大支持范围。MV-2 在隔离副本中验证双向选择性导入、重启、原版保存与撤销。目标未验证的字段和模组继续跳过。未确认版本兼容前不能整份恢复，不能借旧版全量加载补键。新增版本完整验收按阶段推进，MV-8 后再进入 RC。
 
 **P8 约束**　SI-6 在 Minecraft 1.21.5 三端和五个可选模组组合内通过。复核[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[成品实测](docs/compatibility.md#si-6-三端成品回归)和[回归记录](docs/smart-import-testing.md#si-6-验收记录)。保持 2.0.0 和 `legacy-fabric/` 不变。联机、完整整合包、实体音频、触屏和一次 NeoForge 启动异常仍需独立复核。尚未授权合并、打标签或发布。
 
@@ -23,15 +23,17 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 **发布须由维护者明确确认。** 分支构建仅供测试。推送新 `vX.Y.Z` 标签会公开发布三个 JAR，须事先准备对应的 `.github/release-notes/vX.Y.Z.md`。
 
-- 当前 1.21.5 构建使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :common:test :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
+- 按[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)先用 JDK 21 运行 `sh gradlew -p core test`。Java 21 核心复用 `common/src` 的文件、解析、导入代码与测试。保留严格 JSON，1.21 至 1.21.3 的 Gson 2.10.1 隔离问题仍待解决。禁止打入探针或测试类。
+- 1.21.5 构建使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :common:test :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
 - 用 `python3 scripts/verify_jars.py`（Python 3.11+）检查各平台 `build/libs/` 中的最终包。加 `--stage` 核对测试报告并整理交付目录，运行 `python3 -m unittest discover -s scripts -v` 检查交付逻辑。下载后用 `--check-dir <目录>` 复核。核对入口、元数据、公共类和 Mixin。新增打包类或资源时同步更新脚本的归档清单。标签构建的版本来自标签，按交付手册做本地演练。分别记录编译、静态检查和游戏内验证结果，指出未测试的部分。
-- 三端开发客户端任务为 `:fabric:runClient`、`:forge:runClient` 和 `:neoforge:runClient`。旧版使用 `sh gradlew -p legacy-fabric build` 与 `sh gradlew -p legacy-fabric runClient`。测试时隔离游戏目录和客户端 JVM 的 `user.home`，防止改动玩家共享的配置。同时隔离 HOME。仅互通测试可共享临时配置库。升级与降级测试使用专门的临时实例副本。
+- 26.3 使用 JDK 25，在 `versions/26.3/` 运行 `java -jar gradle/wrapper/gradle-wrapper.jar :forge:build :fabric:build :neoforge:build`，包含 JDK 25 核心测试。回根目录运行 `python3 scripts/verify_26_3_test.py -v` 和 `python3 scripts/verify_26_3.py --stage`。分别复核两个交付目录的 `SHA256SUMS`。26.3 试验包不进 1.21.5 工作流或发布清单。
+- 1.21.5 三端开发客户端任务为 `:fabric:runClient`、`:forge:runClient` 和 `:neoforge:runClient`。旧版使用 `sh gradlew -p legacy-fabric build` 与 `sh gradlew -p legacy-fabric runClient`。测试时隔离游戏目录和客户端 JVM 的 `user.home`，防止改动玩家共享的配置。同时隔离 HOME。仅互通测试可共享临时配置库。升级与降级测试使用专门的临时实例副本。
 - 改动配置层时扩展 [common 的临时目录测试](common/src/test/java/org/profilehub)，保留 [1.0 导出样例](common/src/test/resources/profile-1.0.json) 作为独立对照。改动界面或映射时，至少走完标题按钮、保存、详情、加载、退出后核对文件的流程。
 
 ## 兼容约定
 
 - 保留模组 ID `profilehub`、`org.profilehub` 包名、`~/ProfileHub/<名称>.json` 和旧配置读取能力。`config/profilehub_init` 留在每个游戏实例内。不要把用户配置、游戏文件、日志或构建缓存提交到仓库。
-- 迁移时把解析、界面和通用客户端逻辑放进 `common`。加载器入口、事件注册、运行目录和模组检测由平台模块提供。保留客户端边界，避免要求服务器安装。
+- 核心维护在 `common/src`，26.3 的界面、能力读取和标题注入在 `versions/26.3/common`，复用已有引导和展示模型。加载器入口、事件注册、运行目录和模组检测由平台模块提供。保留客户端边界，避免要求服务器安装。
 - 用 `ProfileHubClient.initialize` 统一控制一次性注册，将客户端 tick 结束事件交给 `onEndTick`。不要再加一套引导计时器。Forge 的 `pack.mcmeta` 要随游戏资源包格式核对，缺失会在进入标题前弹出警告。
 - 保持「应用并退出」确认后才写入。原版选项页会在离开时重新保存内存值。回归时确认取消、Esc 和失败都不退出，成功后重启并从游戏内选项重新保存，核对配置键和实例专属设置。71 键为 1.21.5 的基准，其他版本按实测建表。旧七分类缺来源版本，不能用目标版本推断。跨版本恢复须保护原件及旧清单。
 - 提交前在本地核对 Git 配置，避免将个人信息写入仓库文件。

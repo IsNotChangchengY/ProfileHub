@@ -163,7 +163,7 @@ SI-2 使用 [ImportPreviewScreen](../common/src/main/java/org/profilehub/client/
 
 ## 15. 下次开发从这里开始
 
-**P8 已完成 SI-6 限定范围验收，下一步见 [P9 的 MV-1 交接](multi-version.md#mv-1-交接)。** 以下记录对应 Minecraft 1.21.5。跨版本工作沿用 ProfileHub 2.0.0 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。按[跨版本配置与恢复要求](multi-version.md#跨版本配置与恢复)逐版核实字段与旧备份，不能将 1.21.5 的验证结论直接套用于其他版本。
+**P8 已完成 SI-6 限定范围验收，下一步见 [P9 的 MV-2 交接](multi-version.md#mv-2-交接)。** 以下记录对应 Minecraft 1.21.5。跨版本工作沿用 ProfileHub 2.0.0 和 Fabric 1.0 七分类格式，勿改 `legacy-fabric/`。按[跨版本配置与恢复要求](multi-version.md#跨版本配置与恢复)逐版核实字段与旧备份，不能将 1.21.5 的验证结论直接套用于其他版本。
 
 ### SI-6 复核入口
 

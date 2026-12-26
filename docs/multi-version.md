@@ -2,13 +2,13 @@
 
 [开发进度](README.md) · [SI-6 实测](compatibility.md#si-6-三端成品回归) · [智能导入交接](smart-import.md#15-下次开发从这里开始) · [字段规则](import-rules.md) · [当前交付手册](build-and-delivery.md)
 
-**[MV-0 技术可行性调研](mv-0.md)已完成，下次从 [MV-1 交接](#mv-1-交接)开始。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。
+**[MV-1 公共核心与双版本构建](compatibility.md#mv-1-公共核心与双版本构建)已完成，下次从 [MV-2 交接](#mv-2-交接)开始。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。
 
-**当前证据**　以 [e696169](https://github.com/IsNotChangchengY/ProfileHub/commit/e6961693e88d6c928c9230e4e286fedf53a7fffe) 为对照。2.0.0 仅在 Minecraft 1.21.5 三端通过 P8 限定范围验收。[Actions #14](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/51908000047) 构建成功，282 项 JUnit、18 项 Python 测试及三端交付核验通过。Fabric 1.0 的历史实测只适用于当时的发布包。
+**MV-0 对照基线**　以 [e696169](https://github.com/IsNotChangchengY/ProfileHub/commit/e6961693e88d6c928c9230e4e286fedf53a7fffe) 为对照。2.0.0 仅在 Minecraft 1.21.5 三端通过 P8 限定范围验收。[Actions #14](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/51908000047) 构建成功，282 项 JUnit、18 项 Python 测试及三端交付核验通过。Fabric 1.0 的历史实测只适用于当时的发布包。
 
 ## 候选矩阵
 
-按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 成品基线，新增 9 组做过只读探针，15 组只核对依赖和版本信息。新增 24 组均未做成品验收。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
+按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 成品基线，26.3 三端实测过导出与只读比较，另有 6 组仅做过只读探针，15 组只核对依赖和版本信息。新增 24 组均未完成成品验收。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
 
 | Minecraft | Java | Fabric | Forge | NeoForge |
 | --- | --- | --- | --- | --- |
@@ -54,17 +54,22 @@
 
 ## MV-1 交接
 
-**首批必交为 1.21.5 和 26.3 各三端。** MV-1 验证同一提交的六组独立构建。26.3 只交试验包，成品适配在 MV-5 验收。其余 21 组继续按原阶段推进。参考 [MV-0 验证记录](mv-0.md)、[选项对照](mv-0-options.md)和[探针复现步骤](../scripts/mv0/README.md)。
+**已完成 1.21.5 和 26.3 各三端构建。** 以下保留原验收条件，复现见[双版本复核](build-and-delivery.md#mv-1-双版本复核)。26.3 只交试验包，成品适配在 MV-5 验收。其余 21 组继续按原阶段推进。参考 [MV-0 验证记录](mv-0.md)、[选项对照](mv-0-options.md)和[探针复现步骤](../scripts/mv0/README.md)。
 
 1. 先保留现有 1.21.5 的 JDK 21、Gradle 9.6.1、Architectury 四模块及三端交付校验。复核 282 项 JUnit、18 项 Python 测试和 `SHA256SUMS`。基线发生变化时说明原因。
 2. 复用不依赖游戏类的 `file`、`parser`、`importer` 及测试，核心采用 Java 21 可用的 API。在 JDK 21、25 各运行一次。MV-0 将这三部分合起来独立运行，共 268 项测试，仍需保留包含客户端逻辑的整套测试。1.21 至 1.21.3 的 [Gson 版本冲突](mv-0.md#公共核心与严格-json)要在早期版本打包前解决。
 3. 新建 26.3 的独立构建入口，先试 Forge，再试 Fabric 与 NeoForge。分开客户端界面、标题注入、输入、能力读取、加载器入口和资源。不要把探针、测试类或其他平台的实现带入试验包。保持客户端独立安装，无需额外安装 Architectury API。
 4. 分开版本和平台的构建目录、报告与交付暂存。分别验证单独、连续、逆序构建不会覆盖其他目标。原三端交付检查继续严格执行。只对已验证的组合扩充检查，不放宽游戏版本声明。
 
-### 构建方案待验证
+### 构建方案与边界
 
-- 1.21.x 从[既有 Architectury 构建](architectury-migration.md#p0-已验证的边界)出发。26.3 用 Java 25、Gradle 9.7.1 和未混淆的官方名称。优先试 `dev.architectury.loom-no-remap` 1.17.495。[Architectury 26.3 上游清单](https://github.com/architectury/architectury-api/blob/26.3/gradle.properties)只列 Fabric 与 NeoForge，Forge 的可行性依据是[独立探针对照](mv-0.md#263-forge-对照实验)，尚待公共核心和完整模块验证。
-- Forge 如遇确实无法共用插件的问题，改用同仓库独立的 ForgeGradle 7.0.42 入口复用公共源码。对照 [66.1.13 官方 MDK](https://maven.minecraftforge.net/net/minecraftforge/forge/26.3-66.1.13/forge-26.3-66.1.13-mdk.zip) 和客户端资源版本。保留失败步骤和复测结果，不用编译成功代替客户端实测。
+1.21.5 保留四模块 Architectury、Gradle 9.6.1 和 Java 21。26.3 使用独立的 [Gradle 9.7.1 工程](../versions/26.3/build.gradle)、Java 25 和官方名称。三端均通过 Loom no-remap 1.17.495 构建，不需要 ForgeGradle 或额外安装 Architectury API。[核心](../core/build.gradle)以 Java 21 为基准。26.3 的客户端代码与平台事件按接口差异分开，试验包仅开放导出和只读比较。Forge 的 [MV-0 插件对照](mv-0.md#263-forge-对照实验)保留为历史依据。
+
+## MV-2 交接
+
+1. 从 [MV-1 记录](compatibility.md#mv-1-公共核心与双版本构建)复核两套构建。先验证运行时版本、实际能力和[逐键样本](mv-0-options.md)，保留 1.21.5 的 71 键独立基准。26.3 导出的 68 键不能直接当作可写清单。旧七分类的来源版本保持未知。
+2. 为未知版本、目标缺键、改名、语义变化、值域和设备限制添加双向反例。保留既有五个可选模组组合，其他组合默认禁用。调整试验包的只读检查时，先补对应的选择、确认、重验和失败保护断言。禁止直接移除写入限制。
+3. 对新旧事务清单及升级、降级副本验证版本边界。未完成记录继续拦截，禁止静默整份跨版本恢复。再在 1.21.5 和 26.3 代表性实例之间实测双向选择性导入、退出、重启、原版保存、重新导出和撤销。记录选中项、保留项、备份与原件字节。完整三端客户端适配仍在 MV-5 验收。
 
 ## 跨版本配置与恢复
 
@@ -95,7 +100,7 @@
 
 ## 交付与后续交接
 
-- 当前[工作流](../.github/workflows/build.yml)、[静态检查](../scripts/verify_jars.py)与[交付测试](../scripts/test_delivery.py)按一个游戏版本的三个 JAR 设计。MV-1 先隔离构建输出与报告，MV-8 按精确组合汇总。允许单端目标，检查缺包、多包、重名、串包、错误字节码、映射、Mixin、资源格式与过宽的版本声明。
+- 当前[工作流](../.github/workflows/build.yml)、[静态检查](../scripts/verify_jars.py)与[交付测试](../scripts/test_delivery.py)按一个游戏版本的三个 JAR 设计。MV-1 已为 26.3 隔离构建输出、报告和[试验包检查](../scripts/verify_26_3.py)，MV-8 再按精确组合汇总。允许单端目标，检查缺包、多包、重名、串包、错误字节码、映射、Mixin、资源格式与过宽的版本声明。
 - 每个组合独立成包，例如 `ProfileHub-2.0.0+mc26.3-forge.jar`。从同一提交运行全部 JUnit、Python 与目标构建，逐包核对静态检查、严格 SHA-256、干净源码离线重建及 GitHub Actions 回下载结果。若最终字节变化，重验受影响组合。只用分支构建和本地演练，禁止用正式标签测试。
 - 必交组合的成品和互通验收通过后进入 RC。继续追踪 SI-6 的 NeoForge 早期窗口异常。Windows、联机、真实整合包、实体音频、触屏等分别记录证据和未测边界。合并、标签、发布仍待维护者明确决定。P9 不提前开展配置管理扩展、自动应用、云同步或新增模组功能。
 

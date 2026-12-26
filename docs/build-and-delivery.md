@@ -4,7 +4,7 @@
 
 开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。P1 至 P9 统一面向 `2.0.0`。分支推送、PR 和手动构建只生成测试产物。只有维护者确认后推送的新版本标签会触发[公开发布](#按标签发布)。工作流不创建标签，也不上传到模组平台。
 
-**适用范围**　以下命令和工作流对应 1.21.5 三端。P9 计划分开构建 Java 21 与 Java 25 目标，详见[构建方案](multi-version.md#构建方案待验证)和[交付要求](multi-version.md#交付与后续交接)。当前工作流只收集一个游戏版本的三个 JAR，尚未实现多版本发布。
+**适用范围**　常规交付和标签流程只对应 1.21.5 三端。26.3 试验包的构建、检查和独立暂存见 [MV-1 双版本复核](#mv-1-双版本复核)。当前工作流只收集一个游戏版本的三个 JAR，尚未实现多版本发布。
 
 ## 构建前
 
@@ -40,6 +40,30 @@ SI-4 起，另查 `ProfileMenu` 到上次结果和 `RestoreConfirmScreen` 的入
 SI-5 增加 `ModAdapter` 和 `ProfileReader$Input`。检查平台版本查询、公共层模组检测、处理器上限和撤销确认的环境重采。反例包括移除适配器、叶子定位类或撤销环境重采。真实模组只放在隔离客户端，不加入构建依赖和成品。参见[验收记录](compatibility.md#si-5-可选模组适配)。
 
 要复查可复现性，保留首轮交付目录副本，执行同一 Gradle 命令并追加 `--offline --rerun-tasks`，重新整理成品。再用 `git archive <完整提交> | tar -x -C <空目录>` 导出源码，复用已准备好的 Gradle 依赖缓存，在新目录重复离线重建与检查。逐端使用 `cmp` 比较三轮成品和对应 CI 包。差异排查先比 JDK 版本、依赖与映射，再看 `zipinfo -v`、清单、条目顺序、时间戳、换行和各条目内容。
+
+## MV-1 双版本复核
+
+在同一提交、同一检出中分开运行两套 Gradle 构建。每次把 `JAVA_HOME` 和 PATH 中的 `java`、`javac`、`javap` 切到指定的完整 JDK。用独立的临时 HOME 和 JVM `user.home`，可将 `GRADLE_USER_HOME` 指向专用的依赖缓存。两套构建共用根 `mod_version`，26.3 入口不处理发布标签。
+
+**JDK 21**　先运行 `sh gradlew -p core test`，再执行上面的[本地构建](#本地构建)。公共核心单测的 XML 和 HTML 在 `core/build/jdk21/` 下。原四模块的完整报告仍在 `common/build/`，原三端成品和 `build/delivery/` 的选取规则不变。
+
+**JDK 25**　[26.3 独立工程](../versions/26.3/build.gradle)使用 Gradle 9.7.1、Architectury Loom no-remap 1.17.495 和官方名称。直接运行 [Wrapper JAR](../versions/26.3/gradle/wrapper/gradle-wrapper.jar)，其 SHA-256 为 `7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d`。[发行包校验值](../versions/26.3/gradle/wrapper/gradle-wrapper.properties)已固定。可对照 [Gradle 官方记录](https://gradle.org/release-checksums/)。以下从仓库根目录运行。
+
+```sh
+java -version
+javap -version
+(cd versions/26.3 && java -jar gradle/wrapper/gradle-wrapper.jar --version)
+(cd versions/26.3 && java -jar gradle/wrapper/gradle-wrapper.jar --max-workers=2 :forge:build :fabric:build :neoforge:build)
+python3 scripts/verify_26_3_test.py -v
+python3 scripts/verify_26_3.py --stage
+python3 scripts/verify_26_3.py --check-dir versions/26.3/build/delivery
+(cd versions/26.3/build/delivery && sha256sum --strict --check SHA256SUMS)
+```
+
+- [公共核心](../core/build.gradle)只纳入 `common/src` 中的 `file`、`parser`、`importer`、对应测试和测试资源，编译使用 `--release 21` 和 Gson 2.11.0。JDK 25 测试运行使用 Gson 2.14.0。26.3 各端的 `build` 依赖同一个 `:core:test`，报告在 `core/build/jdk25/`。只复核核心时可在 JDK 25 下运行 `java -jar versions/26.3/gradle/wrapper/gradle-wrapper.jar -p core test`，无需游戏依赖。
+- 单端示例为 `(cd versions/26.3 && java -jar gradle/wrapper/gradle-wrapper.jar -Ploader=forge :forge:build)` 和 `python3 scripts/verify_26_3.py --loader forge`。将三处 `forge` 同步替换为 `fabric` 或 `neoforge`。单端检查不整理目录。1.21.5 单端仍用根 Wrapper 和对应的 `:平台:build` 任务。
+- 26.3 单端输出在 `versions/26.3/<平台>/build/libs/`。三端都完成后才能暂存。[检查脚本](../scripts/verify_26_3.py)检查核心与客户端的字节码主版本 65 和 69、官方名称、事件、客户端入口、资源和归档白名单。Forge 所用 Mixin 0.8.7 的配置保留 `JAVA_21`。暂存只替换 `versions/26.3/build/delivery/`。此目录及其 JAR 不加入 1.21.5 的 Actions 上传或发布清单。
+- 依赖齐备后对两套构建均追加 `--offline --rerun-tasks`，交换版本顺序和三端任务顺序重跑。另用 `git archive <提交>` 导出到空目录复测。每次保存前一版本的 JAR、测试报告和暂存目录的摘要及修改时间，执行另一版本后对比。单端重建也须检查其他端产物。结合[实测记录](compatibility.md#mv-1-公共核心与双版本构建)逐个比对同目标 JAR。
 
 ## GitHub Actions
 

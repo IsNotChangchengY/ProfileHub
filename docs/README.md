@@ -1,14 +1,14 @@
 # ProfileHub 开发路线与进度
 
-目标是让玩家把个人习惯带进新整合包，同时保留整合包的玩法设置。Fabric、Forge、NeoForge 已共用配置和界面逻辑。智能导入支持预览、选择和撤销原版设置及三项已验证的可选模组设置。
+目标是让玩家把个人习惯带进新整合包，同时保留整合包的玩法设置。1.21.5 的 Fabric、Forge、NeoForge 已共用配置和界面逻辑。智能导入支持预览、选择和撤销原版设置及三项已验证的可选模组设置。
 
 ## 当前交接点
 
-**[P9 的 MV-0 调研](mv-0.md)已完成，下一步是 [MV-1 公共核心与双版本构建](multi-version.md#mv-1-交接)。** 首批独立构建 1.21.5 和 26.3 各三端，保留 1.21.5 的构建、测试和交付检查。P1 至 P9 沿用 ProfileHub `2.0.0`。完成 MV-8 后进入发布候选验收（RC）。
+**[MV-1 公共核心与双版本构建](compatibility.md#mv-1-公共核心与双版本构建)已完成，下一步是 [MV-2 版本识别与配置规则](multi-version.md#mv-2-交接)。** 1.21.5 与 26.3 各三端可从同一提交[独立构建和检查](build-and-delivery.md#mv-1-双版本复核)。JDK 21、25 各通过同一批 268 项核心测试。P1 至 P9 沿用 ProfileHub `2.0.0`，MV-8 后进入发布候选验收（RC）。
 
-[调研记录](compatibility.md#mv-0-技术可行性)覆盖 27 组依赖、四版[选项实值](mv-0-options.md)与九组新增只读探针。26.3 Forge 已用两套插件构建并启动探针。1.21 至 1.21.3 的 Gson 2.10.1 缺少严格解析接口，隔离方案尚待加载器验证。新增 24 组均未验收成品。
+1.21.5 的三端成品与 SI-6 逐字节一致。26.3 试验包已在各端实测首次引导、保存和只读预览，未开放应用、撤销或旧版全量加载。下一步先核对[逐键差异](mv-0-options.md)和旧清单恢复边界，再做双向迁移。沿用 [27 组候选](mv-0.md#27-组依赖核对)，新增 24 组均未通过完整成品验收。早期 Gson 2.10.1 缺少严格解析接口，隔离方案仍需加载器验证。
 
-下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
+下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，常规交付仅面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
 | 工作 | 状态 | 证据和边界 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@
 | P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 | P8 可选模组适配 | **SI-5 已完成** | `78453e1` 实现三个适配器及多文件事务，`7f803c8` 覆盖 T11、T12 和恢复故障。276 项 JUnit、18 项交付测试。Fabric 三项、NeoForge 两项通过[实测](compatibility.md#si-5-可选模组适配) |
 | P8 三端回归 | **SI-6 限定范围通过** | `4df5aa5` 修复共享配置删错文件及保存误写，`664679c` 补两条选择性互通测试。282 项 JUnit、18 项交付测试。见[三端成品与边界](compatibility.md#si-6-三端成品回归) |
-| P9 多版本兼容 | **MV-0 已完成，MV-1 待开发** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。见[构建选型与阻塞项](mv-0.md)、[九阶段完成条件](multi-version.md#阶段与完成条件) |
+| P9 多版本兼容 | **MV-1 已完成，MV-2 待开发** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。`aa9667c` 建立独立核心测试，`e122a29` 接入 26.3，`2b10794` 补齐交付检查。见[九阶段完成条件](multi-version.md#阶段与完成条件) |
 
 ## P8 智能导入交接
 
