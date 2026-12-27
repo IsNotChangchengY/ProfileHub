@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public final class ProfileMenu extends ProfileScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProfileMenu.class);
@@ -33,8 +32,26 @@ public final class ProfileMenu extends ProfileScreen {
     @Override
     protected void init() {
         addSaveControls();
+        addImportControls();
         button("← 返回", 12, height - 30, 64, this::onClose);
         addProfiles();
+    }
+
+    private void addImportControls() {
+        button("上次结果…", 12, 3, 82, () -> showLastImport(false));
+        var undo = button("撤销上次导入…", width / 2 - 50, height - 30, 100, () -> showLastImport(true));
+        undo.active = ProfileHubClient.profiles().lastImport(ClientCapabilities.capture(minecraft)).plan() != null;
+        undo.setTooltip(Tooltip.create(Component.literal(undo.active ? "核对本实例的恢复备份。"
+                : "暂无可用的恢复备份，请查看「上次结果」。")));
+    }
+
+    private void showLastImport(boolean undo) {
+        var last = ProfileHubClient.profiles().lastImport(ClientCapabilities.capture(minecraft));
+        if (undo && last.plan() != null) {
+            showScreen(new RestoreConfirmScreen(this, last, false));
+        } else {
+            showScreen(new PreviewTextScreen(this, "本实例的上次导入结果", last.summary()));
+        }
     }
 
     private void addSaveControls() {
@@ -93,12 +110,7 @@ public final class ProfileMenu extends ProfileScreen {
             minecraft.gui.setScreen(new PreviewTextScreen(this, "请检查上次导入", pending.get()));
             return;
         }
-        // MV-2 验证目标规则之前，只展示真实比较结果。旧清单不能用于跨版本撤销。
-        var comparison = ProfileHubClient.profiles().compare(name, ClientCapabilities.capture(minecraft));
-        String details = comparison.error() != null ? PreviewText.error(comparison.error())
-                : comparison.differences().stream().map(PreviewText::details).collect(Collectors.joining("\n\n"));
-        minecraft.gui.setScreen(new PreviewTextScreen(this, "只读预览 · " + name,
-                "来源版本 " + comparison.sourceVersion().orElse("未知") + "\n\n" + details));
+        showScreen(new ImportPreviewScreen(this, name));
     }
 
     private void changePage(int delta) {
@@ -134,7 +146,7 @@ public final class ProfileMenu extends ProfileScreen {
         if (pages > 1) {
             graphics.centeredText(font, (page + 1) + "/" + pages, width - 56, height - 24, 0xFFFFFFFF);
         }
-        String status = message.isEmpty() ? "点击配置查看差异，暂不支持导入与撤销。" : message;
+        String status = message.isEmpty() ? "点击配置选择已验证的原版设置。" : message;
         graphics.centeredText(font, fit(status, width - 24), width / 2, height - 47,
                 failed ? 0xFFFF7777 : 0xFF99FF99);
     }

@@ -53,6 +53,6 @@ final class ImportConfirmScreen extends PreviewTextScreen {
             detail += "\n请退出游戏，另存当前文件，核对清单后按相对路径恢复原件。"
                     + "如有冲突，请先保留后续修改。重新打开配置可再次检查。";
         }
-        minecraft.setScreen(new PreviewTextScreen(preview.refreshed(), title, detail));
+        showScreen(new PreviewTextScreen(preview.refreshed(), title, detail));
     }
 }

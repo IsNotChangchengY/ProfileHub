@@ -100,12 +100,12 @@ class ExperimentalDeliveryTest(unittest.TestCase):
             (jars.CLIENT, b"\xca\xfe\xba\xbe\0\0\0E", b"\xca\xfe\xba\xbe\0\0\0A"),
             ("org/profilehub/file/ProfileFiles", b"\xca\xfe\xba\xbe\0\0\0A", b"\xca\xfe\xba\xbe\0\0\0E"),
             (jars.TITLE, b"screens/TitleScreen;", b"screens/OtherScreen;"),
-            (f"{jars.GUI}/ProfileMenu", b"compare", b"replace"),
+            (f"{jars.GUI}/ImportPreviewScreen", b"compare", b"replace"),
         ]:
             with self.subTest(cls=cls):
                 self.corrupt("fabric", cls + ".class", old, new)
 
-    def test_reject_write_or_exit_from_experimental_client(self):
+    def test_reject_write_or_exit_outside_confirmations(self):
         path = self.paths["fabric"]
         entry = "org/profilehub/fabric/ProfileHubFabric"
         with ZipFile(path) as jar:
@@ -114,8 +114,35 @@ class ExperimentalDeliveryTest(unittest.TestCase):
         preview = f"{jars.GUI}/PreviewTextScreen"
         for call in (jars.SELECTIVE, jars.RESTORE, "ProfileFiles.apply:", "ProfileFiles.save:",
                      "ProfileFiles.delete:", "Minecraft.stop:"):
-            with self.subTest(call=call), self.assertRaisesRegex(ValueError, "试验界面不能|仅允许"):
+            with self.subTest(call=call), self.assertRaises(ValueError):
                 modern.check_client("fabric", entry, {**inspected, preview: inspected[preview] + call})
+
+    def test_selection_recheck_and_failure_must_guard_exit(self):
+        path = self.paths["fabric"]
+        entry = "org/profilehub/fabric/ProfileHubFabric"
+        with ZipFile(path) as jar:
+            classes = [name[:-6] for name in jar.namelist() if name.endswith(".class")]
+        inspected = jars.inspect_classes(path, classes)
+        corruptions = [
+            (f"{jars.GUI}/ImportPreviewScreen", "PreviewSelection.selectedItems:"),
+            (f"{jars.GUI}/ImportPreviewScreen", "ClientCapabilities.capture:"),
+            (f"{jars.GUI}/ProfileMenu", "ProfileFiles.lastImport:"),
+            (f"{jars.GUI}/ClientCapabilities", "WorldVersion.name:"),
+            (jars.CONFIRM, jars.SELECTIVE), (jars.RESTORE_CONFIRM, jars.RESTORE),
+        ]
+        for cls in (jars.CONFIRM, jars.RESTORE_CONFIRM):
+            for call in ("ClientCapabilities.capture:", "ImportResult.successful:", "Minecraft.stop:", "ifeq"):
+                corruptions.append((cls, call))
+        for cls, call in corruptions:
+            with self.subTest(cls=cls, call=call):
+                self.assertIn(call, inspected[cls])
+                with self.assertRaises(ValueError):
+                    modern.check_client("fabric", entry, {**inspected, cls: inspected[cls].replace(call, "missing")})
+        for cls, call in [(entry, jars.SELECTIVE), (entry, jars.RESTORE), (entry, "Minecraft.stop:"),
+                          (jars.RESTORE_CONFIRM, jars.SELECTIVE), (jars.CONFIRM, jars.RESTORE),
+                          (jars.CONFIRM, "OptionsParser.applyToOptions:"), (jars.CONFIRM, "ImportTransaction.run:")]:
+            with self.subTest(cls=cls, call=call), self.assertRaises(ValueError):
+                modern.check_client("fabric", entry, {**inspected, cls: inspected[cls] + call})
 
     def test_no_probe_tests_or_foreign_code(self):
         target = self.paths["fabric"]

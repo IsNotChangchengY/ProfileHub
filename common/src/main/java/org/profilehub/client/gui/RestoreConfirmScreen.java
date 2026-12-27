@@ -29,7 +29,7 @@ final class RestoreConfirmScreen extends PreviewTextScreen {
         cancel = button("取消", width / 2 - 102, height - 26, 100, this::onClose);
         if (last.plan().conflict() && !overwrite) {
             button("继续核对…", width / 2 + 2, height - 26, 100,
-                    () -> minecraft.setScreen(new RestoreConfirmScreen(parent, last, true)));
+                    () -> showScreen(new RestoreConfirmScreen(parent, last, true)));
         } else {
             confirm = button(overwrite ? "覆盖并退出" : "撤销并退出", width / 2 + 2, height - 26, 100, this::restoreAndExit);
             confirm.active = delay == 0;
@@ -77,6 +77,6 @@ final class RestoreConfirmScreen extends PreviewTextScreen {
         } else {
             detail.append("\n返回后可重新检查上次结果并重试。");
         }
-        minecraft.setScreen(new PreviewTextScreen(parent, title, detail.toString()));
+        showScreen(new PreviewTextScreen(parent, title, detail.toString()));
     }
 }

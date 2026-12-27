@@ -7,8 +7,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** 只读比较和未完成事务提示共用原版可滚动文本。 */
-public final class PreviewTextScreen extends ProfileScreen {
+/** 详情、确认和未完成事务提示共用原版可滚动文本。 */
+public class PreviewTextScreen extends ProfileScreen {
     private final Component text;
     private FittingMultiLineTextWidget content;
 
@@ -24,6 +24,10 @@ public final class PreviewTextScreen extends ProfileScreen {
         content = addRenderableWidget(new FittingMultiLineTextWidget((width - size) / 2, 32,
                 size, height - 68, text, font));
         content.setScrollAmount(offset);
+        addButtons();
+    }
+
+    protected void addButtons() {
         button("返回", width / 2 - 100, height - 26, 200, this::onClose);
     }
 

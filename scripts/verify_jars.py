@@ -196,12 +196,12 @@ def verify_preview(inspected):
             check(forbidden not in inspected[cls], f"{cls} 预览不得接入写入或全量加载 {forbidden}")
 
 
-def verify_confirmation(inspected, stop):
+def verify_confirmation(inspected, stop, *, screens=SCREENS):
     preview = inspected[f"{GUI}/ImportPreviewScreen"]
     check(CONFIRM in preview and "PreviewSelection.selectedItems:" in preview, "未将勾选清单交给独立确认页")
     menu = inspected[f"{GUI}/ProfileMenu"]
     check(RESTORE_CONFIRM in menu and "ProfileFiles.lastImport:" in menu, "配置列表缺少导入结果或撤销入口")
-    for cls in SCREENS:
+    for cls in screens:
         if cls != CONFIRM:
             check(SELECTIVE not in inspected[cls], f"{cls} 不能绕过确认页写入")
         if cls != RESTORE_CONFIRM:
@@ -228,6 +228,7 @@ def verify_exit(confirm, cls, callback, preparation, operation, stop):
         check(sum(method in line for line in calls) == 1, f"确认页应只有一个调用点 {method}")
     guard = re.search(r"ImportResult\.successful:\(\)Z\s+\d+:\s+ifeq\s+(\d+)", body)
     exit_call = re.search(r"(\d+):\s+invokevirtual[^\n]*" + re.escape(stop), body)
+    check(0 <= body.find("ClientCapabilities.capture:") < body.find(operation), f"{cls} 必须在操作前重新采集环境")
     check(guard and exit_call and 0 <= body.find(preparation) < body.find(operation) < guard.start() < exit_call.start()
           and int(guard[1]) > int(exit_call[1]), f"{cls} 必须核对计划且仅在写入成功后退出")
 

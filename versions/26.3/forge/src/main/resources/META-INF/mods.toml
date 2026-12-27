@@ -11,7 +11,7 @@ displayName="ProfileHub"
 displayURL="https://github.com/IsNotChangchengY/ProfileHub"
 logoFile="assets/profilehub/icon.png"
 authors="Lucen"
-description="26.3 试验包，仅供隔离测试。支持导出和只读比较，未开放导入与撤销。"
+description="26.3 试验包，仅供隔离测试。可测试部分原版设置的选择性导入与撤销。"
 
 [[dependencies.profilehub]]
 modId="forge"

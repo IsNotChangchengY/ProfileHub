@@ -36,7 +36,9 @@ configure(subprojects.findAll { it.name != 'core' }) {
         options.release = 25
         options.encoding = 'UTF-8'
         source fileTree(new File(repo, 'common/src/main/java')) {
-            include 'org/profilehub/client/FirstRunGuide.java', 'org/profilehub/client/gui/PreviewText.java'
+            include 'org/profilehub/client/FirstRunGuide.java', 'org/profilehub/client/gui/PreviewText.java',
+                    'org/profilehub/client/gui/PreviewSelection.java', 'org/profilehub/client/gui/ImportConfirmScreen.java',
+                    'org/profilehub/client/gui/RestoreConfirmScreen.java'
         }
     }
     processResources {

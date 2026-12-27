@@ -11,10 +11,10 @@ import verify_jars as jars
 from verify_jars import CLIENT, CONFIG_CLASSES, GUI, GUIDE, ICON, MIXINS, PLATFORMS, ROOT, TITLE, check
 
 PROJECT = ROOT / "versions/26.3"
-SCREENS = {f"{GUI}/{name}" for name in (
-    "ClientCapabilities", "InitScreen", "PreviewText", "PreviewText$1", "PreviewTextScreen",
-    "ProfileMenu", "ProfileScreen",
-)}
+SCREENS = jars.PREVIEW_CLASSES | {
+    jars.CONFIRM, jars.CONFIRM + "$1", jars.RESTORE_CONFIRM, jars.RESTORE_CONFIRM + "$1",
+    f"{GUI}/InitScreen", f"{GUI}/ProfileMenu", f"{GUI}/ProfileScreen",
+}
 
 
 def properties():
@@ -78,17 +78,22 @@ def check_client(platform, entry, inspected):
           and f"{GUI}/ProfileMenu" in title, "未从标题初始化进入试验菜单")
     menu = inspected[f"{GUI}/ProfileMenu"]
     for call in ("GuiGraphicsExtractor.outline:", "ProfileFiles.save:", "ProfileFiles.pendingImport:",
-                 "ClientCapabilities.capture:", "ProfileFiles.compare:"):
+                 "ClientCapabilities.capture:", "ProfileFiles.lastImport:"):
         check(call in menu, f"菜单缺少 {call}")
     check("net/minecraft/client/input/KeyEvent.key:" in inspected[f"{GUI}/PreviewTextScreen"], "按键映射")
     check("WorldVersion.name:" in inspected[f"{GUI}/ClientCapabilities"], "目标版本必须来自游戏")
     check(f"{GUIDE}.tick:" in inspected[CLIENT] and "gui/Gui.overlay:" in inspected[CLIENT], "首次引导未接入")
-    for cls, block in inspected.items():
-        if cls in CONFIG_CLASSES:
-            continue
-        for forbidden in (jars.SELECTIVE, jars.RESTORE, "ProfileFiles.apply:", "ProfileFiles.delete:",
-                          "ImportTransaction.", "OptionsParser.applyToOptions:", "Minecraft.stop:"):
+    jars.verify_preview(inspected)
+    check("ClientCapabilities.capture:" in inspected[f"{GUI}/ImportPreviewScreen"], "预览必须采集当前能力")
+    client_classes = inspected.keys() - CONFIG_CLASSES
+    jars.verify_confirmation(inspected, "net/minecraft/client/Minecraft.stop:()V", screens=client_classes)
+    for cls in client_classes:
+        block = inspected[cls]
+        for forbidden in ("ProfileFiles.apply:", "ProfileFiles.delete:", "ImportTransaction.",
+                          "OptionsParser.applyToOptions:", "LastImport$Plan.execute:"):
             check(forbidden not in block, f"试验界面不能调用 {forbidden}")
+        if cls not in (jars.CONFIRM, jars.RESTORE_CONFIRM):
+            check("Minecraft.stop:" not in block, "仅允许确认成功后退出")
         if cls != f"{GUI}/ProfileMenu":
             check("ProfileFiles.save:" not in block, "仅允许在菜单明确保存")
 

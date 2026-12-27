@@ -25,6 +25,10 @@ abstract class ProfileScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        showScreen(parent);
+    }
+
+    protected void showScreen(Screen screen) {
+        minecraft.setScreen(screen);
     }
 }

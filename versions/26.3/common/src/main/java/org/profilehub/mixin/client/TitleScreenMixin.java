@@ -27,7 +27,7 @@ public abstract class TitleScreenMixin extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("Profiles"),
                 button -> minecraft.gui.setScreen(new ProfileMenu(this)))
-                .tooltip(Tooltip.create(Component.literal("试验包 · 保存或预览个人配置")))
+                .tooltip(Tooltip.create(Component.literal("试验包 · 管理个人配置")))
                 .bounds(x, y, Math.min(60, width - x - 4), 20).build());
     }
 }
