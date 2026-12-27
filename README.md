@@ -4,13 +4,13 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-**ProfileHub 2.0.0** 的分支下载和下方智能导入说明仅面向 Minecraft 1.21.5。26.3 目前只有[开发试验包](docs/compatibility.md#mv-1-公共核心与双版本构建)，仅供隔离测试保存与只读预览，尚未通过兼容验收。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与游戏版本和加载器匹配的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
+**ProfileHub 2.0.0** 的分支下载和下方智能导入说明仅面向 Minecraft 1.21.5。26.3 的[开发试验包](docs/compatibility.md#mv-2-版本识别与配置规则)已开放部分原版设置的选择性导入和撤销，仅供隔离测试，尚未通过兼容验收。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与游戏版本和加载器匹配的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
 
 ## 2.0.0 测试包的智能导入
 
 1. 在标题界面点 **Profiles**，选择要导入的配置。支持 Fabric 1.0 导出的七分类 JSON。先看差异，按分类或单项调整勾选。推荐选择会保留本地视距。目标缺键、模组缺席、值或设备无法验证时会标明原因并跳过。按键绑定和资源包选择留在本实例。
 2. 点「应用 N 项」核对清单。取消或按 Esc 不写入。点「应用并退出」后会再次核对来源和目标，备份本次涉及的原件。成功后请从启动器手动重启。
-3. 重启后从 Profiles 查看「上次结果」。要回退时选择「撤销上次导入」。原版会恢复整份 `options.txt`，模组只还原导入的字段。若提示冲突，先取消并另存本地修改，再决定是否覆盖。撤销成功也需要重启。
+3. 重启后从 Profiles 查看「上次结果」。要回退时选择「撤销上次导入」。原版会恢复整份 `options.txt`，模组只还原导入的字段。若提示冲突，先取消并另存本地修改，再决定是否覆盖。撤销成功也需要重启。游戏版本不同或旧备份缺少版本记录时，无法自动撤销。请保留原件，手动核对差异。
 4. 可选模组默认不勾选。Fabric 和 NeoForge 仅支持 Sodium 区块构建线程和 Sodium Extra 水动画，Fabric 另支持 Mod Menu 紧凑列表。仅限[已验证版本和字段](docs/import-rules.md#模组适配候选)。Forge 不启用这三项。
 
 **试用前请备份共享库和实例配置。** 同名保存会覆盖共享文件。确认删除会影响所有实例，预览后文件内容发生变化时需重新核对。独立的「旧版加载」仍可能补写缺键、整份覆盖模组文件，不支持智能撤销。遇到未完成操作，请先退出并另存当前文件，保留实例内 `profilehub/backups/` 的清单和原件，按[恢复说明](docs/smart-import.md#15-下次开发从这里开始)逐份核对。

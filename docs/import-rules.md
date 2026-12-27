@@ -16,6 +16,20 @@
 
 每种跳过原因应可区分，例如未知字段、受保护字段、分类不符、重复键、目标缺键、类型不符、值越界、环境信息不足、模组未安装、版本未验证、文件缺失或结构不匹配。损坏整个来源时按[文件级错误](smart-import.md#4-配置格式与读取)处理。
 
+## MV-2 双版本规则
+
+- 七分类仍不携带游戏版本。导出的 71 键和 68 键分别是 1.21.5 与 26.3 样本的读取结果，不能用键数猜测来源。26.3 导出排除残留的 `graphicsMode`、`rawMouseInput` 和 `touchscreen`。不把 `graphicsMode` 和 `graphicsPreset` 互转，不导入 `soundCategory_ui`、图形后端或独占全屏。
+- 预览及最终确认从游戏重新读取运行版本、平台、模组和设备能力。原版目标仅识别精确的 1.21.5 与 26.3 及三个既有加载器。若 `options.txt` 存在 `version`，须唯一且分别为 4325、5023。数据版本不能替代运行版本。保留 1.21.5 的 71 键独立测试和 SI-5 模组组合。
+- 26.3 试验包只为下表 **20 个键** 启用比较与选择。类型、范围和推荐策略沿用下文对应条目。来源和当前值都要合法。即使点「全部选择」，其他项也保持本地。字幕、天空闪光等含义待查，模组适配均未开放。字段规则通过测试不代表每项均做过客户端实测。
+
+| 26.3 目标字段 | 策略和额外限制 |
+| --- | --- |
+| 十个旧音量键 `soundCategory_*`（见下表）、`autoJump`、`mouseSensitivity`、`chatOpacity`、`lang` | 推荐。音量、灵敏度与聊天不透明度为 0–1，语言须在可用列表中 |
+| `gamma`、`maxFps`、`guiScale`、`soundDevice` | 手动。亮度 0–1，帧率 10–260 且步长为 10，非自动缩放和音频设备须可用 |
+| `renderDistance`、`simulationDistance` | 手动。分别从 2、5 起，受目标上限限制。运行时与磁盘上唯一的图形预设均须为自定义，磁盘值为 `"custom"`。其他预设可能在启动时覆盖距离，保持预设本身不变 |
+
+[逐键反例](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java) · [双向与恢复测试](../common/src/test/java/org/profilehub/importer/MultiVersionTest.java) · [代表实例记录](compatibility.md#mv-2-版本识别与配置规则)
+
 ## SI-1 实现边界
 
 - `ImportEnvironment` 的目标游戏版本须为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。

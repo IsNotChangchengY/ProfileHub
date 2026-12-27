@@ -9,7 +9,9 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付及 P8 智能导入的限定范围验收。P1 至 P9 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 复核从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-**下一步是 [P9 的 MV-2 版本识别与配置规则](docs/multi-version.md#mv-2-交接)。** 先在 `refactor/architectury-1.21.5` 核对分支、远端和工作区。读 [MV-1 验收](docs/compatibility.md#mv-1-公共核心与双版本构建)、[逐键记录](docs/mv-0-options.md)和[恢复约束](docs/multi-version.md#跨版本配置与恢复)。保持 2.0.0、三加载器和 27 组候选。仅 1.21.5 三端有 SI-6 成品基线。26.3 三端已构建并实测保存、只读预览，禁止据此扩大支持范围。MV-2 在隔离副本中验证双向选择性导入、重启、原版保存与撤销。目标未验证的字段和模组继续跳过。未确认版本兼容前不能整份恢复，不能借旧版全量加载补键。新增版本完整验收按阶段推进，MV-8 后再进入 RC。
+**下一步是 [P9 的 MV-3 较早的 1.21 版本](docs/multi-version.md#mv-3-交接)。** 先在 `refactor/architectury-1.21.5` 核对分支、远端和工作区。读 [MV-2 验收](docs/compatibility.md#mv-2-版本识别与配置规则)、[双版本规则](docs/import-rules.md#mv-2-双版本规则)和 [Gson 差异](docs/mv-0.md#公共核心与严格-json)。先在 1.21.1 验证严格解析隔离，按顺序完成 1.21.1、1.21.4 三端，再补 1.21、1.21.2、1.21.3 的 Fabric。逐组合验证七分类互读和成品。保持 2.0.0、现有双版本构建、三加载器架构和 27 组候选。MV-8 后再进入 RC。
+
+**MV-2 边界**　仅 1.21.5 三端有 SI-6 成品基线。MV-2 的两版 Fabric 代表实例通过双向选择性导入、重启、原版保存、再导出和撤销。26.3 试验包仅开放 20 个原版键，距离要求内存及磁盘预设均为自定义。不得据此扩大支持声明。保持旧七分类和旧清单可读。新事务记录游戏版本，版本不明或不匹配时不能生成撤销计划。旧版全量加载不能用于补齐智能导入的缺键。
 
 **P8 约束**　SI-6 在 Minecraft 1.21.5 三端和五个可选模组组合内通过。复核[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[成品实测](docs/compatibility.md#si-6-三端成品回归)和[回归记录](docs/smart-import-testing.md#si-6-验收记录)。保持 2.0.0 和 `legacy-fabric/` 不变。联机、完整整合包、实体音频、触屏和一次 NeoForge 启动异常仍需独立复核。尚未授权合并、打标签或发布。
 

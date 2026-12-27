@@ -2,13 +2,13 @@
 
 [开发进度](README.md) · [SI-6 实测](compatibility.md#si-6-三端成品回归) · [智能导入交接](smart-import.md#15-下次开发从这里开始) · [字段规则](import-rules.md) · [当前交付手册](build-and-delivery.md)
 
-**[MV-1 公共核心与双版本构建](compatibility.md#mv-1-公共核心与双版本构建)已完成，下次从 [MV-2 交接](#mv-2-交接)开始。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。
+**[MV-2 版本识别与配置规则](compatibility.md#mv-2-版本识别与配置规则)已完成，下一步见 [MV-3 交接](#mv-3-交接)。** ProfileHub 2.0.0 在发布候选验收（RC）前增加 P9。目标是让玩家在 1.21.x 与 26.x 的 Fabric、Forge、NeoForge 实例间安全迁移个人设置。
 
 **MV-0 对照基线**　以 [e696169](https://github.com/IsNotChangchengY/ProfileHub/commit/e6961693e88d6c928c9230e4e286fedf53a7fffe) 为对照。2.0.0 仅在 Minecraft 1.21.5 三端通过 P8 限定范围验收。[Actions #14](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/51908000047) 构建成功，282 项 JUnit、18 项 Python 测试及三端交付核验通过。Fabric 1.0 的历史实测只适用于当时的发布包。
 
 ## 候选矩阵
 
-按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 成品基线，26.3 三端实测过导出与只读比较，另有 6 组仅做过只读探针，15 组只核对依赖和版本信息。新增 24 组均未完成成品验收。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
+按精确的游戏版本与加载器计数。1.21 系列 18 组，26 系列 9 组，合计 **11 个游戏版本、27 个候选组合**。其中 3 组已有 SI-6 成品基线，26.3 三端在 MV-1 实测过导出与只读比较，MV-2 由两个版本的 Fabric 代表实例实测双向迁移。另有 6 组仅做过只读探针，15 组只核对依赖和版本信息。新增 24 组均未完成成品验收。阶段号表示安排在哪一阶段适配。破折号表示未纳入。最终支持清单以成品实测为准。
 
 | Minecraft | Java | Fabric | Forge | NeoForge |
 | --- | --- | --- | --- | --- |
@@ -67,9 +67,17 @@
 
 ## MV-2 交接
 
+以下保留验收条件。已按[双版本规则](import-rules.md#mv-2-双版本规则)完成[代表实例验证](compatibility.md#mv-2-版本识别与配置规则)，26.3 试验包的旧版全量加载和模组写入仍关闭。
+
 1. 从 [MV-1 记录](compatibility.md#mv-1-公共核心与双版本构建)复核两套构建。先验证运行时版本、实际能力和[逐键样本](mv-0-options.md)，保留 1.21.5 的 71 键独立基准。26.3 导出的 68 键不能直接当作可写清单。旧七分类的来源版本保持未知。
 2. 为未知版本、目标缺键、改名、语义变化、值域和设备限制添加双向反例。保留既有五个可选模组组合，其他组合默认禁用。调整试验包的只读检查时，先补对应的选择、确认、重验和失败保护断言。禁止直接移除写入限制。
 3. 对新旧事务清单及升级、降级副本验证版本边界。未完成记录继续拦截，禁止静默整份跨版本恢复。再在 1.21.5 和 26.3 代表性实例之间实测双向选择性导入、退出、重启、原版保存、重新导出和撤销。记录选中项、保留项、备份与原件字节。完整三端客户端适配仍在 MV-5 验收。
+
+## MV-3 交接
+
+1. 核对开发分支、[MV-2 基线](compatibility.md#mv-2-版本识别与配置规则)、[早期依赖](mv-0.md#27-组依赖核对)和 [Gson 差异](mv-0.md#公共核心与严格-json)。先在 1.21.1 隔离验证严格解析与打包路径，覆盖重复键、损坏来源、截断和非法值。1.21 至 1.21.3 的 Gson 2.10.1 缺少严格模式接口。不得替换游戏的全局依赖或放宽解析来通过测试。
+2. 依次完成 1.21.1、1.21.4 各三端，再补 1.21、1.21.2、1.21.3 的 Fabric。逐组合核对接口、资源、元数据、运行时版本、数据版本和实机选项。新增目标前先补独立样本和反例，保留现有两版的构建、交付检查和模组边界。
+3. 每组记录[成品回归](#成品回归)和七分类互读。每个新增版本与 1.21.5 双向实测，验证原版保存、重启、撤销、版本不明及升级降级保护。按下方[交接要求](#交付与后续交接)归档已测、未测和失败项。26.3 三端完整验收仍在 MV-5。
 
 ## 跨版本配置与恢复
 
@@ -78,7 +86,7 @@
 | [ClientCapabilities](../common/src/main/java/org/profilehub/client/gui/ClientCapabilities.java) 与 [ImportEnvironment](../common/src/main/java/org/profilehub/importer/ImportEnvironment.java) | 从实际运行环境获取目标游戏、加载器、模组与硬件能力。确认时重新采集。旧七分类没有来源版本，保持“未知”，不得用目标版本反推 |
 | [ProfileComparator](../common/src/main/java/org/profilehub/importer/ProfileComparator.java)、[ProfileValidator](../common/src/main/java/org/profilehub/importer/ProfileValidator.java) 与 [OptionsParser](../common/src/main/java/org/profilehub/parser/OptionsParser.java) | 将 1.21.5 限定逐步改成经过验证的目标规则。保留 71 键独立基准，其他版本按实测建表。仅迁移目标已有、类型和值域合法、含义确定的项。改名或转换需双向样例，不能确定时展示跳过原因 |
 | [ModAdapter](../common/src/main/java/org/profilehub/importer/ModAdapter.java) | 保留 SI-5 五个精确组合。其他游戏版本、加载器、模组 ID、完整版本及字段分别验收，默认禁用。缺模组、文件或叶子均不得补建。保留未选择的相邻字段 |
-| [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java)、[LastImport](../common/src/main/java/org/profilehub/importer/LastImport.java) 与 [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) | 评估在实例事务清单记录操作时的游戏版本，保持共享七分类格式不变。旧清单可检查，备份原件可人工核对。跨版本或无法确认兼容性时禁止静默恢复整份选项。未完成事务仍阻断危险操作，不清理、不覆盖 |
+| [BackupManifest](../common/src/main/java/org/profilehub/importer/BackupManifest.java)、[LastImport](../common/src/main/java/org/profilehub/importer/LastImport.java) 与 [ImportTransaction](../common/src/main/java/org/profilehub/importer/ImportTransaction.java) | 新实例事务清单记录操作时的游戏版本 `minecraftVersion`，保持共享七分类格式不变。旧清单可检查，备份原件可人工核对。跨版本或无法确认兼容性时禁止静默恢复整份选项。未完成事务仍阻断危险操作，不清理、不覆盖 |
 
 沿用[安全写入](smart-import.md#11-安全写入与失败回滚)和[撤销约束](smart-import.md#12-撤销上次导入)。保护按键、资源包、实例标记、无关文件及前序备份。预览、取消、Esc 零写入，失败不退出，成功立即退出。保留来源摘要复核、目录与链接保护、冲突默认取消及回滚。单独检查旧版全量加载可能补写或覆盖的风险，禁止复用该入口处理勾选或撤销。
 

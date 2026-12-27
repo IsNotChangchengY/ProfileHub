@@ -65,6 +65,8 @@ python3 scripts/verify_26_3.py --check-dir versions/26.3/build/delivery
 - 26.3 单端输出在 `versions/26.3/<平台>/build/libs/`。三端都完成后才能暂存。[检查脚本](../scripts/verify_26_3.py)检查核心与客户端的字节码主版本 65 和 69、官方名称、事件、客户端入口、资源和归档白名单。Forge 所用 Mixin 0.8.7 的配置保留 `JAVA_21`。暂存只替换 `versions/26.3/build/delivery/`。此目录及其 JAR 不加入 1.21.5 的 Actions 上传或发布清单。
 - 依赖齐备后对两套构建均追加 `--offline --rerun-tasks`，交换版本顺序和三端任务顺序重跑。另用 `git archive <提交>` 导出到空目录复测。每次保存前一版本的 JAR、测试报告和暂存目录的摘要及修改时间，执行另一版本后对比。单端重建也须检查其他端产物。结合[实测记录](compatibility.md#mv-1-公共核心与双版本构建)逐个比对同目标 JAR。
 
+MV-2 起，26.3 复用选择模型和两份确认页。试验包检查验证比较、勾选、环境重采与成功退出分支，拒绝从预览直接写入、旧版全量加载、删除及绕过确认页执行事务。运行 `python3 scripts/verify_26_3_test.py -v` 复核反例。26.3 的独立暂存目录仍不参与分支上传或发布。
+
 ## GitHub Actions
 
 [ProfileHub build](https://github.com/IsNotChangchengY/ProfileHub/actions/workflows/build.yml) 监听推送到 `refactor/architectury-1.21.5`、`main` 及以它们为目标的 `pull_request`。只有包含该工作流的版本才能执行。PR 默认检出 GitHub 的合并测试提交。支持 [`workflow_dispatch`](https://docs.github.com/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow)，但 GitHub 要求工作流已存在于默认分支，届时可在 Actions 页面选择分支手动运行。
@@ -137,4 +139,4 @@ python3 scripts/verify_jars.py --check-dir build/download
 
 - 选定候选提交，复查游戏与加载器版本声明、CI 报告、三端摘要和干净源码重建。检查包内无调试文件、游戏资产或个人信息。变更版本后重新验收成品。
 - 按[回归清单](compatibility.md#迁移后新增验收项)逐端测试首次引导、标题入口、保存、非空详情、取消、删除、应用并退出、重启、1.0 互读和双向互通。单独记录整合包、可选模组、系统及联机结果，只声明实际验证的组合。
-- 维护者另行决定合并、标签和正式发布。保留旧版下载与校验值。回退时先退出游戏，移除新包，换回对应平台的已知可用版本并从备份恢复配置。Fabric 1.0 只适用于 Fabric，切勿把它放进 Forge 或 NeoForge。智能导入可在本实例手动撤销最近一次成功导入。旧版全量加载没有该保护。
+- 维护者另行决定合并、标签和正式发布。保留旧版下载与校验值。回退时先退出游戏，移除新包，换回对应平台的已知可用版本并从备份恢复配置。Fabric 1.0 只适用于 Fabric，切勿把它放进 Forge 或 NeoForge。智能导入只在能够核实本实例及游戏版本时允许撤销最近一次成功导入。旧清单缺版本或版本不符时保留原件并手动核对。旧版全量加载没有该保护。
