@@ -44,6 +44,7 @@ class ImportTransaction {
 
     private final Path game;
     private final String platform;
+    private final ImportEnvironment environment;
     private final List<Change> changes;
     private final Map<String, FileState> states = new LinkedHashMap<>();
     private final Map<Change, Path> staged = new LinkedHashMap<>();
@@ -51,14 +52,11 @@ class ImportTransaction {
     private Path backup;
     private BackupManifest manifest;
 
-    ImportTransaction(Path game, List<Change> changes) {
-        this(game, changes, null);
-    }
-
-    ImportTransaction(Path game, List<Change> changes, String loader) {
+    ImportTransaction(Path game, List<Change> changes, ImportEnvironment environment) {
+        this.environment = environment;
         this.game = game.toAbsolutePath().normalize();
         this.changes = List.copyOf(changes);
-        platform = changes.stream().anyMatch(c -> !c.path.equals(ImportService.OPTIONS)) ? loader : null;
+        platform = changes.stream().anyMatch(c -> !c.path.equals(ImportService.OPTIONS)) ? environment.loader() : null;
         for (var change : changes) {
             if (states.put(change.path, ORIGINAL) != null) {
                 throw new IllegalArgumentException("重复目标：" + change.path);
@@ -71,7 +69,8 @@ class ImportTransaction {
     }
 
     ImportResult undo(BackupManifest original) {
-        if (!states.keySet().equals(original.files().keySet()) || !java.util.Objects.equals(platform, original.platform())) {
+        if (!environment.knownTarget() || !environment.minecraftVersion().equals(original.minecraftVersion())
+                || !states.keySet().equals(original.files().keySet()) || !java.util.Objects.equals(platform, original.platform())) {
             return ImportResult.rejected("撤销目标与原件摘要不符。");
         }
         SourceCheck checkOriginals = () -> {
@@ -88,7 +87,7 @@ class ImportTransaction {
     }
 
     private ImportResult run(String name, int selected, int kept, int skipped, SourceCheck source, BackupManifest undo) {
-        if (changes.isEmpty() || !ImportService.TARGETS.containsAll(states.keySet()) || selected < changes.size()
+        if (!environment.knownTarget() || changes.isEmpty() || !ImportService.TARGETS.containsAll(states.keySet()) || selected < changes.size()
                 || (undo == null && changes.stream().anyMatch(c -> c.before.equals(c.after)))) {
             return ImportResult.rejected("无效的写入计划。");
         }
@@ -119,7 +118,7 @@ class ImportTransaction {
             backup = Files.createDirectory(root.resolve(started.toEpochMilli() + "-" + UUID.randomUUID()));
             manifest = new BackupManifest(hash(game.toString()), backup.getFileName().toString(), started.toString(),
                     undo == null ? "IMPORT" : "UNDO", name, selected, kept, skipped, "PREPARING", Map.of(),
-                    undo == null ? null : undo.id(), platform);
+                    undo == null ? null : undo.id(), platform, environment.minecraftVersion());
             record("PREPARING");
             for (var change : changes) {
                 Path saved = backup.resolve(change.path);
@@ -232,7 +231,8 @@ class ImportTransaction {
             manifest.checkSaved(backup);
         }
         var next = new BackupManifest(manifest.instance(), manifest.id(), manifest.time(), manifest.operation(),
-                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries, manifest.undoOf(), platform);
+                manifest.profile(), manifest.selected(), manifest.kept(), manifest.skipped(), status, entries,
+                manifest.undoOf(), platform, manifest.minecraftVersion());
         next.save(backup);
         manifest = next;
     }

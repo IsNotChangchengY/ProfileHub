@@ -57,7 +57,7 @@ public final class ImportService {
             if (!plan.matches(current.plan())) {
                 return ImportResult.rejected("导入记录、备份或当前文件已变化，请重新确认。\n" + current.summary());
             }
-            return plan.execute(new ImportTransaction(plan.game(), plan.changes(), plan.platform()));
+            return plan.execute(new ImportTransaction(plan.game(), plan.changes(), environment));
         } catch (RuntimeException e) {
             return ImportResult.rejected("无法核验撤销计划：" + e.getMessage());
         }
@@ -86,7 +86,7 @@ public final class ImportService {
                     skipped++;
                 }
             }
-            var transaction = new ImportTransaction(game, plan.changes(), environment.loader());
+            var transaction = new ImportTransaction(game, plan.changes(), environment);
             return transaction.run(name, plan.size(), changed - plan.size(), skipped, () -> {
                 if (!sourceHash(snapshot.profile()).equals(current.sourceHash())) {
                     throw new IOException("来源配置已变化，请重新确认。");

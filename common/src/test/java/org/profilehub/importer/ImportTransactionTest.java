@@ -23,6 +23,7 @@ import static org.profilehub.importer.ImportResult.Status.*;
 
 /** 使用实际白名单路径和测试校验器，独立注入跨文件事务故障。 */
 class ImportTransactionTest {
+    private static final ImportEnvironment ENV = new ImportEnvironment("1.21.5", "fabric", Set.of(), 32, 32, java.util.Map.of());
     private static final String FIRST = "options.txt";
     private static final String SECOND = "config/modmenu.json";
     private static final Change OPTIONS = new Change(FIRST, "# 中文\r\nlang:en_us\r", "# 中文\r\nlang:zh_cn\r",
@@ -63,14 +64,14 @@ class ImportTransactionTest {
     @ParameterizedTest
     @ValueSource(strings = {"copy", "backup", "stage", "manifest", "parse", "move"})
     void abortsBeforeFirstReplacementAndKeepsEarlierRecoveryPoint(String failure) throws IOException {
-        var prior = run(new ImportTransaction(game, CHANGES, "fabric"));
+        var prior = run(new ImportTransaction(game, CHANGES, ENV));
         assertTrue(prior.successful());
         Path manifest = prior.backup().resolve("manifest.json");
         String original = Files.readString(manifest);
         setupOriginals();
         var changes = failure.equals("parse") ? List.of(OPTIONS,
                 new Change(SECOND, EXTRA.before(), "{", EXTRA.validator())) : CHANGES;
-        var result = run(new ImportTransaction(game, changes, "fabric") {
+        var result = run(new ImportTransaction(game, changes, ENV) {
             @Override void copy(Change change, Path saved) throws IOException {
                 if (change == EXTRA && failure.equals("copy")) {
                     throw new IOException("copy");
@@ -116,7 +117,7 @@ class ImportTransactionTest {
         Files.setPosixFilePermissions(parent, PosixFilePermissions.fromString("r-xr-xr-x"));
         try {
             if (!Files.isWritable(parent)) {
-                assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, "fabric")).status());
+                assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, ENV)).status());
                 assertFalse(Files.exists(root));
                 unchanged();
             }
@@ -127,7 +128,7 @@ class ImportTransactionTest {
 
     @Test
     void rechecksEveryOriginalAfterStagingBeforeMovingAnyFile() throws IOException {
-        var result = run(new ImportTransaction(game, CHANGES, "fabric") {
+        var result = run(new ImportTransaction(game, CHANGES, ENV) {
             @Override void stage(Path temp, String text) throws IOException {
                 super.stage(temp, text);
                 Files.writeString(second, "external");
@@ -143,7 +144,7 @@ class ImportTransactionTest {
 
     @Test
     void rechecksSourceBeforeReplacement() throws IOException {
-        var result = new ImportTransaction(game, CHANGES, "fabric").run("测试", 2, 0, 0,
+        var result = new ImportTransaction(game, CHANGES, ENV).run("测试", 2, 0, 0,
                 () -> { throw new IOException("source changed"); });
         assertEquals(NOT_WRITTEN, result.status());
         unchanged();
@@ -153,7 +154,7 @@ class ImportTransactionTest {
     @ValueSource(strings = {"before", "after", "final"})
     void restoresInReverseOrderEvenIfTheMoveThrewAfterChangingTheFile(String failAt) throws IOException {
         var moves = new ArrayList<Path>();
-        var result = run(new ImportTransaction(game, CHANGES, "fabric") {
+        var result = run(new ImportTransaction(game, CHANGES, ENV) {
             @Override void move(Path temp, Path target) throws IOException {
                 moves.add(target);
                 if (moves.size() == 2 && failAt.equals("before")) {
@@ -184,7 +185,7 @@ class ImportTransactionTest {
     @ParameterizedTest
     @ValueSource(strings = {"conflict", "rollback", "damaged"})
     void incompleteRollbackReportsFileAndPreservesBackup(String fault) throws IOException {
-        var result = run(new ImportTransaction(game, CHANGES, "fabric") {
+        var result = run(new ImportTransaction(game, CHANGES, ENV) {
             int moves;
             @Override void move(Path temp, Path target) throws IOException {
                 if (++moves == 2) {
@@ -218,7 +219,7 @@ class ImportTransactionTest {
             case "damaged" -> "备份缺失或损坏";
             default -> "与导入后内容一致";
         }));
-        assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, "fabric")).status());
+        assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, ENV)).status());
     }
 
     private static class Interrupted extends Error {}
@@ -226,7 +227,7 @@ class ImportTransactionTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2})
     void interruptedImportIsInspectedFromDiskNeverPromotedOrDeleted(int stopAfter) throws IOException {
-        var transaction = new ImportTransaction(game, CHANGES, "fabric") {
+        var transaction = new ImportTransaction(game, CHANGES, ENV) {
             int moves;
             @Override void record(String status) throws IOException {
                 super.record(status);
@@ -251,7 +252,7 @@ class ImportTransactionTest {
         var notice = BackupManifest.pending(game, Set.of(FIRST, SECOND)).orElseThrow();
         assertTrue(notice.contains(FIRST + "：" + (stopAfter >= 1 ? "与导入后内容一致" : "与原件一致")));
         assertTrue(notice.contains(SECOND + "：" + (stopAfter >= 2 ? "与导入后内容一致" : "与原件一致")));
-        assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, "fabric")).status());
+        assertEquals(NOT_WRITTEN, run(new ImportTransaction(game, CHANGES, ENV)).status());
         assertEquals(manifest, Files.readString(folder.resolve("manifest.json")));
         assertEquals(stopAfter >= 1 ? OPTIONS.after() : OPTIONS.before(), Files.readString(first));
         assertEquals(stopAfter >= 2 ? EXTRA.after() : EXTRA.before(), Files.readString(second));

@@ -1,5 +1,6 @@
 package org.profilehub.client;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.profilehub.client.gui.InitScreen;
@@ -32,7 +33,8 @@ public final class ProfileHubClient {
         if (profiles != null) {
             return;
         }
-        profiles = new ProfileFiles(RootFileGenerator.ROOT_PATH, gameDirectory);
+        profiles = new ProfileFiles(RootFileGenerator.ROOT_PATH, gameDirectory,
+                () -> SharedConstants.getCurrentVersion().getName());
         guide = new FirstRunGuide(gameDirectory);
         modLookup = isModLoaded;
         versionLookup = version;

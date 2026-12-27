@@ -20,7 +20,8 @@ import static org.profilehub.importer.ImportFiles.*;
 
 /** 每次导入使用独立清单。启动检查只读，不根据推测的写入进度覆盖文件或提升为成功。 */
 record BackupManifest(String instance, String id, String time, String operation, String profile,
-                      int selected, int kept, int skipped, String status, Map<String, Entry> files, String undoOf, String platform) {
+                      int selected, int kept, int skipped, String status, Map<String, Entry> files, String undoOf,
+                      String platform, String minecraftVersion) {
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     private static final String NAME = "manifest.json";
 
@@ -121,6 +122,7 @@ record BackupManifest(String instance, String id, String time, String operation,
                 && profile.equals(previous.profile) && selected == previous.selected
                 && kept == previous.kept && skipped == previous.skipped
                 && java.util.Objects.equals(platform, previous.platform)
+                && java.util.Objects.equals(minecraftVersion, previous.minecraftVersion)
                 && files.keySet().equals(previous.files.keySet());
         if (!linked) {
             return false;
@@ -149,6 +151,7 @@ record BackupManifest(String instance, String id, String time, String operation,
         if (!hash(root.toString()).equals(instance) || !folder.getFileName().toString().equals(id)
                 || !id.startsWith(prefix) || !id.equals(prefix + UUID.fromString(id.substring(prefix.length())))
                 || !(undoOf == null ? "IMPORT" : "UNDO").equals(operation)
+                || (minecraftVersion != null && !minecraftVersion.matches("[0-9]+(?:\\.[0-9]+){1,2}"))
                 || profile.isBlank() || profile.chars().anyMatch(Character::isISOControl)
                 || selected < 1 || kept < 0 || skipped < 0
                 || files.isEmpty() || !allowed.containsAll(files.keySet())) {
@@ -195,7 +198,7 @@ record BackupManifest(String instance, String id, String time, String operation,
             }
             report.append(entry.before.equals(digest(folder.resolve(name))) ? "，备份已核对" : "，备份缺失或损坏");
         });
-        return report + "\n请先退出游戏，另存当前文件。仅用核对过的备份按相对路径恢复，"
+        return report + "\n请先退出游戏，另存当前文件。核对游戏版本和原件，版本不明或不同时不要整份恢复，"
                 + "冲突时先比对并保留后续修改。核实后将该次记录移出备份目录，再重新启动。";
     }
 

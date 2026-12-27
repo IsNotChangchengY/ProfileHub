@@ -83,11 +83,11 @@ class RestoreTest {
     @Test
     void inspectingOrCancellingNeverCreatesOrChangesFiles() throws IOException {
         var empty = snapshot(temp);
-        assertNull(files.lastImport().plan());
+        assertNull(files.lastImport(ENV).plan());
         assertEquals(empty, snapshot(temp));
         Path saved = apply(files);
         var before = snapshot(temp);
-        LastImport last = files.lastImport();
+        LastImport last = files.lastImport(ENV);
         assertTrue(last.summary().contains("日常"));
         assertTrue(last.summary().contains("已修改 3 项，保留 1 项，跳过 2 项"));
         assertTrue(last.summary().contains(saved.toString()));
@@ -102,9 +102,9 @@ class RestoreTest {
         Files.delete(source);
         Files.delete(source.getParent());
         var reopened = new ProfileFiles(source.getParent(), game);
-        var plan = reopened.lastImport().plan();
-        var duplicate = reopened.lastImport().plan();
-        ImportResult restored = ImportService.restore(reopened, plan, false);
+        var plan = reopened.lastImport(ENV).plan();
+        var duplicate = reopened.lastImport(ENV).plan();
+        ImportResult restored = ImportService.restore(reopened, plan, false, ENV);
         assertEquals(SUCCESS, restored.status(), restored::detail);
         assertEquals(Map.of(OPTIONS, REPLACED), restored.files());
         assertEquals(BEFORE, Files.readString(options));
@@ -116,11 +116,11 @@ class RestoreTest {
         assertEquals(saved.getFileName().toString(), manifest.get("undoOf").getAsString());
         var done = snapshot(temp);
         assertTrue(files.pendingImport().isEmpty());
-        assertNull(files.lastImport().plan());
-        assertTrue(files.lastImport().summary().contains("已撤销"));
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, false).status());
+        assertNull(files.lastImport(ENV).plan());
+        assertTrue(files.lastImport(ENV).summary().contains("已撤销"));
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, false, ENV).status());
         Files.writeString(options, AFTER);
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, duplicate, true).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, duplicate, true, ENV).status());
         Files.writeString(options, BEFORE);
         assertEquals(done, snapshot(temp));
     }
@@ -130,19 +130,19 @@ class RestoreTest {
         apply(files);
         Files.writeString(options, AFTER + "\n# edit");
         var before = snapshot(temp);
-        var last = files.lastImport();
+        var last = files.lastImport(ENV);
         assertTrue(last.summary().contains("冲突文件：options.txt"));
         assertTrue(last.plan().conflict());
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, last.plan(), false).status());
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, last.plan(), true).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, last.plan(), false, ENV).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, last.plan(), true, ENV).status());
         assertEquals(before, snapshot(temp));
-        var stale = files.lastImport().plan();
+        var stale = files.lastImport(ENV).plan();
         String edited = AFTER + "\nkey_key.chat:key.keyboard.y";
         Files.writeString(options, edited);
         var changed = snapshot(temp);
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, stale, true).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, stale, true, ENV).status());
         assertEquals(changed, snapshot(temp));
-        var result = ImportService.restore(files, files.lastImport().plan(), true);
+        var result = ImportService.restore(files, files.lastImport(ENV).plan(), true, ENV);
         assertEquals(SUCCESS, result.status(), result::detail);
         assertEquals(edited, Files.readString(result.backup().resolve(OPTIONS)));
         assertEquals(BEFORE, Files.readString(options));
@@ -151,20 +151,20 @@ class RestoreTest {
     @Test
     void onlyLatestImportIsOfferedEvenWhenOlderOnesStillExist() throws IOException {
         Path first = apply(files);
-        var plan = files.lastImport().plan();
+        var plan = files.lastImport(ENV).plan();
         Files.writeString(options, BEFORE);
-        assertNull(files.lastImport().plan());
+        assertNull(files.lastImport(ENV).plan());
         Path second = apply(files);
         assertNotEquals(first, second);
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, false).status());
-        assertTrue(files.lastImport().summary().contains(second.toString()));
-        assertTrue(ImportService.restore(files, files.lastImport().plan(), false).successful());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, false, ENV).status());
+        assertTrue(files.lastImport(ENV).summary().contains(second.toString()));
+        assertTrue(ImportService.restore(files, files.lastImport(ENV).plan(), false, ENV).successful());
         Files.writeString(options, AFTER);
-        assertNull(files.lastImport().plan());
+        assertNull(files.lastImport(ENV).plan());
         Files.writeString(options, BEFORE);
         Path third = apply(files);
-        assertTrue(files.lastImport().summary().contains(third.toString()));
-        assertNotNull(files.lastImport().plan());
+        assertTrue(files.lastImport(ENV).summary().contains(third.toString()));
+        assertNotNull(files.lastImport(ENV).plan());
     }
 
     @ParameterizedTest
@@ -174,7 +174,7 @@ class RestoreTest {
         Path first = apply(files);
         Files.writeString(options, BEFORE);
         Path saved = apply(files);
-        var plan = files.lastImport().plan();
+        var plan = files.lastImport(ENV).plan();
         Path copy = saved.resolve(OPTIONS);
         Path manifest = saved.resolve("manifest.json");
         String raw = Files.readString(manifest);
@@ -189,8 +189,8 @@ class RestoreTest {
             default -> Files.writeString(manifest, raw.replace(OPTIONS, fault));
         }
         var before = snapshot(temp);
-        assertNull(files.lastImport().plan());
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true).status());
+        assertNull(files.lastImport(ENV).plan());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true, ENV).status());
         assertEquals(before, snapshot(temp));
         assertEquals(BEFORE, Files.readString(first.resolve(OPTIONS)));
     }
@@ -200,7 +200,7 @@ class RestoreTest {
     @ValueSource(strings = {"options", "backup", "manifest", "directory", "parent"})
     void neverFollowsLinksEvenToIdenticalBytes(String link) throws IOException {
         Path saved = apply(files);
-        var plan = files.lastImport().plan();
+        var plan = files.lastImport(ENV).plan();
         Path path = switch (link) {
             case "options" -> options;
             case "backup" -> saved.resolve(OPTIONS);
@@ -210,8 +210,8 @@ class RestoreTest {
         };
         Files.createSymbolicLink(path, Files.move(path, temp.resolve("outside")));
         var before = snapshot(temp);
-        assertNull(files.lastImport().plan());
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true).status());
+        assertNull(files.lastImport(ENV).plan());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true, ENV).status());
         assertEquals(before, snapshot(temp));
     }
 
@@ -222,15 +222,15 @@ class RestoreTest {
         apply(files);
         apply(second);
         var tree = snapshot(temp);
-        assertEquals(NOT_WRITTEN, ImportService.restore(second, files.lastImport().plan(), true).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(second, files.lastImport(ENV).plan(), true, ENV).status());
         assertEquals(tree, snapshot(temp));
         var otherBefore = snapshot(other);
         var shared = snapshot(source.getParent());
         var config = snapshot(game.resolve("config"));
-        assertEquals(SUCCESS, ImportService.restore(files, files.lastImport().plan(), false).status());
+        assertEquals(SUCCESS, ImportService.restore(files, files.lastImport(ENV).plan(), false, ENV).status());
         assertEquals(BEFORE, Files.readString(options));
         assertEquals(AFTER, Files.readString(other.resolve(OPTIONS)));
-        assertNotNull(second.lastImport().plan());
+        assertNotNull(second.lastImport(ENV).plan());
         assertEquals(otherBefore, snapshot(other));
         assertEquals(shared, snapshot(source.getParent()));
         assertEquals(config, snapshot(game.resolve("config")));
@@ -243,8 +243,8 @@ class RestoreTest {
         var pristine = snapshot(saved);
         String edited = AFTER + "\n# local";
         Files.writeString(options, edited);
-        var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
+        var plan = files.lastImport(ENV).plan();
+        var result = plan.execute(new ImportTransaction(game, plan.changes(), ENV) {
             int moves;
             @Override void copy(Change change, Path target) throws IOException {
                 super.copy(change, target);
@@ -275,10 +275,10 @@ class RestoreTest {
         assertEquals(edited, Files.readString(options));
         assertEquals(pristine, snapshot(saved));
         assertTrue(files.pendingImport().isEmpty());
-        var retry = files.lastImport();
+        var retry = files.lastImport(ENV);
         assertTrue(retry.summary().contains(saved.toString()));
         assertTrue(retry.plan().conflict());
-        assertTrue(ImportService.restore(files, retry.plan(), true).successful());
+        assertTrue(ImportService.restore(files, retry.plan(), true, ENV).successful());
         assertEquals(BEFORE, Files.readString(options));
     }
 
@@ -286,8 +286,8 @@ class RestoreTest {
     @ValueSource(strings = {"target", "source", "manifest", "active"})
     void rechecksBothBackupsManifestAndCurrentFileBeforeMove(String changed) throws IOException {
         Path saved = apply(files);
-        var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
+        var plan = files.lastImport(ENV).plan();
+        var result = plan.execute(new ImportTransaction(game, plan.changes(), ENV) {
             Path protection;
             @Override void copy(Change change, Path target) throws IOException {
                 super.copy(change, target);
@@ -308,15 +308,15 @@ class RestoreTest {
         });
         assertEquals(NOT_WRITTEN, result.status(), result::detail);
         assertEquals(changed.equals("target") ? "external" : AFTER, Files.readString(options));
-        assertFalse(files.lastImport().summary().contains("已撤销"));
+        assertFalse(files.lastImport(ENV).summary().contains("已撤销"));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void failedRollbackKeepsBothCopiesAndBlocksFurtherWrites(boolean external) throws IOException {
         Path saved = apply(files);
-        var plan = files.lastImport().plan();
-        var result = plan.execute(new ImportTransaction(game, plan.changes()) {
+        var plan = files.lastImport(ENV).plan();
+        var result = plan.execute(new ImportTransaction(game, plan.changes(), ENV) {
             int moves;
             @Override void move(Path temp, Path target) throws IOException {
                 if (++moves == 2) {
@@ -340,8 +340,8 @@ class RestoreTest {
         assertTrue(pending.contains(result.backup().toString()));
         assertTrue(pending.contains(external ? "冲突或无法读取" : "与撤销后内容一致"));
         assertTrue(pending.contains("另存当前文件"));
-        assertNull(files.lastImport().plan());
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true).status());
+        assertNull(files.lastImport(ENV).plan());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true, ENV).status());
         assertThrows(IOException.class, () -> files.apply(files.load("日常")));
         assertEquals(before, snapshot(temp));
     }
@@ -352,8 +352,8 @@ class RestoreTest {
     @ValueSource(booleans = {true, false})
     void interruptedUndoIsNeverCountedAsSuccess(boolean moved) throws IOException {
         var saved = apply(files);
-        var plan = files.lastImport().plan();
-        var transaction = new ImportTransaction(game, plan.changes()) {
+        var plan = files.lastImport(ENV).plan();
+        var transaction = new ImportTransaction(game, plan.changes(), ENV) {
             @Override void move(Path temp, Path target) throws IOException {
                 if (moved) {
                     super.move(temp, target);
@@ -367,7 +367,7 @@ class RestoreTest {
         var pending = reopened.pendingImport().orElseThrow();
         assertTrue(pending.contains("未完成的撤销"));
         assertTrue(pending.contains(moved ? "与撤销后内容一致" : "与原件一致"));
-        assertNull(reopened.lastImport().plan());
+        assertNull(reopened.lastImport(ENV).plan());
         assertEquals(BEFORE, Files.readString(saved.resolve(OPTIONS)));
         assertEquals(moved ? BEFORE : AFTER, Files.readString(options));
         assertEquals(before, snapshot(temp));
@@ -376,23 +376,23 @@ class RestoreTest {
     @Test
     void validManifestEditAfterReviewStillInvalidatesPlan() throws IOException {
         var saved = apply(files);
-        var plan = files.lastImport().plan();
+        var plan = files.lastImport(ENV).plan();
         Path manifest = saved.resolve("manifest.json");
         Files.writeString(manifest, Files.readString(manifest).replace("日常", "其他"));
-        assertNotNull(files.lastImport().plan());
+        assertNotNull(files.lastImport(ENV).plan());
         var before = snapshot(temp);
-        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true).status());
+        assertEquals(NOT_WRITTEN, ImportService.restore(files, plan, true, ENV).status());
         assertEquals(before, snapshot(temp));
     }
 
     @Test
     void transactionRequiresTheExactSetAndDigestOfOriginals() throws IOException {
         apply(files);
-        var plan = files.lastImport().plan();
+        var plan = files.lastImport(ENV).plan();
         var before = snapshot(temp);
         for (String target : List.of("config/other.json", OPTIONS)) {
             var wrong = new ImportTransaction.Change(target, AFTER, "unrelated", text -> {});
-            assertEquals(NOT_WRITTEN, plan.execute(new ImportTransaction(game, List.of(wrong))).status());
+            assertEquals(NOT_WRITTEN, plan.execute(new ImportTransaction(game, List.of(wrong), ENV)).status());
         }
         assertEquals(before, snapshot(temp));
     }
@@ -400,11 +400,11 @@ class RestoreTest {
     @Test
     void unlinkedSuccessMarkerRequiresManualInspection() throws IOException {
         Path saved = apply(files);
-        var result = ImportService.restore(files, files.lastImport().plan(), false);
+        var result = ImportService.restore(files, files.lastImport(ENV).plan(), false, ENV);
         Path manifest = result.backup().resolve("manifest.json");
         Files.writeString(manifest, Files.readString(manifest).replace(saved.getFileName().toString(), "../outside"));
         assertTrue(files.pendingImport().isPresent());
-        assertNull(files.lastImport().plan());
+        assertNull(files.lastImport(ENV).plan());
         assertEquals(BEFORE, Files.readString(options));
     }
 }

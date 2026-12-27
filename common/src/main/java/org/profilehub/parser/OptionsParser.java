@@ -64,6 +64,11 @@ public final class OptionsParser {
 
     /** 从 options.txt 所在的实例读取白名单选项和三个可选模组的配置。 */
     public static Result parse(Path optionsFile) throws IOException {
+        return parse(optionsFile, null);
+    }
+
+    /** 旧接口保留七分类白名单。新版不得将升级残留的旧键导出后再传回其他实例。 */
+    public static Result parse(Path optionsFile, String minecraftVersion) throws IOException {
         if (!Files.exists(optionsFile)) {
             return new Result(new JsonObject(), new JsonObject(), new JsonObject());
         }
@@ -80,6 +85,10 @@ public final class OptionsParser {
                 continue;
             }
             String key = trimmed.substring(0, colon);
+            if ("26.3".equals(minecraftVersion) && (key.equals("graphicsMode")
+                    || key.equals("rawMouseInput") || key.equals("touchscreen"))) {
+                continue;
+            }
             String category = OptionsCategory.categorize(key);
             if (category != null) {
                 result.add(category, key, trimmed.substring(colon + 1));

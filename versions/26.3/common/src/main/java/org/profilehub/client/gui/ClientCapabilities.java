@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 打开只读预览时采集目标能力，不调用选项的 set、save 或设备切换方法。 */
+/** 打开预览及确认应用或撤销时采集目标能力，不调用选项的 set、save 或设备切换方法。 */
 final class ClientCapabilities {
     private ClientCapabilities() {}
 
@@ -28,6 +28,7 @@ final class ClientCapabilities {
         }
 
         var values = new HashMap<String, Set<String>>();
+        values.put("graphicsPreset", Set.of(client.options.graphicsPreset().get().getSerializedName()));
         values.put("lang", client.getLanguageManager().getLanguages().keySet());
         var devices = new HashSet<>(client.getSoundManager().getAvailableSoundDevices());
         if (!devices.isEmpty()) {

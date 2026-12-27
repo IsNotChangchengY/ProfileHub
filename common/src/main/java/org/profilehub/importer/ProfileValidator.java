@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 import static org.profilehub.importer.SkipReason.*;
 
-/** 用于 1.21.5 的预览和写入复核。来源和当前值必须通过相同的校验，规范化结果仅供比较。 */
+/** 按目标版本进行预览和写入复核。来源和当前值必须通过相同的校验，规范化结果仅供比较。 */
 final class ProfileValidator {
     private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private static final Pattern INTEGER = Pattern.compile("-?(?:0|[1-9][0-9]*)");
@@ -20,6 +20,14 @@ final class ProfileValidator {
             "resourcePacks", "incompatibleResourcePacks", "lastServer", "version", "dataVersion");
     private static final Set<String> RECOMMENDED = Set.of(
             "lang", "showSubtitles", "autoJump", "chatOpacity", "mouseSensitivity",
+            "soundCategory_master", "soundCategory_music", "soundCategory_record", "soundCategory_weather",
+            "soundCategory_block", "soundCategory_hostile", "soundCategory_neutral", "soundCategory_player",
+            "soundCategory_ambient", "soundCategory_voice");
+
+    // 26.3 七分类能导出 68 个键。此处仅列核对过含义、编码和值域的交集，不从导出表推导。
+    private static final Set<String> VERIFIED_26_3 = Set.of(
+            "renderDistance", "simulationDistance", "gamma", "maxFps", "guiScale",
+            "lang", "autoJump", "mouseSensitivity", "chatOpacity", "soundDevice",
             "soundCategory_master", "soundCategory_music", "soundCategory_record", "soundCategory_weather",
             "soundCategory_block", "soundCategory_hostile", "soundCategory_neutral", "soundCategory_player",
             "soundCategory_ambient", "soundCategory_voice");
@@ -41,6 +49,12 @@ final class ProfileValidator {
     }
 
     static Value validate(String key, String text, ImportEnvironment environment) {
+        if (!environment.knownTarget()) {
+            return invalid(UNVERIFIED_VERSION);
+        }
+        if ("26.3".equals(environment.minecraftVersion()) && !VERIFIED_26_3.contains(key)) {
+            return invalid("highContrast".equals(key) ? PROTECTED_KEY : UNVERIFIED_VERSION);
+        }
         if (multiline(text)) {
             return invalid(INVALID_VALUE);
         }

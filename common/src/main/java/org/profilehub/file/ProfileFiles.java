@@ -15,6 +15,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
@@ -24,8 +25,15 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 public final class ProfileFiles {
     private final Path root;
     private final Path options;
+    private final Supplier<String> minecraftVersion;
 
     public ProfileFiles(Path root, Path gameDirectory) {
+        this(root, gameDirectory, () -> null);
+    }
+
+    /** 初始化时游戏版本可能尚未就绪。仅在保存或旧版全量加载时查询。 */
+    public ProfileFiles(Path root, Path gameDirectory, Supplier<String> minecraftVersion) {
+        this.minecraftVersion = minecraftVersion;
         this.root = root;
         this.options = gameDirectory.resolve("options.txt");
     }
@@ -81,7 +89,7 @@ public final class ProfileFiles {
         if (!Files.isRegularFile(options, NOFOLLOW_LINKS)) {
             throw new IOException("Missing options.txt");
         }
-        var result = OptionsParser.parse(options);
+        var result = OptionsParser.parse(options, minecraftVersion.get());
         Files.createDirectories(root);
         checkLibrary();
         if (Files.exists(target, NOFOLLOW_LINKS) && !Files.isWritable(target)) {
@@ -131,6 +139,10 @@ public final class ProfileFiles {
         var pending = pendingImport();
         if (pending.isPresent()) {
             throw new IOException(pending.get());
+        }
+        String version = minecraftVersion.get();
+        if (version != null && !"1.21.5".equals(version)) {
+            throw new IOException("当前版本不能使用旧版全量加载。");
         }
         OptionsParser.applyToOptions(profile, options);
     }

@@ -68,7 +68,7 @@ public final class ProfileComparator {
             if (ProfileReader.VANILLA.contains(category)) {
                 for (Field field : section.fields) {
                     boolean duplicate = section.duplicate(field.path()) || duplicates.contains(field.path().getFirst());
-                    rows.add(vanilla(category, field, target.options().values(field.path()), duplicate, environment));
+                    rows.add(vanilla(category, field, target.options(), duplicate, environment));
                 }
             } else if (ProfileReader.MODS.contains(category)) {
                 ModTarget mod = target.mods().get(category);
@@ -113,8 +113,9 @@ public final class ProfileComparator {
         return duplicates;
     }
 
-    private static OptionDiff vanilla(String category, Field field, List<JsonElement> current,
+    private static OptionDiff vanilla(String category, Field field, Section options,
                                       boolean duplicate, ImportEnvironment environment) {
+        List<JsonElement> current = options.values(field.path());
         String key = field.path().getFirst();
         String expected = OptionsCategory.categorize(key);
         if (duplicate) {
@@ -132,7 +133,7 @@ public final class ProfileComparator {
         if (!field.value().isJsonPrimitive() || !field.value().getAsJsonPrimitive().isString()) {
             return skipped(category, field, current, TYPE_MISMATCH);
         }
-        if (!"1.21.5".equals(environment.minecraftVersion())) {
+        if (!environment.matchesOptions(options)) {
             return skipped(category, field, current, UNVERIFIED_VERSION);
         }
         var desired = ProfileValidator.validate(key, field.value().getAsString(), environment);
@@ -142,6 +143,14 @@ public final class ProfileComparator {
         var original = ProfileValidator.validate(key, current.getFirst().getAsString(), environment);
         if (original.error() != null) {
             return skipped(category, field, current, original.error());
+        }
+        // 26.3 会在启动时按图形预设重设两种距离。不能为迁移距离改动目标预设。
+        if ("26.3".equals(environment.minecraftVersion()) && (key.equals("renderDistance") || key.equals("simulationDistance"))) {
+            var presets = options.values(List.of("graphicsPreset"));
+            if (presets.size() != 1 || !"\"custom\"".equals(presets.getFirst().getAsString())
+                    || !Set.of("custom").equals(environment.availableValues().get("graphicsPreset"))) {
+                return skipped(category, field, current, GRAPHICS_PRESET);
+            }
         }
         DiffStatus status = original.canonical().equals(desired.canonical()) ? UNCHANGED : CHANGED;
         return new OptionDiff(category, field.path(), current, field.value(), status, ProfileValidator.risk(key), null);

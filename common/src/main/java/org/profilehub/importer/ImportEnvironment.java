@@ -1,5 +1,6 @@
 package org.profilehub.importer;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -25,6 +26,20 @@ public record ImportEnvironment(String minecraftVersion, String loader, Set<Stri
         loadedModIds = Set.copyOf(loadedModIds);
         availableValues = availableValues.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
+    }
+
+    // 运行版本由客户端提供。磁盘上的数据版本只能否决不一致的实例，不能替代运行版本。
+    private static final Map<String, String> DATA_VERSIONS = Map.of("1.21.5", "4325", "26.3", "5023");
+
+    boolean knownTarget() {
+        return minecraftVersion != null && DATA_VERSIONS.containsKey(minecraftVersion)
+                && ("fabric".equals(loader) || "forge".equals(loader) || "neoforge".equals(loader));
+    }
+
+    boolean matchesOptions(ProfileReader.Section options) {
+        var versions = options.values(List.of("version"));
+        return knownTarget() && (versions.isEmpty() || versions.size() == 1
+                && DATA_VERSIONS.get(minecraftVersion).equals(versions.getFirst().getAsString()));
     }
 
     String modId(String category) {

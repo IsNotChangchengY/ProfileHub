@@ -126,7 +126,9 @@ class VanillaRulesTest {
         fields.addProperty(key, desired);
         root.add(category, fields);
         Path profile = Files.writeString(temp.resolve("profile.json"), root.toString());
-        Path options = Files.writeString(temp.resolve("options.txt"), key + ":" + current);
+        String local = ("26.3".equals(environment.minecraftVersion()) ? "graphicsPreset:\"custom\"\n" : "")
+                + key + ":" + current;
+        Path options = Files.writeString(temp.resolve("options.txt"), local);
         Comparison result = ProfileComparator.compare(profile, options, environment);
         assertNull(result.error());
         assertEquals(1, result.differences().size());
@@ -136,7 +138,7 @@ class VanillaRulesTest {
         assertEquals(category, diff.category());
         assertEquals(List.of(key), diff.path());
         assertEquals(root.toString(), Files.readString(profile));
-        assertEquals(key + ":" + current, Files.readString(options));
+        assertEquals(local, Files.readString(options));
         return diff;
     }
 
@@ -165,6 +167,29 @@ class VanillaRulesTest {
             assertNotNull(source.skipReason());
             assertFalse(source.defaultSelected());
             assertFalse(target.defaultSelected());
+        }
+    }
+
+    @ParameterizedTest(name = "26.3 {0}.{1}")
+    @MethodSource("examples")
+    void modernSubsetDoesNotInheritTheWholeExportTable(String category, String key, String low, String high,
+                                                       String below, String above, String policy) throws IOException {
+        var values = new java.util.HashMap<>(KNOWN.availableValues());
+        values.put("graphicsPreset", Set.of("custom"));
+        var modern = new ImportEnvironment("26.3", "fabric", Set.of(), 32, 16, values);
+        var diff = compare(category, key, low, high, modern);
+        if (!key.startsWith("soundCategory_") && !Set.of("soundDevice", "autoJump", "lang", "mouseSensitivity",
+                "chatOpacity", "guiScale", "gamma", "maxFps", "renderDistance", "simulationDistance").contains(key)) {
+            assertEquals(UNSUPPORTED, diff.status());
+            assertEquals(policy.equals("blocked") ? PROTECTED_KEY : UNVERIFIED_VERSION, diff.skipReason());
+            return;
+        }
+        assertEquals(CHANGED, diff.status());
+        assertEquals(policy.equals("recommended"), diff.defaultSelected());
+        assertEquals(UNCHANGED, compare(category, key, high, high, modern).status());
+        for (String invalid : List.of(below, above)) {
+            assertEquals(UNSUPPORTED, compare(category, key, high, invalid, modern).status());
+            assertEquals(UNSUPPORTED, compare(category, key, invalid, low, modern).status());
         }
     }
 

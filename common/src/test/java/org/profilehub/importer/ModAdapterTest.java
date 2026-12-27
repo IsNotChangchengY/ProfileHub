@@ -85,13 +85,14 @@ class ModAdapterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"absent", "unknown", "other", "missing", "forge", "wrong-game"})
+    @ValueSource(strings = {"absent", "unknown", "other", "missing", "forge", "wrong-game", "modern"})
     void leavesEveryResidualOrMissingFileAloneAndImportsVanilla(String mode) throws IOException {
         var environment = switch (mode) {
             case "absent" -> env("fabric", Map.of(), 2);
             case "unknown" -> new ImportEnvironment("1.21.5", "fabric", VERSIONS.keySet(), 32, 32, Map.of());
             case "other" -> env("fabric", Map.of("sodium", "0.6.13", "sodium-extra", "0.6.3", "modmenu", "14.0.20"), 2);
             case "forge" -> env("forge", Map.of("sodium", THREADS, "sodium_extra", WATER, "modmenu", "14.0.2"), 2);
+            case "modern" -> new ImportEnvironment("26.3", "fabric", VERSIONS.keySet(), 32, 32, Map.of(), VERSIONS, 2);
             case "wrong-game" -> new ImportEnvironment("1.21.6", "fabric", VERSIONS.keySet(), 32, 32, Map.of(), VERSIONS, 2);
             default -> FABRIC;
         };
@@ -352,7 +353,7 @@ class ModAdapterTest {
         var plan = files.lastImport(FABRIC).plan();
         var changes = undo ? plan.changes() : all(FABRIC).changes();
         class Interruption extends Error {}
-        var transaction = new ImportTransaction(game, changes, "fabric") {
+        var transaction = new ImportTransaction(game, changes, FABRIC) {
             int moved;
 
             @Override

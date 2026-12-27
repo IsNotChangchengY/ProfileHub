@@ -38,6 +38,7 @@ final class PreviewText {
             case OUT_OF_RANGE -> "超出允许范围";
             case UNKNOWN_CAPABILITY -> "无法验证设备或环境";
             case UNAVAILABLE -> "本机不支持该值";
+            case GRAPHICS_PRESET -> "需确认本地图形预设为自定义";
             case UNVERIFIED_VERSION -> "版本或规则未验证";
             case MOD_NOT_INSTALLED -> "未安装模组";
             case MISSING_MOD_FILE -> "缺少模组配置文件";

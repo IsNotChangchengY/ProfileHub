@@ -30,7 +30,9 @@ public record LastImport(String summary, Plan plan) {
             return new LastImport("本实例尚无成功的智能导入记录。", null);
         }
         Path folder = latest.folder(game);
-        String title = "「" + latest.profile() + "」  " + TIME.format(Instant.parse(latest.time()));
+        String version = latest.minecraftVersion() == null ? "未知" : latest.minecraftVersion();
+        String title = "「" + latest.profile() + "」  " + TIME.format(Instant.parse(latest.time()))
+                + "  Minecraft " + version;
         String targets = String.join("、", latest.files().keySet());
         if (latest.undoOf() != null) {
             return new LastImport(title + "\n已撤销上次导入，已恢复设置：" + targets + "。\n撤销前的备份：" + folder, null);
@@ -38,6 +40,11 @@ public record LastImport(String summary, Plan plan) {
 
         String result = title + "\n已修改 " + latest.selected() + " 项，保留 " + latest.kept() + " 项，跳过 "
                 + latest.skipped() + " 项。\n涉及文件：" + targets + "\n导入前的备份：" + folder;
+        // 旧清单没有游戏版本。即使文件摘要匹配或用户确认了冲突，也不能据此推断兼容。
+        if (environment == null || !environment.knownTarget()
+                || !environment.minecraftVersion().equals(latest.minecraftVersion())) {
+            return new LastImport(result + "\n游戏版本不同或未知，无法撤销。请保留原件并手动核对。", null);
+        }
         try {
             ImportService.checkLibrary(game, library);
             var changes = new ArrayList<ImportTransaction.Change>();
@@ -53,6 +60,10 @@ public record LastImport(String summary, Plan plan) {
                     throw new IOException(name + " 备份损坏，请核对原件和清单。");
                 }
                 String current = read(game.resolve(name));
+                if (adapter == null && (!environment.matchesOptions(ProfileReader.options(original))
+                        || !environment.matchesOptions(ProfileReader.options(current)))) {
+                    throw new IOException("选项文件的数据版本与当前游戏不符，禁止整份恢复。");
+                }
                 String restored = adapter == null ? original : adapter.restore(original, current, environment);
                 if (!current.equals(restored) && !hash(current).equals(entry.after())) {
                     conflicts.add(name);
@@ -63,7 +74,7 @@ public record LastImport(String summary, Plan plan) {
             if (changes.stream().allMatch(c -> c.before().equals(c.after()))) {
                 return new LastImport(result + "\n当前设置已与导入前一致，无需覆盖。", null);
             }
-            var plan = new Plan(game, latest, changes, !conflicts.isEmpty(), latest.platform() == null ? null : environment);
+            var plan = new Plan(game, latest, changes, !conflicts.isEmpty(), environment);
             String notice = plan.conflict()
                     ? "冲突文件：" + String.join("、", conflicts) + "。覆盖将丢失待恢复设置的后续修改。"
                     : "已核对原件和当前文件。";
@@ -117,10 +128,6 @@ public record LastImport(String summary, Plan plan) {
 
         Path game() {
             return game;
-        }
-
-        String platform() {
-            return source.platform();
         }
 
         List<ImportTransaction.Change> changes() {
