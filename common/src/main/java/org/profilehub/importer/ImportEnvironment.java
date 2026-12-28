@@ -29,7 +29,8 @@ public record ImportEnvironment(String minecraftVersion, String loader, Set<Stri
     }
 
     // 运行版本由客户端提供。磁盘上的数据版本只能否决不一致的实例，不能替代运行版本。
-    private static final Map<String, String> DATA_VERSIONS = Map.of("1.21.5", "4325", "26.3", "5023");
+    private static final Map<String, String> DATA_VERSIONS = Map.of(
+            "1.21.1", "3955", "1.21.5", "4325", "26.3", "5023");
 
     boolean knownTarget() {
         return minecraftVersion != null && DATA_VERSIONS.containsKey(minecraftVersion)

@@ -28,6 +28,14 @@ class MultiVersionTest {
                 "graphicsPreset", Set.of("custom")));
     }
 
+    private static String dataVersion(String version) {
+        return switch (version) {
+            case "1.21.1" -> "3955";
+            case "1.21.5" -> "4325";
+            default -> throw new IllegalArgumentException(version);
+        };
+    }
+
     private Path game(String version) {
         return temp.resolve(version);
     }
@@ -39,7 +47,7 @@ class MultiVersionTest {
     private String create(String version, boolean sender) throws IOException {
         String specific = version.equals("26.3")
                 ? "version:5023\ngraphicsPreset:\"custom\"\nexclusiveFullscreen:true\nsoundCategory_ui:0.7\n"
-                : "version:4325\ngraphicsMode:1\nrawMouseInput:true\ntouchscreen:false\n";
+                : "version:" + dataVersion(version) + "\ngraphicsMode:1\nrawMouseInput:true\ntouchscreen:false\n";
         String original = specific + "key_key.jump:key.keyboard.j\nresourcePacks:[\"file/local\"]\n"
                 + (sender ? "autoJump:true\r\nrenderDistance:12\nsoundCategory_music:0.25\n"
                           : "autoJump:false\r\nrenderDistance:8\nsoundCategory_music:1.0\n");
@@ -64,7 +72,7 @@ class MultiVersionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"1.21.5,26.3", "26.3,1.21.5"})
+    @CsvSource({"1.21.5,26.3", "26.3,1.21.5", "1.21.1,1.21.5", "1.21.5,1.21.1"})
     void exchangeThenBlockCrossVersionRecoveryEvenAfterConflictConsent(String from, String to) throws IOException {
         var sender = open(from);
         String sent = create(from, true);
@@ -90,7 +98,7 @@ class MultiVersionTest {
         var exported = sender.load("back").all;
         assertEquals("8", exported.get("renderDistance"));
         assertEquals("0.25", exported.get("soundCategory_music"));
-        assertEquals(to.equals("1.21.5"), exported.containsKey("graphicsMode"));
+        assertEquals(!to.equals("26.3"), exported.containsKey("graphicsMode"));
         assertFalse(exported.containsKey("graphicsPreset"));
         var original = BackupManifest.scan(game(to), ImportService.TARGETS, null).latest();
         assertEquals(to, original.minecraftVersion());

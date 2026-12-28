@@ -1,0 +1,90 @@
+package org.profilehub.importer;
+
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.profilehub.file.ProfileFiles;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.profilehub.importer.SkipReason.*;
+
+class EarlyVersionTest {
+    @TempDir Path temp;
+
+    private static ImportEnvironment environment(String mc, String loader) {
+        return new ImportEnvironment(mc, loader, Set.of("modmenu"), 16, 12,
+                Map.of("lang", Set.of("en_us")), Map.of("modmenu", "14.0.2"), 4);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1.21.1,3955,fabric", "1.21.1,3955,forge", "1.21.1,3955,neoforge"})
+    void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
+        var env = environment(mc, loader);
+        assertTrue(env.knownTarget());
+        assertFalse(environment(mc + "-pre1", loader).knownTarget());
+        assertFalse(environment(mc, "other").knownTarget());
+        assertFalse(ModAdapter.MENU.supported(env));
+        Path game = Files.createDirectory(temp.resolve("game"));
+        Path options = game.resolve("options.txt");
+        try (var sample = getClass().getResourceAsStream("/early/" + mc + ".txt")) {
+            Files.copy(sample, options);
+        }
+        var original = Files.readString(options);
+        assertTrue(original.startsWith("version:" + data + "\n"));
+        var files = new ProfileFiles(temp.resolve("library"), game, () -> mc);
+        files.save("export");
+        var exported = files.load("export");
+        assertEquals(71, exported.all.size());
+        original.lines().skip(1).forEach(line -> {
+            String[] pair = line.split(":", 2);
+            assertEquals(pair[1], exported.all.get(pair[0]), pair[0]);
+        });
+        assertThrows(IOException.class, () -> files.apply(exported));
+        var desired = original.replace("autoJump:true", "autoJump:false");
+        Files.writeString(options, desired);
+        var preview = files.compare("export", env);
+        assertTrue(preview.sourceVersion().isEmpty());
+        assertEquals(1, preview.differences().stream().filter(OptionDiff::defaultSelected).count());
+        for (String header : List.of("version:4325", "version:" + data + "\nversion:" + data, "version:unknown")) {
+            Files.writeString(options, desired.replace("version:" + data, header));
+            assertFalse(files.compare("export", env).hasChanges());
+        }
+        assertFalse(Files.exists(game.resolve("profilehub")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"video\":{\"gamma\":\"0.1\"}", "{\"video\":{\"gamma\":\"0.1\"}}{}",
+            "{\"video\":{\"gamma\":\"0.1\"},\"x\":TRUE}", "{\"x\":\"unescaped\nnewline\"}",
+            "{\"video\":{/*comment*/\"gamma\":\"0.1\"}}", "{\"video\":{\"gamma\":NaN}}"})
+    void strictReadRejectsWholeDamagedSource(String text) throws IOException {
+        var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\n");
+        var file = Files.writeString(temp.resolve("broken.json"), text);
+        var result = ProfileComparator.compare(file, options, environment("1.21.1", "fabric"));
+        assertEquals(Comparison.FileError.INVALID_PROFILE, result.error());
+        assertTrue(result.differences().isEmpty());
+        assertThrows(IOException.class, () -> new ProfileFiles(temp, temp).load("broken"));
+        assertEquals(text, Files.readString(file));
+        assertEquals("gamma:0.5\n", Files.readString(options));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.21.1"})
+    void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
+        var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
+        var file = Files.writeString(temp.resolve("bad.json"), """
+                {"video":{"gamma":"0.1","gamma":"0.9"},"accessibility":{"autoJump":"TRUE"}}
+                """);
+        var result = ProfileComparator.compare(file, options, environment(mc, "fabric"));
+        assertEquals(List.of(DUPLICATE_SOURCE, DUPLICATE_SOURCE, INVALID_VALUE),
+                result.differences().stream().map(OptionDiff::skipReason).toList());
+        assertThrows(IllegalArgumentException.class, () -> new ImportPlan(result, result.differences()));
+    }
+}
