@@ -31,6 +31,7 @@ class MultiVersionTest {
     private static String dataVersion(String version) {
         return switch (version) {
             case "1.21.1" -> "3955";
+            case "1.21.4" -> "4189";
             case "1.21.5" -> "4325";
             default -> throw new IllegalArgumentException(version);
         };
@@ -72,7 +73,8 @@ class MultiVersionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"1.21.5,26.3", "26.3,1.21.5", "1.21.1,1.21.5", "1.21.5,1.21.1"})
+    @CsvSource({"1.21.5,26.3", "26.3,1.21.5", "1.21.1,1.21.5", "1.21.5,1.21.1",
+            "1.21.4,1.21.5", "1.21.5,1.21.4"})
     void exchangeThenBlockCrossVersionRecoveryEvenAfterConflictConsent(String from, String to) throws IOException {
         var sender = open(from);
         String sent = create(from, true);

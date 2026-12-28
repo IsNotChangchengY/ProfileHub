@@ -25,7 +25,8 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"1.21.1,3955,fabric", "1.21.1,3955,forge", "1.21.1,3955,neoforge"})
+    @CsvSource({"1.21.1,3955,fabric", "1.21.1,3955,forge", "1.21.1,3955,neoforge",
+            "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge"})
     void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
         var env = environment(mc, loader);
         assertTrue(env.knownTarget());
@@ -76,7 +77,7 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.21.1"})
+    @ValueSource(strings = {"1.21.1", "1.21.4"})
     void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
         var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
         var file = Files.writeString(temp.resolve("bad.json"), """
