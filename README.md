@@ -56,7 +56,7 @@ python3 scripts/verify_jars.py --stage
 python3 -m unittest discover -s scripts -v
 ```
 
-具体版本与验收步骤见[开发进度](docs/README.md)和[迁移方案](docs/architectury-migration.md)。26.3 的 JDK 25 独立构建和检查见[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)，后续计划见 [P9 多版本开发路线](docs/multi-version.md)。
+具体版本与验收步骤见[开发进度](docs/README.md)和[迁移方案](docs/architectury-migration.md)。1.21 至 1.21.4 的[分版构建](docs/build-and-delivery.md#mv-3-早期版本复核)和[实测范围](docs/mv-3.md)仅供开发验证。26.3 的 JDK 25 独立构建和检查见[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)，后续计划见 [P9 多版本开发路线](docs/multi-version.md)。
 
 ## 许可证
 

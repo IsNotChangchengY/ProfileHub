@@ -67,6 +67,33 @@ python3 scripts/verify_26_3.py --check-dir versions/26.3/build/delivery
 
 MV-2 起，26.3 复用选择模型和两份确认页。试验包检查验证比较、勾选、环境重采与成功退出分支，拒绝从预览直接写入、旧版全量加载、删除及绕过确认页执行事务。运行 `python3 scripts/verify_26_3_test.py -v` 复核反例。26.3 的独立暂存目录仍不参与分支上传或发布。
 
+## MV-3 早期版本复核
+
+在根目录用 JDK 21 和原 Wrapper。精确选择目标，勿与标签命令混用。依赖和实测边界见 [MV-3 记录](mv-3.md)。保留原 1.21.5 四模块命令及 26.3 独立工程。
+
+```sh
+sh gradlew -p core test
+sh gradlew :common:test :fabric:build :forge:build :neoforge:build
+python3 scripts/verify_jars.py --stage
+python3 -m unittest discover -s scripts -v
+for mc in 1.21.1 1.21.4 1.21 1.21.2 1.21.3; do
+    set -- :common:test :fabric:build
+    case "$mc" in
+        1.21.1|1.21.4) set -- "$@" :forge:build :neoforge:build ;;
+    esac
+    sh gradlew --max-workers=2 -Pearly="$mc" "$@" || exit 1
+    python3 scripts/verify_early.py "$mc" || exit 1
+    delivery="build/early/$mc/delivery"
+    (cd "$delivery" && sha256sum --strict --check SHA256SUMS) || exit 1
+    python3 scripts/verify_early.py "$mc" --check-dir "$delivery" || exit 1
+done
+python3 scripts/verify_early_test.py -v
+```
+
+- [目标参数](../versions/early)只在指定 `-Pearly` 时生效。三端目标可用 `-PearlyFabricOnly` 配合 `:common:test :fabric:build` 只配置 Fabric。该轮不能代替三端交付检查。不要加 `--configure-on-demand`。缓存齐备可加 `--offline --rerun-tasks`。
+- 原始产物在 `<平台>/build/early/<游戏版本>/libs/`，JUnit 在 `common/build/early/<游戏版本>/test-results/test/`。[专用检查](../scripts/verify_early.py)核对该版本的报告、游戏版本、平台、元数据、资源格式、字节码和归档，再替换该目标的专用暂存目录。复核目录时要求精确文件集合和严格摘要。单独运行[反例](../scripts/verify_early_test.py)需先有 1.21.5 与 1.21.1 的 Forge 包。
+- 1.21 至 1.21.3 使用私有 Gson。确认最终包包含归档白名单内的 `org/profilehub/internal/gson/`、`LICENSE-Gson` 和 `NOTICE-Gson`，不应有 `com/google/gson/` 或独立依赖包。1.21.4 不需要私有副本。试验目标不加入原 Actions 的标签或分支交付。
+
 ## GitHub Actions
 
 [ProfileHub build](https://github.com/IsNotChangchengY/ProfileHub/actions/workflows/build.yml) 监听推送到 `refactor/architectury-1.21.5`、`main` 及以它们为目标的 `pull_request`。只有包含该工作流的版本才能执行。PR 默认检出 GitHub 的合并测试提交。支持 [`workflow_dispatch`](https://docs.github.com/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow)，但 GitHub 要求工作流已存在于默认分支，届时可在 Actions 页面选择分支手动运行。

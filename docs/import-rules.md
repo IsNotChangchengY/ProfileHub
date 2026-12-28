@@ -19,7 +19,7 @@
 ## MV-2 双版本规则
 
 - 七分类仍不携带游戏版本。导出的 71 键和 68 键分别是 1.21.5 与 26.3 样本的读取结果，不能用键数猜测来源。26.3 导出排除残留的 `graphicsMode`、`rawMouseInput` 和 `touchscreen`。不把 `graphicsMode` 和 `graphicsPreset` 互转，不导入 `soundCategory_ui`、图形后端或独占全屏。
-- 预览及最终确认从游戏重新读取运行版本、平台、模组和设备能力。原版目标仅识别精确的 1.21.5 与 26.3 及三个既有加载器。若 `options.txt` 存在 `version`，须唯一且分别为 4325、5023。数据版本不能替代运行版本。保留 1.21.5 的 71 键独立测试和 SI-5 模组组合。
+- 预览及最终确认从游戏重新读取运行版本、平台、模组和设备能力。MV-2 首批目标为精确的 1.21.5 与 26.3 及三个既有加载器。若 `options.txt` 存在 `version`，须唯一且分别为 4325、5023。数据版本不能替代运行版本。保留 1.21.5 的 71 键独立测试和 SI-5 模组组合。
 - 26.3 试验包只为下表 **20 个键** 启用比较与选择。类型、范围和推荐策略沿用下文对应条目。来源和当前值都要合法。即使点「全部选择」，其他项也保持本地。字幕、天空闪光等含义待查，模组适配均未开放。字段规则通过测试不代表每项均做过客户端实测。
 
 | 26.3 目标字段 | 策略和额外限制 |
@@ -30,9 +30,23 @@
 
 [逐键反例](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java) · [双向与恢复测试](../common/src/test/java/org/profilehub/importer/MultiVersionTest.java) · [代表实例记录](compatibility.md#mv-2-版本识别与配置规则)
 
+## MV-3 早期目标
+
+| 运行版本 | 可用加载器 | 数据版本 | 严格 JSON |
+| --- | --- | --- | --- |
+| 1.21 | Fabric | 3953 | 私有 Gson 2.11.0 |
+| 1.21.1 | Fabric、Forge、NeoForge | 3955 | 私有 Gson 2.11.0 |
+| 1.21.2 | Fabric | 4080 | 私有 Gson 2.11.0 |
+| 1.21.3 | Fabric | 4082 | 私有 Gson 2.11.0 |
+| 1.21.4 | Fabric、Forge、NeoForge | 4189 | 游戏自带 Gson 2.11.0 |
+
+- 以实际运行版本及加载器的精确组合为准。存在磁盘 `version` 时只接受唯一且匹配的值。运行版本未知、预发布版、平台不符、数据版本冲突均不得据此生成可写差异。保持七分类来源版本未知。
+- [五份原版样本](../common/src/test/resources/early)各含数据版本和 71 键。[逐键测试](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java)按下文 1.21.5 的分类、类型、范围和推荐规则逐版验证两侧的合法值及反例。目标须已有该键，能力未知继续跳过，`highContrast` 仍受保护。客户端实测项见 [MV-3 记录](mv-3.md)。
+- 早期版本只开放原版选择性导入，隐藏旧版全量加载入口，保留底层拒绝。所有模组叶子均不可写。事务只在原运行版本和原实例恢复，旧清单可核对，缺版本禁止恢复。参见[目标与隔离测试](../common/src/test/java/org/profilehub/importer/EarlyVersionTest.java)。
+
 ## SI-1 实现边界
 
-- `ImportEnvironment` 的目标游戏版本须为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。
+- `ImportEnvironment` 在 SI-1 的目标游戏版本为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。
 - `availableValues` 使用原键名和可用值集合。提供 `lang`、解码后的 `soundDevice`、`graphicsMode`、`narrator`、非零 `guiScale` 档位以及 `directionalAudio`、`rawMouseInput`、`touchscreen` 的可用布尔值。缺少集合为 `UNKNOWN_CAPABILITY`，值不在集合为 `UNAVAILABLE`。默认设备可用时明确加入空串。两侧都须通过，不能用配置自身推断环境能力。
 - SI-2 从客户端查询语言表、实际的视距与模拟距离范围、窗口支持的缩放、显卡警告、朗读者和原始鼠标输入。仅当枚举到音频设备时加入默认设备。触屏与定向音频的设置值无法证明硬件支持，保留未知。打开预览不切换设备，不修改原版选项。SI-3 在最终确认时重新采集，能力变化则作废原计划。
 - 对 Loom 的 1.21.5 Mojang 映射合并包执行 `javap -p -c -v -classpath <jar> net.minecraft.client.Options`。查找 `options.accessibility.high_contrast` 对应回调，可见对 `high_contrast` 调用 `PackRepository.addPack`、`removePack` 及 `updateResourcePacks`，因此按资源包保护规则禁用。查找 `options.framerateLimit` 可见滑块范围 1–26 和乘除 10 的转换，故只接受 10 的倍数。

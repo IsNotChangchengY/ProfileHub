@@ -536,3 +536,17 @@ Debian 13 x86_64，2 个可用处理器，8 GiB，Python 3.12.14。[双版本复
 - 另取 A 的撤销前副本，仅从副本清单中移除 `minecraftVersion` 字段以模拟旧格式，同路径仍运行 1.21.5。即使当前文件与导入后摘要一致，结果页也显示「Minecraft 未知」，撤销禁用。原件、清单、选项和配置库逐字节未变。三次试验后分别放回临时原实例，复核撤销结果。
 
 **未测与后续**　只覆盖上述菜单流程和具体选择，未逐项实测全部 20 键。七分类未记录来源游戏版本，1.21.5 仍按自己的既有规则判断，不能由同名键推定跨版效果相同。26.3 未开放删除、旧版全量加载或模组应用。仅准备部分菜单资源，日志中有可选资源包元数据缺失、账号服务及 Realms 请求失败。未测联机、Windows、真实整合包、实体音频、触屏、其他缩放及本轮真实模组。只读目标、回滚和未完成事务沿用自动化覆盖。本轮未重跑四个 Forge、NeoForge 客户端。保留 SI-6 早期窗口异常记录。下一步按 [MV-3](multi-version.md#mv-3-交接)从 1.21.1 的严格解析隔离开始，26.3 三端完整适配留在 MV-5。
+
+### MV-3 较早的 1.21 版本
+
+**2026-12-28，2.0.0 分支开发验证。** 从 [a7df792](https://github.com/IsNotChangchengY/ProfileHub/commit/a7df792) 和 [Actions #18](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/52046400654) 开始。先在 [2e28237](https://github.com/IsNotChangchengY/ProfileHub/commit/2e28237) 隔离严格 JSON。仅 1.21 至 1.21.3 使用重定位的 Gson 2.11.0，游戏保留 2.10.1。未经核实的模组、旧版全量加载和跨版本恢复仍被拦截。逐个成品的 SHA-256、依赖、操作、故障、原件摘要与重建差异见 [MV-3 实测明细](mv-3.md)。
+
+| 验证顺序 | 环境与数据版本 | 结论 |
+| --- | --- | --- |
+| [1c28fea](https://github.com/IsNotChangchengY/ProfileHub/commit/1c28fea) | 1.21.1，3955 | Fabric、Forge、NeoForge 三端通过。旧滚动接口独立适配，Forge 一次观察工具超时，原包重试通过 |
+| [5d9c0d1](https://github.com/IsNotChangchengY/ProfileHub/commit/5d9c0d1) | 1.21.4，4189 | 三端通过。使用宿主 Gson 2.11.0，Forge 资源格式 46 |
+| [dcd16c3](https://github.com/IsNotChangchengY/ProfileHub/commit/dcd16c3) | 1.21、1.21.2、1.21.3，3953、4080、4082 | 各自 Fabric 通过。1.21.2、1.21.3 试编译发现仍需早期滚动接口。1.21.2 同名保存的首次核对过早，等待实际写完重跑通过 |
+
+**复现**　Debian 13 x86_64、OpenJDK 21.0.13、Gradle 9.6.1、Loom 1.17.495。按[构建手册](build-and-delivery.md#mv-3-早期版本复核)逐版运行 `-Pearly=<精确版本>`、`python3 scripts/verify_early.py <版本>`、严格 SHA-256 和目录复核。9 组各做七分类互读、引导、唯一标题入口、三种窗口与缩放、分页、详情、保存、删除、来源变化和只读故障。分阶段实测九端从 1.21.5 接收配置，推荐音乐和自动跳跃并加选亮度，保留视距与帧率。重启、原版保存、重新导出、冲突撤销、再重启后原件一致。九组各在首次替换后注入历史变化，均回滚到原件且未退出，另测未完成事务阻断。五版 Fabric 各回传至独立的 1.21.5 Fabric，只改帧率，保留视距。升级、降级、旧清单共 15 份副本均阻止整份恢复。真实 Mod Menu 五组、Sodium 两组均发现模组差异且未写入。
+
+**复核与边界**　该代码提交上六个 1.21 版本各 502 项 JUnit，两套 JDK 各 488 项核心测试。1.21.5、早期隔离和 26.3 的 Python 测试分别通过 18、3、8 项。26.3 三端仍为试验构建。分支 Actions 只检查 1.21.5，未扩大常规交付。尚未实测 Windows、联机、完整整合包、实体音频和触屏。SI-6 的 NeoForge 早期窗口异常继续追踪。下一步按 [MV-4](multi-version.md#mv-4-交接)先做 1.21.8 三端，再做 1.21.11 三端。
