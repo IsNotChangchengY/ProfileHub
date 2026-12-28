@@ -146,8 +146,23 @@ class VanillaRulesTest {
     @MethodSource("examples")
     void checksBothSidesAndRecommendations(String category, String key, String low, String high,
                                             String below, String above, String policy) throws IOException {
-        var changed = compare(category, key, low, high, KNOWN);
-        var same = compare(category, key, low, low, KNOWN);
+        checkRule(category, key, low, high, below, above, policy, KNOWN);
+    }
+
+    @ParameterizedTest(name = "MV-3 {0}.{1}")
+    @MethodSource("examples")
+    void earlyTargetsPreserveTheVerifiedRules(String category, String key, String low, String high,
+                                              String below, String above, String policy) throws IOException {
+        for (var version : List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4")) {
+            var env = new ImportEnvironment(version, "fabric", Set.of(), 32, 16, KNOWN.availableValues());
+            checkRule(category, key, low, high, below, above, policy, env);
+        }
+    }
+
+    private void checkRule(String category, String key, String low, String high, String below, String above,
+                           String policy, ImportEnvironment env) throws IOException {
+        var changed = compare(category, key, low, high, env);
+        var same = compare(category, key, low, low, env);
         assertFalse(same.defaultSelected());
         if (policy.equals("blocked")) {
             assertEquals(PROTECTED_KEY, changed.skipReason());
@@ -160,8 +175,8 @@ class VanillaRulesTest {
                     changed.risk());
         }
         for (String invalid : List.of(below, above)) {
-            var source = compare(category, key, low, invalid, KNOWN);
-            var target = compare(category, key, invalid, high, KNOWN);
+            var source = compare(category, key, low, invalid, env);
+            var target = compare(category, key, invalid, high, env);
             assertEquals(UNSUPPORTED, source.status());
             assertEquals(UNSUPPORTED, target.status());
             assertNotNull(source.skipReason());

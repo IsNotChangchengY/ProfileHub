@@ -7,7 +7,10 @@ from tempfile import TemporaryDirectory
 
 import verify_jars as jars
 
-TARGETS = {"1.21.1": ("52.1.22", "21.1.268"), "1.21.4": ("54.1.22", "21.4.161")}
+TARGETS = {
+    "1.21.1": ("52.1.22", "21.1.268"), "1.21.4": ("54.1.22", "21.4.161"),
+    "1.21": None, "1.21.2": None, "1.21.3": None,
+}
 
 
 def inspect(mc, output=None):

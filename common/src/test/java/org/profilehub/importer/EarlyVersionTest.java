@@ -20,19 +20,24 @@ class EarlyVersionTest {
     @TempDir Path temp;
 
     private static ImportEnvironment environment(String mc, String loader) {
-        return new ImportEnvironment(mc, loader, Set.of("modmenu"), 16, 12,
-                Map.of("lang", Set.of("en_us")), Map.of("modmenu", "14.0.2"), 4);
+        var mods = Map.of("modmenu", "14.0.2", "sodium", "0.6.13+mc1.21.5",
+                loader.equals("fabric") ? "sodium-extra" : "sodium_extra", "0.6.3+mc1.21.5");
+        return new ImportEnvironment(mc, loader, mods.keySet(), 16, 12,
+                Map.of("lang", Set.of("en_us")), mods, 4);
     }
 
     @ParameterizedTest
     @CsvSource({"1.21.1,3955,fabric", "1.21.1,3955,forge", "1.21.1,3955,neoforge",
-            "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge"})
+            "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge",
+            "1.21,3953,fabric", "1.21.2,4080,fabric", "1.21.3,4082,fabric"})
     void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
         var env = environment(mc, loader);
         assertTrue(env.knownTarget());
         assertFalse(environment(mc + "-pre1", loader).knownTarget());
         assertFalse(environment(mc, "other").knownTarget());
-        assertFalse(ModAdapter.MENU.supported(env));
+        for (var adapter : ModAdapter.values()) {
+            assertFalse(adapter.supported(env), adapter.name());
+        }
         Path game = Files.createDirectory(temp.resolve("game"));
         Path options = game.resolve("options.txt");
         try (var sample = getClass().getResourceAsStream("/early/" + mc + ".txt")) {
@@ -77,7 +82,14 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.21.1", "1.21.4"})
+    @ValueSource(strings = {"1.21", "1.21.2", "1.21.3"})
+    void fabricOnlyTargetsCannotBeUsedOnOtherLoaders(String mc) {
+        assertFalse(environment(mc, "forge").knownTarget());
+        assertFalse(environment(mc, "neoforge").knownTarget());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4"})
     void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
         var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
         var file = Files.writeString(temp.resolve("bad.json"), """

@@ -3,7 +3,8 @@ package org.profilehub.importer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.profilehub.file.ProfileFiles;
 
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.profilehub.importer.ImportResult.Status.NOT_WRITTEN;
@@ -30,7 +32,10 @@ class MultiVersionTest {
 
     private static String dataVersion(String version) {
         return switch (version) {
+            case "1.21" -> "3953";
             case "1.21.1" -> "3955";
+            case "1.21.2" -> "4080";
+            case "1.21.3" -> "4082";
             case "1.21.4" -> "4189";
             case "1.21.5" -> "4325";
             default -> throw new IllegalArgumentException(version);
@@ -72,9 +77,14 @@ class MultiVersionTest {
         return new ImportPlan(comparison, comparison.differences().stream().filter(OptionDiff::defaultSelected).toList());
     }
 
+    static Stream<Arguments> directions() {
+        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "26.3");
+        return versions.stream().flatMap(from -> versions.stream().filter(to -> !from.equals(to))
+                .map(to -> Arguments.of(from, to)));
+    }
+
     @ParameterizedTest
-    @CsvSource({"1.21.5,26.3", "26.3,1.21.5", "1.21.1,1.21.5", "1.21.5,1.21.1",
-            "1.21.4,1.21.5", "1.21.5,1.21.4"})
+    @MethodSource("directions")
     void exchangeThenBlockCrossVersionRecoveryEvenAfterConflictConsent(String from, String to) throws IOException {
         var sender = open(from);
         String sent = create(from, true);

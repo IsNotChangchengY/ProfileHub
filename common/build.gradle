@@ -40,6 +40,6 @@ if (rootProject.findProject(':privateGson')) {
     }
 }
 
-// 1.21 和 1.21.1 的滚动方法是 protected，列表接口也与新版不同。
-sourceSets.main.java.srcDir(minecraft_version in ['1.21', '1.21.1']
+// 1.21 至 1.21.3 的滚动方法是 protected，列表接口也与新版不同。
+sourceSets.main.java.srcDir(minecraft_version in ['1.21', '1.21.1', '1.21.2', '1.21.3']
         ? 'src/scroll-1.21/java' : 'src/scroll/java')
