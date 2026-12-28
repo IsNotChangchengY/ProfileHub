@@ -10,4 +10,28 @@ pluginManagement {
 }
 
 rootProject.name = 'ProfileHub'
-include 'common', 'fabric', 'forge', 'neoforge'
+include 'common', 'fabric'
+
+// 早期目标显式选择。默认构建和标签交付仍只处理 1.21.5。
+if (providers.gradleProperty('early').isPresent()) {
+    def mc = providers.gradleProperty('early').get()
+    if (!(mc ==~ /1\.21(\.[1-4])?/) || !file("versions/early/${mc}.properties").isFile()) {
+        throw new GradleException("没有该早期版本的构建配置：${mc}")
+    }
+    def target = new Properties()
+    file("versions/early/${mc}.properties").withInputStream { target.load(it) }
+    target.minecraft_version = mc
+    if (target.private_gson.toBoolean()) {
+        include 'privateGson'
+        project(':privateGson').projectDir = file('versions/early/gson')
+    }
+    if (target.forge_version && !providers.gradleProperty('earlyFabricOnly').isPresent()) include 'forge', 'neoforge'
+    gradle.projectsLoaded {
+        gradle.rootProject.allprojects { p ->
+            target.each { k, v -> p.ext.set(k, v) }
+            p.layout.buildDirectory = p.file("build/early/${mc}")
+        }
+    }
+} else {
+    include 'forge', 'neoforge'
+}

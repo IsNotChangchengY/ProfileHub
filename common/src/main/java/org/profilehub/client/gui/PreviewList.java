@@ -51,7 +51,7 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
         for (int i = 0; i < state.size(); i++) {
             addEntry(new Entry(i));
         }
-        refreshScrollAmount();
+        ScrollText.refresh(this);
         if (state.size() > 0) {
             Entry entry = getEntry(state.cursor());
             setSelected(entry);

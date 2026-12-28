@@ -25,6 +25,9 @@ processResources {
         forge_version: forge_version,
         neoforge_version: neoforge_version
     ]
+    def pack = project.findProperty("resource_format") ?: "55"
+    inputs.property("resource_format", pack)
+    filesMatching("pack.mcmeta") { expand(resource_format: pack) }
     inputs.properties(versions)
     filteringCharset = 'UTF-8'
     filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
@@ -42,4 +45,19 @@ jar {
 
 remapJar {
     archiveFileName = "ProfileHub-${project.version}+mc${minecraft_version}-${project.name}.jar"
+}
+
+if (rootProject.findProject(':privateGson')) {
+    def gson = project(':privateGson').tasks.named('shadowJar')
+    dependencies {
+        implementation files(gson)
+    }
+    jar {
+        dependsOn gson
+        from({ zipTree(gson.get().archiveFile) }) { include 'org/profilehub/internal/gson/**' }
+        from(rootProject.file('versions/early/gson')) {
+            include 'LICENSE', 'NOTICE'
+            rename { it + '-Gson' }
+        }
+    }
 }

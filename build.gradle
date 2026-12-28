@@ -4,11 +4,14 @@ plugins {
     id 'dev.architectury.loom' version "${architectury_loom_version}" apply false
 }
 
+if (hasProperty("early") && minecraft_version != early) throw new GradleException("早期目标与映射版本不符")
+
 architectury {
     minecraft = minecraft_version
 }
 
 subprojects {
+    if (name == 'privateGson') return
     apply plugin: 'java'
     apply plugin: 'dev.architectury.loom'
     apply plugin: 'architectury-plugin'

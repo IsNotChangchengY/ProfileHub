@@ -1,0 +1,4 @@
+Gson 2.11.0 (https://github.com/google/gson)
+Copyright 2008 Google Inc.
+Licensed under the Apache License, Version 2.0 (see LICENSE-Gson).
+ProfileHub relocates com.google.gson to org.profilehub.internal.gson.

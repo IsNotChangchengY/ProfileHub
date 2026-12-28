@@ -36,7 +36,7 @@ RESTORE = "org/profilehub/importer/ImportService.restore:"
 SELECTIVE = "org/profilehub/importer/ImportService.apply:"
 SCREENS = PREVIEW_CLASSES | {CONFIRM, CONFIRM + "$1", RESTORE_CONFIRM, RESTORE_CONFIRM + "$1"} | {
     f"{GUI}/{name}" for name in (
-        "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
+        "ScrollText", "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
     )
 }
@@ -99,7 +99,8 @@ def verify_metadata(jar, platform, entry, props):
             check(data["clientSideOnly"], "Forge 客户端声明")
             check("pack.mcmeta" in jar.namelist(), "Forge 缺少资源包元数据")
             pack = json.loads(jar.read("pack.mcmeta"))["pack"]
-            check(pack.get("pack_format") == 55 and pack.get("description"), "Forge 1.21.5 资源包声明")
+            formats = {"1.21.1": 34, "1.21.4": 46, "1.21.5": 55}
+            check(pack.get("pack_format") == formats[mc] and pack.get("description"), f"Forge {mc} 资源包声明")
             manifest = jar.read("META-INF/MANIFEST.MF").decode().splitlines()
             check(f"MixinConfigs: {MIXINS}" in manifest, "Forge Mixin 清单")
         else:
@@ -151,12 +152,13 @@ def filename_for(platform, props):
     return f"ProfileHub-{props['mod_version']}+mc{props['minecraft_version']}-{platform}.jar"
 
 
-def check_contents(files, platform, metadata, entry, *, screens=SCREENS):
+def check_contents(files, platform, metadata, entry, *, screens=SCREENS, extra_files=()):
     classes = {CLIENT, GUIDE, TITLE, entry} | CONFIG_CLASSES | screens
     allowed = {"META-INF/MANIFEST.MF", "LICENSE", ICON, MIXINS, metadata}
     if platform == "forge":
         classes.add(entry + "$Client")
         allowed.add("pack.mcmeta")
+    allowed.update(extra_files)
     allowed.update(cls + ".class" for cls in classes)
     # 只允许上述文件及其父目录，避免把日志、嵌套 JAR 或测试类一起交付。
     directories = {str(d) + "/" for f in allowed for d in PurePosixPath(f).parents if d.parts}
@@ -233,7 +235,22 @@ def verify_exit(confirm, cls, callback, preparation, operation, stop):
           and int(guard[1]) > int(exit_call[1]), f"{cls} 必须核对计划且仅在写入成功后退出")
 
 
-def verify(platform, props, path):
+def verify_private_gson(jar):
+    # 锁定 Shadow 9.4.3 重定位并经 Loom 处理的 Gson 2.11.0。顺序、压缩和时间戳不影响结果。
+    names = sorted(n for n in jar.namelist() if n.startswith("org/profilehub/internal/gson/") and n.endswith(".class"))
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(name.encode() + b"\0" + hashlib.sha256(jar.read(name)).digest())
+    check(digest.hexdigest() == "1ebe0b21dbbcba8c496c0c9f2ce845e56a5e27d14a66d4fbea70615b395ccd6c",
+          "私有 Gson 缺失、被修改或包含额外类")
+    for name in ("LICENSE", "NOTICE"):
+        entry = name + "-Gson"
+        check(jar.read(entry) == (ROOT / "versions/early/gson" / name).read_bytes(), f"{entry} 不一致")
+        names.append(entry)
+    return names
+
+
+def verify(platform, props, path, *, private_gson=False):
     name, metadata, loader = PLATFORMS[platform]
     entry = f"org/profilehub/{platform}/ProfileHub{name}"
     filename = filename_for(platform, props)
@@ -245,7 +262,8 @@ def verify(platform, props, path):
         check("architectury.common.json" not in files, "含公共模块元数据")
         check(not any(f.startswith("architectury_inject_") for f in files), "含随机命名的平台注入类")
         check([m for _, m, _ in PLATFORMS.values() if m in files] == [metadata], "平台元数据混用")
-        expected = check_contents(files, platform, metadata, entry)
+        extras = verify_private_gson(jar) if private_gson else ()
+        expected = check_contents(files, platform, metadata, entry, extra_files=extras)
         verify_metadata(jar, platform, entry, props)
         check(jar.read("LICENSE") == (ROOT / "LICENSE").read_bytes(), "许可文件不一致")
         check(jar.read(ICON).startswith(b"\x89PNG\r\n\x1a\n"), "无效图标")
@@ -255,6 +273,9 @@ def verify(platform, props, path):
         classes = {cls: jar.read(cls + ".class") for cls in expected}
         for cls, bytecode in classes.items():
             check(bytecode.startswith(b"\xca\xfe\xba\xbe\x00\x00\x00\x41"), f"{cls} 不是 Java 21 类文件")
+            if private_gson:
+                check(b"com/google/gson" not in bytecode and b"com.google.gson" not in bytecode,
+                      f"{cls} 仍引用宿主 Gson")
             check(b"dev/architectury/" not in bytecode, f"{cls} 不应引用 Architectury API")
             if cls in CONFIG_CLASSES or cls in PREVIEW_MODELS or cls == GUIDE:
                 check(b"net/minecraft/" not in bytecode, f"{cls} 不应引用游戏类")

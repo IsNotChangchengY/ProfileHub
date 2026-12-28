@@ -1,7 +1,7 @@
 architectury {
     // 加载器使用原生入口，公共代码不使用 Architectury 的平台注入。
     injectInjectables = false
-    common(['fabric', 'forge', 'neoforge'])
+    common(rootProject.findProject(':forge') ? ['fabric', 'forge', 'neoforge'] : ['fabric'])
 }
 
 dependencies {
@@ -17,5 +17,29 @@ test {
     useJUnitPlatform()
     // 隔离游戏依赖生成的日志和共享配置目录。
     workingDir temporaryDir
+    environment "HOME", temporaryDir.absolutePath
     systemProperty 'user.home', temporaryDir.absolutePath
 }
+
+if (rootProject.findProject(':privateGson')) {
+    evaluationDependsOn(':privateGson')
+    def gson = project(':privateGson').tasks.named('shadowJar')
+    dependencies {
+        implementation files(gson)
+    }
+
+    // 只对本模组和对应测试的源码副本重定位，保留游戏及各加载器的 Gson。
+    [sourceSets.main, sourceSets.test].each { sources ->
+        def isolated = tasks.register("isolate${sources.name.capitalize()}Json", Sync) {
+            from "src/${sources.name}/java"
+            into layout.buildDirectory.dir("generated/isolated/${sources.name}")
+            filteringCharset = 'UTF-8'
+            filter { line -> line.replace('com.google.gson', 'org.profilehub.internal.gson') }
+        }
+        sources.java.setSrcDirs([isolated])
+    }
+}
+
+// 1.21 和 1.21.1 的滚动方法是 protected，列表接口也与新版不同。
+sourceSets.main.java.srcDir(minecraft_version in ['1.21', '1.21.1']
+        ? 'src/scroll-1.21/java' : 'src/scroll/java')
