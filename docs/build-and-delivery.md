@@ -94,6 +94,27 @@ python3 scripts/verify_early_test.py -v
 - 原始产物在 `<平台>/build/early/<游戏版本>/libs/`，JUnit 在 `common/build/early/<游戏版本>/test-results/test/`。[专用检查](../scripts/verify_early.py)核对该版本的报告、游戏版本、平台、元数据、资源格式、字节码和归档，再替换该目标的专用暂存目录。复核目录时要求精确文件集合和严格摘要。单独运行[反例](../scripts/verify_early_test.py)需先有 1.21.5 与 1.21.1 的 Forge 包。
 - 1.21 至 1.21.3 使用私有 Gson。确认最终包包含归档白名单内的 `org/profilehub/internal/gson/`、`LICENSE-Gson` 和 `NOTICE-Gson`，不应有 `com/google/gson/` 或独立依赖包。1.21.4 不需要私有副本。试验目标不加入原 Actions 的标签或分支交付。
 
+## MV-4 较新版本复核
+
+使用 JDK 21 和根目录 Gradle Wrapper。选择一个精确游戏版本，一次构建四模块。不得与 `-Pearly` 混用。常规命令仍只整理 1.21.5 三端，单独的目标产物和测试报告位于各模块的 `build/recent/<游戏版本>/`。
+
+```sh
+set -e
+sh gradlew -p core test
+for mc in 1.21.8 1.21.11; do
+    sh gradlew --max-workers=2 -Precent="$mc" :common:test :fabric:build :forge:build :neoforge:build
+    python3 scripts/verify_recent.py "$mc"
+    delivery="build/recent/$mc/delivery"
+    (cd "$delivery" && sha256sum --strict --check SHA256SUMS)
+    python3 scripts/verify_recent.py "$mc" --check-dir "$delivery"
+done
+python3 scripts/verify_recent_test.py -v
+```
+
+[目标配置](../versions/recent)固定游戏和依赖。按目标映射编译版本读取、提示与 Forge 结束事件。沿用宿主严格 Gson。专用检查复核三端元数据、事件总线、标题注入、列表边框和非空预览文字的实际调用描述符。1.21.8 使用旧式按键参数和资源包 64，1.21.11 使用事件对象、行内容坐标和资源包 75.0 的上下界。反例只改临时副本。依赖缓存齐备后可追加 `--offline --rerun-tasks`。不要把这些包放入常规交付目录或标签流程。
+
+**共享缓存时逐版串行执行。** Loom 的多版官方映射会使用同名的 `loom/mappings/layered+hash.40545` 坐标。若多个工作树并发构建不同游戏版本，须分别设置 `GRADLE_USER_HOME`。出现 `Minecraft.getInstance()` 缺失时，先对照同目标各平台 `mappings-base.tiny` 和实际命名包。若已串版，用空的专用 Gradle 用户目录重新构建。不要修改调用为混淆名。
+
 ## GitHub Actions
 
 [ProfileHub build](https://github.com/IsNotChangchengY/ProfileHub/actions/workflows/build.yml) 监听推送到 `refactor/architectury-1.21.5`、`main` 及以它们为目标的 `pull_request`。只有包含该工作流的版本才能执行。PR 默认检出 GitHub 的合并测试提交。支持 [`workflow_dispatch`](https://docs.github.com/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow)，但 GitHub 要求工作流已存在于默认分支，届时可在 Actions 页面选择分支手动运行。

@@ -4,7 +4,7 @@ ProfileHub 是一个纯客户端 Minecraft 模组。它把常用设置保存为 
 
 **玩家请下载 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)。** 已验证核心流程的游戏版本为 **Minecraft 1.21 至 1.21.5**。原发布包在 1.21.6 至 1.21.11 会出现界面崩溃，详见[兼容性记录](docs/compatibility.md)。
 
-**ProfileHub 2.0.0** 的分支下载和下方智能导入说明仅面向 Minecraft 1.21.5。26.3 的[开发试验包](docs/compatibility.md#mv-2-版本识别与配置规则)已开放部分原版设置的选择性导入和撤销，仅供隔离测试，尚未通过兼容验收。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与游戏版本和加载器匹配的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
+**ProfileHub 2.0.0** 的分支下载和下方智能导入说明仅面向 Minecraft 1.21.5。1.21.8 和 1.21.11 的[三端开发测试](docs/mv-4.md)仅供隔离复核，尚未发布。26.3 的[开发试验包](docs/compatibility.md#mv-2-版本识别与配置规则)已开放部分原版设置的选择性导入和撤销，仅供隔离测试，尚未通过兼容验收。正式发布后，请从 [Releases](https://github.com/IsNotChangchengY/ProfileHub/releases) 选择与游戏版本和加载器匹配的一个 JAR。各实例共享配置库，首次引导分别显示。跳过后仍可从标题界面点击 Profiles，详见[开发包下载、安装和校验方法](docs/build-and-delivery.md#下载复核与安装)及 [2.0 更新说明](.github/release-notes/v2.0.0.md)。
 
 ## 2.0.0 测试包的智能导入
 

@@ -44,6 +44,13 @@
 - [五份原版样本](../common/src/test/resources/early)各含数据版本和 71 键。[逐键测试](../common/src/test/java/org/profilehub/importer/VanillaRulesTest.java)按下文 1.21.5 的分类、类型、范围和推荐规则逐版验证两侧的合法值及反例。目标须已有该键，能力未知继续跳过，`highContrast` 仍受保护。客户端实测项见 [MV-3 记录](mv-3.md)。
 - 早期版本只开放原版选择性导入，隐藏旧版全量加载入口，保留底层拒绝。所有模组叶子均不可写。事务只在原运行版本和原实例恢复，旧清单可核对，缺版本禁止恢复。参见[目标与隔离测试](../common/src/test/java/org/profilehub/importer/EarlyVersionTest.java)。
 
+## MV-4 较新目标
+
+- 1.21.8 三端的选项数据版本为 4440，宿主 Gson 2.11.0。以[原版保存样本](../common/src/test/resources/recent/1.21.8.txt)的 71 键为基准，沿用 1.21.5 的逐键校验、能力限制和保护规则。新增的 `cloudRange`、`musicFrequency`、`showNowPlayingToast` 和按键 `key_key.quickActions` 均不导出、不导入。
+- 1.21.11 三端的选项数据版本为 4671，宿主 Gson 2.13.2。[原版保存样本](../common/src/test/resources/recent/1.21.11.txt)对应 70 个导出键。旧版残留的 `graphicsMode` 不导出，不尝试转换成 `graphicsPreset`。`rawMouseInput`、`touchscreen` 仍可读，禁用写入。新出现的 `soundCategory_ui`、图形预设和云距离仍留在本地。
+- 1.21.11 只开放上方 [MV-2 的 20 键](#mv-2-双版本规则)，对来源值与当前值分别验证类型、范围和本机能力。两种距离都必须满足磁盘唯一 `graphicsPreset:"custom"`、运行时预设为 `custom` 且未超出相应上限。确认时重新采集。缺失、重复、非法、内存与磁盘不符，均跳过距离。禁止为导入距离更改预设。
+- 保持旧七分类，来源版本未知。磁盘版本冲突或重复、运行平台或版本未经验证时拒绝写入。禁用旧版全量加载和模组写入，即使模组 ID、完整版本和 JSON 叶子与 1.21.5 白名单一致。参见[隔离测试](../common/src/test/java/org/profilehub/importer/RecentVersionTest.java)。
+
 ## SI-1 实现边界
 
 - `ImportEnvironment` 在 SI-1 的目标游戏版本为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。

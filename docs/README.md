@@ -4,9 +4,9 @@
 
 ## 当前交接点
 
-**[MV-3 较早的 1.21 版本](compatibility.md#mv-3-较早的-121-版本)已完成，下一步是 [MV-4 较新的 1.21 版本](multi-version.md#mv-4-交接)。** 已逐组实测 1.21.1、1.21.4 三端和 1.21、1.21.2、1.21.3 的 Fabric。五版均与 1.21.5 Fabric 双向传递。见[成品、失败复测与边界](mv-3.md)和[逐版构建](build-and-delivery.md#mv-3-早期版本复核)。接下来先 1.21.8 三端，再 1.21.11 三端。
+**[MV-4 较新的 1.21 版本](mv-4.md)已完成，下一步是 [MV-5 26.3 三端适配](multi-version.md#mv-5-交接)。** 在 [MV-3 九组](mv-3.md)之后，依次实测 1.21.8 和 1.21.11 的 Fabric、Forge、NeoForge 成品。两版分别与 1.21.5 Fabric 双向传递，覆盖非空详情、输入滚动、重启持久化、冲突撤销及跨版本恢复阻断。参见[较新目标规则](import-rules.md#mv-4-较新目标)和[六包复核](build-and-delivery.md#mv-4-较新版本复核)。
 
-1.21 至 1.21.3 使用私有 Gson，保留宿主依赖和严格解析。[早期目标](import-rules.md#mv-3-早期目标)只开放原版选择性导入。26.3 的[试验规则](import-rules.md#mv-2-双版本规则)保持 20 键限制。P1 至 P9 沿用 ProfileHub `2.0.0` 和 [27 组候选](multi-version.md#候选矩阵)。全部候选由同一提交构建并回归仍在 MV-7，MV-8 后进入发布候选验收（RC）。
+1.21 至 1.21.3 使用私有 Gson，保留宿主依赖和严格解析。[早期目标](import-rules.md#mv-3-早期目标)只开放原版选择性导入。1.21.11 与 26.3 的[试验规则](import-rules.md#mv-2-双版本规则)保持 20 键限制。P1 至 P9 沿用 ProfileHub `2.0.0` 和 [27 组候选](multi-version.md#候选矩阵)。全部候选由同一提交构建并回归仍在 MV-7，MV-8 后进入发布候选验收（RC）。
 
 下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，常规交付仅面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
@@ -28,7 +28,7 @@
 | P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 | P8 可选模组适配 | **SI-5 已完成** | `78453e1` 实现三个适配器及多文件事务，`7f803c8` 覆盖 T11、T12 和恢复故障。276 项 JUnit、18 项交付测试。Fabric 三项、NeoForge 两项通过[实测](compatibility.md#si-5-可选模组适配) |
 | P8 三端回归 | **SI-6 限定范围通过** | `4df5aa5` 修复共享配置删错文件及保存误写，`664679c` 补两条选择性互通测试。282 项 JUnit、18 项交付测试。见[三端成品与边界](compatibility.md#si-6-三端成品回归) |
-| P9 多版本兼容 | **MV-3 已完成，MV-4 待开发** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。[MV-1](compatibility.md#mv-1-公共核心与双版本构建)建立双版本构建。`cd70e37` 增加目标规则与恢复保护，`3d4966e` 接入 26.3 试验界面和检查。见 [MV-2 验收](compatibility.md#mv-2-版本识别与配置规则)、[MV-3 验收](mv-3.md)和[九阶段完成条件](multi-version.md#阶段与完成条件) |
+| P9 多版本兼容 | **MV-4 已完成，MV-5 待开发** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。[MV-1](compatibility.md#mv-1-公共核心与双版本构建)建立双版本构建。`cd70e37` 增加目标规则与恢复保护，`3d4966e` 接入 26.3 试验界面和检查。见 [MV-2 验收](compatibility.md#mv-2-版本识别与配置规则)、[MV-3 验收](mv-3.md)、[MV-4 验收](mv-4.md)和[九阶段完成条件](multi-version.md#阶段与完成条件) |
 
 ## P8 智能导入交接
 

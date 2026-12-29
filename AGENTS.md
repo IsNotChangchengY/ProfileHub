@@ -9,9 +9,9 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 3. [Architectury 迁移](docs/architectury-migration.md) 已完成 P7 自动构建与交付及 P8 智能导入的限定范围验收。P1 至 P9 同属 `2.0.0` 重构周期。P 编号只记录阶段，推进阶段时保持版本号不变。历史验收记录保留当时的文件名和校验值。请先读[交付手册](docs/build-and-delivery.md)和 [2.0 交付复核](docs/compatibility.md#20-交付复核)。
 4. 对外宣称支持某个游戏版本前，查阅 [兼容性记录与验收步骤](docs/compatibility.md)。P8 复核从[智能导入交接](docs/smart-import.md)、[字段规则](docs/import-rules.md)和[验收计划](docs/smart-import-testing.md)接手。SI-0 至 SI-6 是 P8 的子任务。
 
-**下一步是 [P9 的 MV-4 较新的 1.21 版本](docs/multi-version.md#mv-4-交接)。** 先在 `refactor/architectury-1.21.5` 核对分支、远端和工作区。读 [MV-3 实测](docs/mv-3.md)、[早期规则](docs/import-rules.md#mv-3-早期目标)、[MV-0 依赖](docs/mv-0.md#27-组依赖核对)和[历史失败位置](docs/compatibility.md#失败位置)。先完成 1.21.8 三端，再做 1.21.11 三端。复测标题入口、输入、滚动、边框、文字与非空详情，逐组合复核成品和七分类，每版与 1.21.5 双向实测。保持 2.0.0、现有构建、三加载器架构和 27 组候选。MV-8 后再进入 RC。
+**下一步是 [P9 的 MV-5 26.3 三端适配](docs/multi-version.md#mv-5-交接)。** 先查磁盘、`refactor/architectury-1.21.5` 的远端、工作区和分支 Actions。读 [MV-4 实测](docs/mv-4.md)、[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)、[MV-2 目标规则](docs/import-rules.md#mv-2-双版本规则)、[26.3 试验包](docs/compatibility.md#mv-2-版本识别与配置规则)与 [MV-0 依赖](docs/mv-0.md#27-组依赖核对)。用 JDK 25 核对三端成品、Forge 构建路径、界面、持久化、冲突撤销和失败保护。保留现有架构、2.0.0、27 组候选和五组模组规则。MV-8 后再进入 RC。
 
-**MV-3 边界**　较早 9 组已做分阶段成品验证，完整矩阵同一提交的验收在 MV-7。常规分支构建仍只交付 1.21.5 三端。26.3 试验包仅开放 20 个原版键，距离要求内存及磁盘预设均为自定义。保持旧七分类和旧清单可读，新事务记录游戏版本。版本不明或不匹配时不能生成撤销计划。早期版本与 26.3 禁止旧版全量加载和模组写入。
+**MV-4 边界**　1.21.x 的 18 组已有分阶段验证，完整矩阵同一提交验收在 MV-7。常规分支构建仍只交付 1.21.5 三端。1.21.8 导出 71 键。1.21.11 和 26.3 分别导出 70 和 68 键，仅开放 20 键，距离要求内存和磁盘预设均为自定义。旧七分类和旧清单仍可读，新事务记录游戏版本。版本不明或不匹配时不能生成撤销计划。仅 1.21.5 保留旧版全量加载入口和已核验的模组写入。
 
 **P8 约束**　SI-6 在 Minecraft 1.21.5 三端和五个可选模组组合内通过。复核[第 15 节](docs/smart-import.md#15-下次开发从这里开始)、[成品实测](docs/compatibility.md#si-6-三端成品回归)和[回归记录](docs/smart-import-testing.md#si-6-验收记录)。保持 2.0.0 和 `legacy-fabric/` 不变。联机、完整整合包、实体音频、触屏和一次 NeoForge 启动异常仍需独立复核。尚未授权合并、打标签或发布。
 
@@ -25,7 +25,7 @@ ProfileHub 是纯客户端 Minecraft 模组。玩家在不同整合包之间复�
 
 **发布须由维护者明确确认。** 分支构建仅供测试。推送新 `vX.Y.Z` 标签会公开发布三个 JAR，须事先准备对应的 `.github/release-notes/vX.Y.Z.md`。
 
-- 按[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)先用 JDK 21 运行 `sh gradlew -p core test`。Java 21 核心复用 `common/src` 的文件、解析、导入代码与测试。保留严格 JSON。1.21 至 1.21.3 用私有重定位的 Gson 2.11.0，不更换宿主依赖。按[早期版本复核](docs/build-and-delivery.md#mv-3-早期版本复核)构建和检查 9 个包。禁止打入探针或测试类。
+- 按[双版本复核](docs/build-and-delivery.md#mv-1-双版本复核)先用 JDK 21 运行 `sh gradlew -p core test`。Java 21 核心复用 `common/src` 的文件、解析、导入代码与测试。保留严格 JSON。1.21 至 1.21.3 用私有重定位的 Gson 2.11.0，不更换宿主依赖。按[早期版本复核](docs/build-and-delivery.md#mv-3-早期版本复核)构建和检查 9 个包。按[较新版本复核](docs/build-and-delivery.md#mv-4-较新版本复核)依次验证 1.21.8 和 1.21.11 六个包。不同目标共享 Gradle 用户目录时串行构建。禁止打入探针或测试类。
 - 1.21.5 构建使用 JDK 21（含 `javac` 和 `javap`）和仓库的 Gradle Wrapper。在根目录运行 `sh gradlew :common:test :fabric:build :forge:build :neoforge:build`。Windows 将 `sh gradlew` 换为 `.\gradlew.bat`。依赖齐备后可追加 `--offline --rerun-tasks`。
 - 用 `python3 scripts/verify_jars.py`（Python 3.11+）检查各平台 `build/libs/` 中的最终包。加 `--stage` 核对测试报告并整理交付目录，运行 `python3 -m unittest discover -s scripts -v` 检查交付逻辑。下载后用 `--check-dir <目录>` 复核。核对入口、元数据、公共类和 Mixin。新增打包类或资源时同步更新脚本的归档清单。标签构建的版本来自标签，按交付手册做本地演练。分别记录编译、静态检查和游戏内验证结果，指出未测试的部分。
 - 26.3 使用 JDK 25，在 `versions/26.3/` 运行 `java -jar gradle/wrapper/gradle-wrapper.jar :forge:build :fabric:build :neoforge:build`，包含 JDK 25 核心测试。回根目录运行 `python3 scripts/verify_26_3_test.py -v` 和 `python3 scripts/verify_26_3.py --stage`。分别复核两个交付目录的 `SHA256SUMS`。26.3 试验包不进 1.21.5 工作流或发布清单。
