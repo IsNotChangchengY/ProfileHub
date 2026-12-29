@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import org.profilehub.client.GameApi;
 import org.profilehub.client.gui.ProfileMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -37,7 +38,7 @@ public abstract class TitleScreenMixin extends Screen {
     @Inject(method = "render", at = @At("TAIL"))
     private void profilehub$onRender(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (profilehub$profiles != null && profilehub$profiles.isHovered()) {
-            graphics.renderTooltip(font, Component.literal("保存或加载个人配置"), mouseX, mouseY);
+            GameApi.tooltip(graphics, font, Component.literal("保存或加载个人配置"), mouseX, mouseY);
         }
     }
 }

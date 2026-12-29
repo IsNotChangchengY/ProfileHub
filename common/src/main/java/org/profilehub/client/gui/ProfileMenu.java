@@ -1,11 +1,11 @@
 package org.profilehub.client.gui;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.profilehub.client.GameApi;
 import org.profilehub.client.ProfileHubClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +41,7 @@ public final class ProfileMenu extends ProfileScreen {
         if (!legacy) {
             addSaveControls();
             addImportControls();
-            if ("1.21.5".equals(SharedConstants.getCurrentVersion().getName())) {
+            if ("1.21.5".equals(GameApi.version())) {
                 button("旧版加载…", width - 94, 3, 82, () -> minecraft.setScreen(new ProfileMenu(this, true)))
                         .setTooltip(Tooltip.create(Component.literal("独立的全量加载入口，不使用智能导入的选择。")));
             }

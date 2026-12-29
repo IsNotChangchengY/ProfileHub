@@ -12,26 +12,30 @@ pluginManagement {
 rootProject.name = 'ProfileHub'
 include 'common', 'fabric'
 
-// 早期目标显式选择。默认构建和标签交付仍只处理 1.21.5。
-if (providers.gradleProperty('early').isPresent()) {
-    def mc = providers.gradleProperty('early').get()
-    if (!(mc ==~ /1\.21(\.[1-4])?/) || !file("versions/early/${mc}.properties").isFile()) {
-        throw new GradleException("没有该早期版本的构建配置：${mc}")
-    }
+// 每次构建只加载一个精确目标。默认构建和标签交付仍只处理 1.21.5。
+def selected = ['early', 'recent'].findAll { providers.gradleProperty(it).isPresent() }
+if (selected.isEmpty()) {
+    include 'forge', 'neoforge'
+} else {
+    if (selected.size() != 1) throw new GradleException('不能同时选择 early 和 recent')
+    def group = selected.first()
+    def mc = providers.gradleProperty(group).get()
+    def supported = group == 'early' ? (mc ==~ /1\.21(\.[1-4])?/) : mc in ['1.21.8']
+    if (!supported) throw new GradleException("没有该版本的构建配置：${group}/${mc}")
     def target = new Properties()
-    file("versions/early/${mc}.properties").withInputStream { target.load(it) }
+    file("versions/${group}/${mc}.properties").withInputStream { target.load(it) }
     target.minecraft_version = mc
-    if (target.private_gson.toBoolean()) {
+    if (target.private_gson?.toBoolean()) {
         include 'privateGson'
         project(':privateGson').projectDir = file('versions/early/gson')
     }
-    if (target.forge_version && !providers.gradleProperty('earlyFabricOnly').isPresent()) include 'forge', 'neoforge'
+    if (target.forge_version && !(group == 'early' && providers.gradleProperty('earlyFabricOnly').isPresent())) {
+        include 'forge', 'neoforge'
+    }
     gradle.projectsLoaded {
         gradle.rootProject.allprojects { p ->
             target.each { k, v -> p.ext.set(k, v) }
-            p.layout.buildDirectory = p.file("build/early/${mc}")
+            p.layout.buildDirectory = p.file("build/${group}/${mc}")
         }
     }
-} else {
-    include 'forge', 'neoforge'
 }

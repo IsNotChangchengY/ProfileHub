@@ -29,6 +29,7 @@ class EarlyVersionTest {
     @ParameterizedTest
     @CsvSource({"1.21.1,3955,fabric", "1.21.1,3955,forge", "1.21.1,3955,neoforge",
             "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge",
+            "1.21.8,4440,fabric", "1.21.8,4440,forge", "1.21.8,4440,neoforge",
             "1.21,3953,fabric", "1.21.2,4080,fabric", "1.21.3,4082,fabric"})
     void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
         var env = environment(mc, loader);
@@ -40,7 +41,8 @@ class EarlyVersionTest {
         }
         Path game = Files.createDirectory(temp.resolve("game"));
         Path options = game.resolve("options.txt");
-        try (var sample = getClass().getResourceAsStream("/early/" + mc + ".txt")) {
+        String directory = mc.equals("1.21.8") ? "/recent/" : "/early/";
+        try (var sample = getClass().getResourceAsStream(directory + mc + ".txt")) {
             Files.copy(sample, options);
         }
         var original = Files.readString(options);
@@ -54,7 +56,7 @@ class EarlyVersionTest {
             assertEquals(pair[1], exported.all.get(pair[0]), pair[0]);
         });
         assertThrows(IOException.class, () -> files.apply(exported));
-        var desired = original.replace("autoJump:true", "autoJump:false");
+        var desired = original.replaceFirst("autoJump:(true|false)", "autoJump:" + original.contains("autoJump:false"));
         Files.writeString(options, desired);
         var preview = files.compare("export", env);
         assertTrue(preview.sourceVersion().isEmpty());
@@ -89,7 +91,7 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4"})
+    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8"})
     void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
         var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
         var file = Files.writeString(temp.resolve("bad.json"), """

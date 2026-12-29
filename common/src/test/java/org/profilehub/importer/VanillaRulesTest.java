@@ -149,11 +149,11 @@ class VanillaRulesTest {
         checkRule(category, key, low, high, below, above, policy, KNOWN);
     }
 
-    @ParameterizedTest(name = "MV-3 {0}.{1}")
+    @ParameterizedTest(name = "1.21.x {0}.{1}")
     @MethodSource("examples")
-    void earlyTargetsPreserveTheVerifiedRules(String category, String key, String low, String high,
+    void targetsWithGraphicsModePreserveTheVerifiedRules(String category, String key, String low, String high,
                                               String below, String above, String policy) throws IOException {
-        for (var version : List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4")) {
+        for (var version : List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8")) {
             var env = new ImportEnvironment(version, "fabric", Set.of(), 32, 16, KNOWN.availableValues());
             checkRule(category, key, low, high, below, above, policy, env);
         }

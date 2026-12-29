@@ -6,6 +6,8 @@ plugins {
 
 if (hasProperty("early") && minecraft_version != early) throw new GradleException("早期目标与映射版本不符")
 
+if (hasProperty("recent") && minecraft_version != recent) throw new GradleException("新目标与映射版本不符")
+
 architectury {
     minecraft = minecraft_version
 }

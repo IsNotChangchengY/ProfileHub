@@ -34,7 +34,9 @@ CONFIRM = f"{GUI}/ImportConfirmScreen"
 RESTORE_CONFIRM = f"{GUI}/RestoreConfirmScreen"
 RESTORE = "org/profilehub/importer/ImportService.restore:"
 SELECTIVE = "org/profilehub/importer/ImportService.apply:"
-SCREENS = PREVIEW_CLASSES | {CONFIRM, CONFIRM + "$1", RESTORE_CONFIRM, RESTORE_CONFIRM + "$1"} | {
+GAME_API = "org/profilehub/client/GameApi"
+RECENT = {"1.21.8"}
+SCREENS = PREVIEW_CLASSES | {GAME_API, CONFIRM, CONFIRM + "$1", RESTORE_CONFIRM, RESTORE_CONFIRM + "$1"} | {
     f"{GUI}/{name}" for name in (
         "ScrollText", "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
@@ -99,7 +101,7 @@ def verify_metadata(jar, platform, entry, props):
             check(data["clientSideOnly"], "Forge 客户端声明")
             check("pack.mcmeta" in jar.namelist(), "Forge 缺少资源包元数据")
             pack = json.loads(jar.read("pack.mcmeta"))["pack"]
-            formats = {"1.21.1": 34, "1.21.4": 46, "1.21.5": 55}
+            formats = {"1.21.1": 34, "1.21.4": 46, "1.21.5": 55, "1.21.8": 64}
             check(pack.get("pack_format") == formats[mc] and pack.get("description"), f"Forge {mc} 资源包声明")
             manifest = jar.read("META-INF/MANIFEST.MF").decode().splitlines()
             check(f"MixinConfigs: {MIXINS}" in manifest, "Forge Mixin 清单")
@@ -108,7 +110,7 @@ def verify_metadata(jar, platform, entry, props):
     check(mod["version"] == props["mod_version"] and license_id == "MIT", f"{path} 版本或许可")
 
 
-def verify_client(platform, output):
+def verify_client(platform, output, recent=False):
     # 只统计指令，避免 javap -v 中常量池与实际调用重复计数。
     calls = [line for line in output.splitlines() if ": invoke" in line]
 
@@ -132,14 +134,15 @@ def verify_client(platform, output):
     else:
         loader = PLATFORMS[platform][2]
         if platform == "forge":
-            bus = "net/minecraftforge/common/MinecraftForge.EVENT_BUS"
             event = "net/minecraftforge/event/TickEvent$ClientTickEvent$Post"
+            bus = event + ".BUS" if recent else "net/minecraftforge/common/MinecraftForge.EVENT_BUS"
         else:
             bus = "net/neoforged/neoforge/common/NeoForge.EVENT_BUS"
             event = "net/neoforged/neoforge/client/event/ClientTickEvent$Post"
         check(f"{bus}:" in output and f"descriptor: (L{event};)V" in output,
               f"{platform} 客户端结束事件或总线错误")
-        once("IEventBus.addListener:")
+        once("net/minecraftforge/eventbus/api/bus/EventBus.addListener:"
+             if recent and platform == "forge" else "IEventBus.addListener:")
         once("net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;")
         once(f"{CLIENT}.onEndTick:(Lnet/minecraft/client/Minecraft;)V")
         lookup = f"{loader}fml/ModList.isLoaded"
@@ -287,7 +290,7 @@ def verify(platform, props, path, *, private_gson=False):
 
     # 同时查看私有注入方法和调用指令，避免只检查开发环境的映射。
     platform_classes = sorted(cls for cls in classes if cls.startswith(f"org/profilehub/{platform}/"))
-    targets = (*platform_classes, CLIENT, TITLE, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
+    targets = (*platform_classes, CLIENT, TITLE, GAME_API, f"{GUI}/ProfileMenu", f"{GUI}/SubMenu", f"{GUI}/RestartConfirmScreen")
     if platform == "forge":
         check(b"net/minecraft/client/" not in classes[entry], "Forge 入口直接引用客户端游戏类")
     inspected = inspect_classes(path, classes)
@@ -300,7 +303,8 @@ def verify(platform, props, path, *, private_gson=False):
     for cls in (GUIDE, CLIENT, TITLE):
         check("    MethodParameters:" in inspected[cls], f"{cls} 缺少 remapJar 方法参数表")
     output = "\n".join(inspected[cls] for cls in targets)
-    verify_client(platform, output)
+    recent = props["minecraft_version"] in RECENT
+    verify_client(platform, output, recent)
     check(f"{GUIDE}.tick:" in output and f"{GUI}/InitScreen".encode() in classes[CLIENT], "公共首次引导未接入")
     if platform == "fabric":
         check("implements net.fabricmc.api.ClientModInitializer" in output, "Fabric 入口接口")
@@ -325,6 +329,14 @@ def verify(platform, props, path, *, private_gson=False):
         outline = "renderOutline:(IIIII)V"
         draw = "drawString:(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)I"
         stop = "net/minecraft/client/Minecraft.stop:()V"
+    if recent:
+        draw = draw.removesuffix("I") + "V"
+        tooltip = tooltip.replace("renderTooltip:", "setTooltipForNextFrame:")
+        for cls in (TITLE, CLIENT, f"{GUI}/ClientCapabilities", f"{GUI}/ProfileMenu"):
+            method = "tooltip" if cls == TITLE else "version"
+            check(f"{GAME_API}.{method}:" in inspected[cls], f"{cls} 未接入目标接口 {method}")
+        check(f"{gui}.{draw}" in inspected[f"{GUI}/PreviewList$Entry"], "非空预览文字映射不符")
+        check(f"{gui}.{outline}" in inspected[f"{GUI}/ProfileMenu"], "配置列表边框映射不符")
     verify_confirmation(inspected, stop)
     check(f"value=[class L{title};]" in output, "标题界面映射不符")
     for method in methods:

@@ -14,13 +14,16 @@ TARGETS = {
 
 
 def inspect(mc, output=None):
-    versions = TARGETS[mc]
+    return inspect_target(mc, TARGETS[mc], "early", mc != "1.21.4", output)
+
+
+def inspect_target(mc, versions, group, private_gson, output):
     props = jars.read_properties() | {"minecraft_version": mc}
     loaders = ["fabric"]
     if versions:
         loaders.extend(["forge", "neoforge"])
         props["forge_version"], props["neoforge_version"] = versions
-    build = Path("build/early") / mc
+    build = Path("build") / group / mc
     expected = [jars.filename_for(loader, props) for loader in loaders]
     if output:
         jars.check(output.is_dir() and not output.is_symlink(), "无效的暂存目录")
@@ -33,7 +36,7 @@ def inspect(mc, output=None):
     sums = ""
     for platform, name in zip(loaders, expected):
         path = (output or jars.ROOT / platform / build / "libs") / name
-        digest = jars.verify(platform, props, path, private_gson=mc != "1.21.4")
+        digest = jars.verify(platform, props, path, private_gson=private_gson)
         sums += f"{digest}  {name}\n"
         paths.append(path)
     if output:

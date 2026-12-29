@@ -14,3 +14,7 @@ dependencies {
 }
 
 apply from: rootProject.file('gradle/platform.gradle')
+
+if (rootProject.hasProperty('recent')) {
+    sourceSets.main.java.setSrcDirs(['src/recent/java'])
+}

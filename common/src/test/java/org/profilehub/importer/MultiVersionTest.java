@@ -38,6 +38,7 @@ class MultiVersionTest {
             case "1.21.3" -> "4082";
             case "1.21.4" -> "4189";
             case "1.21.5" -> "4325";
+            case "1.21.8" -> "4440";
             default -> throw new IllegalArgumentException(version);
         };
     }
@@ -78,7 +79,7 @@ class MultiVersionTest {
     }
 
     static Stream<Arguments> directions() {
-        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "26.3");
+        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "26.3");
         return versions.stream().flatMap(from -> versions.stream().filter(to -> !from.equals(to))
                 .map(to -> Arguments.of(from, to)));
     }
