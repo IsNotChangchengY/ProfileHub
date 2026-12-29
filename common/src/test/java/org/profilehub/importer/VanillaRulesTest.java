@@ -126,7 +126,7 @@ class VanillaRulesTest {
         fields.addProperty(key, desired);
         root.add(category, fields);
         Path profile = Files.writeString(temp.resolve("profile.json"), root.toString());
-        String local = ("26.3".equals(environment.minecraftVersion()) ? "graphicsPreset:\"custom\"\n" : "")
+        String local = (Set.of("26.3", "1.21.11").contains(environment.minecraftVersion()) ? "graphicsPreset:\"custom\"\n" : "")
                 + key + ":" + current;
         Path options = Files.writeString(temp.resolve("options.txt"), local);
         Comparison result = ProfileComparator.compare(profile, options, environment);
@@ -185,13 +185,20 @@ class VanillaRulesTest {
         }
     }
 
-    @ParameterizedTest(name = "26.3 {0}.{1}")
+    @ParameterizedTest(name = "1.21.11 / 26.3 {0}.{1}")
     @MethodSource("examples")
     void modernSubsetDoesNotInheritTheWholeExportTable(String category, String key, String low, String high,
                                                        String below, String above, String policy) throws IOException {
+        for (var version : List.of("1.21.11", "26.3")) {
+            checkPresetRule(version, category, key, low, high, below, above, policy);
+        }
+    }
+
+    private void checkPresetRule(String version, String category, String key, String low, String high,
+                                 String below, String above, String policy) throws IOException {
         var values = new java.util.HashMap<>(KNOWN.availableValues());
         values.put("graphicsPreset", Set.of("custom"));
-        var modern = new ImportEnvironment("26.3", "fabric", Set.of(), 32, 16, values);
+        var modern = new ImportEnvironment(version, "fabric", Set.of(), 32, 16, values);
         var diff = compare(category, key, low, high, modern);
         if (!key.startsWith("soundCategory_") && !Set.of("soundDevice", "autoJump", "lang", "mouseSensitivity",
                 "chatOpacity", "guiScale", "gamma", "maxFps", "renderDistance", "simulationDistance").contains(key)) {

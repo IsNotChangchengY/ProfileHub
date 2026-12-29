@@ -2,7 +2,7 @@ package org.profilehub.importer;
 
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.profilehub.file.ProfileFiles;
 
 import java.io.IOException;
@@ -20,9 +20,9 @@ class RecentVersionTest {
     @TempDir Path temp;
 
     @ParameterizedTest
-    @ValueSource(strings = {"fabric", "forge", "neoforge"})
-    void onlySelectedVanillaLeavesChange(String loader) throws IOException {
-        String mc = "1.21.8";
+    @CsvSource({"1.21.8,4440,fabric", "1.21.8,4440,forge", "1.21.8,4440,neoforge",
+            "1.21.11,4671,fabric", "1.21.11,4671,forge", "1.21.11,4671,neoforge"})
+    void onlySelectedVanillaLeavesChange(String mc, String version, String loader) throws IOException {
         var env = new ImportEnvironment(mc, loader, Set.of("sodium"), 16, 12, Map.of(),
                 Map.of("sodium", "0.6.13+mc1.21.5"), 4);
         Path library = Files.createDirectory(temp.resolve("home"));
@@ -31,8 +31,11 @@ class RecentVersionTest {
         String json = """
                 {"performance":{"chunk_builder_threads":0,"keep":true}}""";
         Path sodium = Files.writeString(config.resolve("sodium-options.json"), json);
-        String original = "version:4440\nautoJump:true\ncloudRange:128\nshowNowPlayingToast:false\n"
+        String original = "version:" + version + "\nautoJump:true\ncloudRange:128\nshowNowPlayingToast:false\n"
                 + "musicFrequency:\"DEFAULT\"\nkey_key.quickActions:key.keyboard.g\n";
+        if (mc.equals("1.21.11")) {
+            original += "graphicsMode:1\ngraphicsPreset:\"custom\"\nsoundCategory_ui:0.8\n";
+        }
         Path options = Files.writeString(game.resolve("options.txt"), original);
         Files.writeString(library.resolve("input.json"), """
                 {"video":{"cloudRange":"64"},"audio":{"musicFrequency":"OFF"},

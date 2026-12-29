@@ -27,7 +27,11 @@ processResources {
     ]
     def pack = project.findProperty("resource_format") ?: "55"
     inputs.property("resource_format", pack)
-    filesMatching("pack.mcmeta") { expand(resource_format: pack) }
+    def format = pack.contains('.') ? pack.tokenize('.').collect { it.toInteger() } : null
+    def fields = format ? [min_format: format, max_format: format] : [pack_format: pack.toInteger()]
+    filesMatching("pack.mcmeta") {
+        expand(format_fields: fields.collect { key, value -> ("\"" + key + "\": " + value) }.join(",\n    "))
+    }
     inputs.properties(versions)
     filteringCharset = 'UTF-8'
     filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {

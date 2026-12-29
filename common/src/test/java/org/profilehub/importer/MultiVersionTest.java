@@ -39,6 +39,8 @@ class MultiVersionTest {
             case "1.21.4" -> "4189";
             case "1.21.5" -> "4325";
             case "1.21.8" -> "4440";
+            case "1.21.11" -> "4671";
+            case "26.3" -> "5023";
             default -> throw new IllegalArgumentException(version);
         };
     }
@@ -52,9 +54,11 @@ class MultiVersionTest {
     }
 
     private String create(String version, boolean sender) throws IOException {
-        String specific = version.equals("26.3")
-                ? "version:5023\ngraphicsPreset:\"custom\"\nexclusiveFullscreen:true\nsoundCategory_ui:0.7\n"
-                : "version:" + dataVersion(version) + "\ngraphicsMode:1\nrawMouseInput:true\ntouchscreen:false\n";
+        String specific = "version:" + dataVersion(version) + "\n" + switch (version) {
+            case "26.3" -> "graphicsPreset:\"custom\"\nexclusiveFullscreen:true\nsoundCategory_ui:0.7\n";
+            case "1.21.11" -> "graphicsPreset:\"custom\"\nsoundCategory_ui:0.7\nrawMouseInput:true\ntouchscreen:false\n";
+            default -> "graphicsMode:1\nrawMouseInput:true\ntouchscreen:false\n";
+        };
         String original = specific + "key_key.jump:key.keyboard.j\nresourcePacks:[\"file/local\"]\n"
                 + (sender ? "autoJump:true\r\nrenderDistance:12\nsoundCategory_music:0.25\n"
                           : "autoJump:false\r\nrenderDistance:8\nsoundCategory_music:1.0\n");
@@ -79,7 +83,7 @@ class MultiVersionTest {
     }
 
     static Stream<Arguments> directions() {
-        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "26.3");
+        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.11", "26.3");
         return versions.stream().flatMap(from -> versions.stream().filter(to -> !from.equals(to))
                 .map(to -> Arguments.of(from, to)));
     }
@@ -111,7 +115,7 @@ class MultiVersionTest {
         var exported = sender.load("back").all;
         assertEquals("8", exported.get("renderDistance"));
         assertEquals("0.25", exported.get("soundCategory_music"));
-        assertEquals(!to.equals("26.3"), exported.containsKey("graphicsMode"));
+        assertEquals(!Set.of("1.21.11", "26.3").contains(to), exported.containsKey("graphicsMode"));
         assertFalse(exported.containsKey("graphicsPreset"));
         var original = BackupManifest.scan(game(to), ImportService.TARGETS, null).latest();
         assertEquals(to, original.minecraftVersion());
@@ -199,25 +203,31 @@ class MultiVersionTest {
     @ValueSource(strings = {"", "graphicsPreset:\"fancy\"\n", "graphicsPreset:\"fast\"\n",
             "graphicsPreset:\"custom\"\ngraphicsPreset:\"custom\"\n", "graphicsPreset:custom\n"})
     void distancesRequireCustomPresetOnDiskAndInMemory(String preset) throws IOException {
-        create("26.3", false);
-        Path file = game("26.3").resolve("options.txt");
+        for (var version : List.of("1.21.11", "26.3")) {
+            checkDistances(version, preset);
+        }
+    }
+
+    private void checkDistances(String version, String preset) throws IOException {
+        create(version, false);
+        Path file = game(version).resolve("options.txt");
         var source = Files.createDirectories(temp.resolve("home/ProfileHub")).resolve("test.json");
         Files.writeString(source, """
                 {"video":{"renderDistance":"14","simulationDistance":"10"}}""");
         String local = "renderDistance:8\nsimulationDistance:12\n";
-        var files = open("26.3");
+        var files = open(version);
         Files.writeString(file, preset + local);
-        var skipped = files.compare("test", env("26.3"));
+        var skipped = files.compare("test", env(version));
         assertEquals(List.of(GRAPHICS_PRESET, GRAPHICS_PRESET),
                 skipped.differences().stream().map(OptionDiff::skipReason).toList());
         Files.writeString(file, "graphicsPreset:\"custom\"\n" + local);
-        var custom = files.compare("test", env("26.3"));
+        var custom = files.compare("test", env(version));
         var plan = new ImportPlan(custom, custom.differences());
-        var fancy = new ImportEnvironment("26.3", "fabric", Set.of(), 16, 12,
+        var fancy = new ImportEnvironment(version, "fabric", Set.of(), 16, 12,
                 Map.of("graphicsPreset", Set.of("fancy")));
         assertFalse(files.compare("test", fancy).hasChanges());
         assertEquals(NOT_WRITTEN, ImportService.apply(files, "test", plan, fancy).status());
-        assertFalse(Files.exists(game("26.3").resolve("profilehub")));
+        assertFalse(Files.exists(game(version).resolve("profilehub")));
     }
 
     @Test

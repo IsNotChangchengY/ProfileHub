@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
-import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.profilehub.importer.DiffStatus;
@@ -17,7 +16,8 @@ import java.time.Duration;
 import java.util.function.Consumer;
 
 /** 和原版按键绑定页共用列表背景、裁剪、滚动条和焦点导航。 */
-final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
+final class PreviewList extends ListInput<PreviewList.Entry> {
+    private static final int ROW_HEIGHT = 22;
     private static final int DETAIL_WIDTH = 46;
     private final PreviewSelection state;
     private final Font font;
@@ -26,7 +26,7 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
 
     PreviewList(Minecraft client, int width, int height, int top, PreviewSelection state,
                 Consumer<OptionDiff> details, Runnable refresh) {
-        super(client, width, height, top, 22);
+        super(client, width, height, top, ROW_HEIGHT);
         this.state = state;
         font = client.font;
         this.details = details;
@@ -53,7 +53,7 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
         }
         ScrollText.refresh(this);
         if (state.size() > 0) {
-            Entry entry = getEntry(state.cursor());
+            Entry entry = children().get(state.cursor());
             setSelected(entry);
             if (focused) {
                 setFocused(entry);
@@ -69,11 +69,6 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
         }
     }
 
-    @Override
-    protected boolean isSelectedItem(int index) {
-        return isFocused() && minecraft.getLastInputType().isKeyboard() && super.isSelectedItem(index);
-    }
-
     private void fold(String category) {
         state.toggleFold(category);
         rebuild();
@@ -82,14 +77,14 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
     private void navigate(int index) {
         // 原版仅对方向键和 Tab 跟随焦点。鼠标点击后直接按 End 等键也需要滚到目标行。
         minecraft.setLastInputType(InputType.KEYBOARD_ARROW);
-        setFocused(getEntry(Math.clamp(index, 0, state.size() - 1)));
+        setFocused(children().get(Math.clamp(index, 0, state.size() - 1)));
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    boolean clickRow(double x, double y, int button) {
         Entry entry = getEntryAtPosition(x, y);
         if (button != 0 || entry == null || !isMouseOver(x, y)) {
-            return super.mouseClicked(x, y, button);
+            return false;
         }
         // 折叠会重建行，先定位到来源项，避免事件返回后焦点指向已移除的旧行。
         setFocused(entry);
@@ -98,7 +93,7 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
             fold(entry.row.category());
         } else if (!entry.row.heading() && (entry.box == null || x >= getRowRight() - DETAIL_WIDTH - 4)) {
             entry.info.playDownSound(minecraft.getSoundManager());
-            entry.info.onPress();
+            details.accept(state.diff(entry.row));
         } else {
             entry.toggle();
         }
@@ -106,13 +101,13 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    boolean navigateKey(int key) {
         if (getSelected() == null) {
-            return super.keyPressed(key, scan, modifiers);
+            return false;
         }
         Entry entry = getSelected();
         String category = entry.row.category();
-        int page = Math.max(1, getHeight() / itemHeight);
+        int page = Math.max(1, getHeight() / ROW_HEIGHT);
         switch (key) {
             case InputConstants.KEY_HOME -> navigate(0);
             case InputConstants.KEY_END -> navigate(state.size() - 1);
@@ -128,15 +123,15 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
                 if (entry.row.heading()) {
                     fold(category);
                 } else {
-                    entry.info.onPress();
+                    details.accept(state.diff(entry.row));
                 }
             }
-            default -> { return super.keyPressed(key, scan, modifiers); }
+            default -> { return false; }
         }
         return true;
     }
 
-    final class Entry extends ObjectSelectionList.Entry<Entry> {
+    final class Entry extends ListInput.Row<Entry> {
         private final int index;
         private final PreviewSelection.Row row;
         private Checkbox box;
@@ -211,10 +206,9 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
         }
 
         @Override
-        public void render(GuiGraphics g, int index, int y, int x, int width, int height,
-                           int mouseX, int mouseY, boolean hovered, float delta) {
+        void draw(GuiGraphics g, int x, int y, int width, int mouseX, int mouseY, float delta) {
             String heading = row.heading() ? fit(heading(), width - 52) : "";
-            int left = row.heading() ? (getWidth() - font.width(heading)) / 2 - 21 : x;
+            int left = row.heading() ? (PreviewList.this.getWidth() - font.width(heading)) / 2 - 21 : x;
             if (box != null) {
                 box.setPosition(left, y + 1);
                 box.render(g, mouseX, mouseY, delta);
@@ -223,7 +217,7 @@ final class PreviewList extends ObjectSelectionList<PreviewList.Entry> {
                 if (box != null && !checked() && state.counts(row.category()).selected() > 0) {
                     g.drawCenteredString(font, "−", left + Checkbox.getBoxSize(font) / 2, y + 6, 0xFFFFFFFF);
                 }
-                g.drawCenteredString(font, heading, getWidth() / 2, y + 6, 0xFFFFFFFF);
+                g.drawCenteredString(font, heading, PreviewList.this.getWidth() / 2, y + 6, 0xFFFFFFFF);
                 return;
             }
             OptionDiff diff = state.diff(row);

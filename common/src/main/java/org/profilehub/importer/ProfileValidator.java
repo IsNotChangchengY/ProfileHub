@@ -24,8 +24,8 @@ final class ProfileValidator {
             "soundCategory_block", "soundCategory_hostile", "soundCategory_neutral", "soundCategory_player",
             "soundCategory_ambient", "soundCategory_voice");
 
-    // 26.3 七分类能导出 68 个键。此处仅列核对过含义、编码和值域的交集，不从导出表推导。
-    private static final Set<String> VERIFIED_26_3 = Set.of(
+    // 1.21.11 和 26.3 分别能导出 70 和 68 个键。此处仅列核对过含义、编码和值域的交集，不从导出表推导。
+    private static final Set<String> VERIFIED_PRESET_KEYS = Set.of(
             "renderDistance", "simulationDistance", "gamma", "maxFps", "guiScale",
             "lang", "autoJump", "mouseSensitivity", "chatOpacity", "soundDevice",
             "soundCategory_master", "soundCategory_music", "soundCategory_record", "soundCategory_weather",
@@ -52,7 +52,7 @@ final class ProfileValidator {
         if (!environment.knownTarget()) {
             return invalid(UNVERIFIED_VERSION);
         }
-        if ("26.3".equals(environment.minecraftVersion()) && !VERIFIED_26_3.contains(key)) {
+        if (environment.usesGraphicsPreset() && !VERIFIED_PRESET_KEYS.contains(key)) {
             return invalid("highContrast".equals(key) ? PROTECTED_KEY : UNVERIFIED_VERSION);
         }
         if (multiline(text)) {

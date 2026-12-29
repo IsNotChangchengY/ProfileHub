@@ -1,6 +1,6 @@
 {
   "pack": {
     "description": "ProfileHub",
-    "pack_format": ${resource_format}
+    ${format_fields}
   }
 }

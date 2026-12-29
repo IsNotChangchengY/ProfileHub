@@ -144,8 +144,8 @@ public final class ProfileComparator {
         if (original.error() != null) {
             return skipped(category, field, current, original.error());
         }
-        // 26.3 会在启动时按图形预设重设两种距离。不能为迁移距离改动目标预设。
-        if ("26.3".equals(environment.minecraftVersion()) && (key.equals("renderDistance") || key.equals("simulationDistance"))) {
+        // 图形预设可能重设两种距离。不能为迁移距离改动目标预设。
+        if (environment.usesGraphicsPreset() && (key.equals("renderDistance") || key.equals("simulationDistance"))) {
             var presets = options.values(List.of("graphicsPreset"));
             if (presets.size() != 1 || !"\"custom\"".equals(presets.getFirst().getAsString())
                     || !Set.of("custom").equals(environment.availableValues().get("graphicsPreset"))) {

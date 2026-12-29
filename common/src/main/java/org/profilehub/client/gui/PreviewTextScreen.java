@@ -2,15 +2,17 @@ package org.profilehub.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.List;
 
 /** 长值、确认清单与错误说明共用原版可滚动文本。 */
-public class PreviewTextScreen extends ProfileScreen {
+public class PreviewTextScreen extends TextInputScreen {
     private final Component text;
     private ScrollText content;
-    private MultiLineLabel label;
+    private List<FormattedCharSequence> lines;
 
     public PreviewTextScreen(Screen parent, String title, String text) {
         super(parent, title);
@@ -21,8 +23,8 @@ public class PreviewTextScreen extends ProfileScreen {
     protected void init() {
         double offset = content == null ? 0 : content.offset();
         int size = Math.min(310, width - 32);
-        label = MultiLineLabel.create(font, text, size);
-        if (label.getLineCount() * 15 <= height - 68) {
+        lines = font.split(text, size);
+        if (lines.size() * 15 <= height - 68) {
             content = null;
         } else {
             content = addRenderableWidget(new ScrollText((width - size) / 2, 32,
@@ -37,9 +39,9 @@ public class PreviewTextScreen extends ProfileScreen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    boolean scrollKey(int key) {
         if (content == null) {
-            return super.keyPressed(key, scan, modifiers);
+            return false;
         }
         double offset = content.offset();
         switch (key) {
@@ -49,7 +51,7 @@ public class PreviewTextScreen extends ProfileScreen {
             case InputConstants.KEY_PAGEDOWN -> offset += content.getHeight() - 12;
             case InputConstants.KEY_HOME -> offset = 0;
             case InputConstants.KEY_END -> offset = content.endOffset();
-            default -> { return super.keyPressed(key, scan, modifiers); }
+            default -> { return false; }
         }
         content.scrollTo(offset);
         return true;
@@ -60,7 +62,11 @@ public class PreviewTextScreen extends ProfileScreen {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(font, title, width / 2, 12, 0xFFFFFFFF);
         if (content == null) {
-            label.renderCentered(g, width / 2, (height - label.getLineCount() * 15) / 2, 15, 0xFFFFFFFF);
+            int y = (height - lines.size() * 15) / 2;
+            for (var line : lines) {
+                g.drawCenteredString(font, line, width / 2, y, 0xFFFFFFFF);
+                y += 15;
+            }
         }
     }
 }

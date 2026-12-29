@@ -20,7 +20,7 @@ if (selected.isEmpty()) {
     if (selected.size() != 1) throw new GradleException('不能同时选择 early 和 recent')
     def group = selected.first()
     def mc = providers.gradleProperty(group).get()
-    def supported = group == 'early' ? (mc ==~ /1\.21(\.[1-4])?/) : mc in ['1.21.8']
+    def supported = group == 'early' ? (mc ==~ /1\.21(\.[1-4])?/) : mc in ['1.21.8', '1.21.11']
     if (!supported) throw new GradleException("没有该版本的构建配置：${group}/${mc}")
     def target = new Properties()
     file("versions/${group}/${mc}.properties").withInputStream { target.load(it) }

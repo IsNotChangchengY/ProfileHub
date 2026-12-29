@@ -35,9 +35,10 @@ RESTORE_CONFIRM = f"{GUI}/RestoreConfirmScreen"
 RESTORE = "org/profilehub/importer/ImportService.restore:"
 SELECTIVE = "org/profilehub/importer/ImportService.apply:"
 GAME_API = "org/profilehub/client/GameApi"
-RECENT = {"1.21.8"}
+RECENT = {"1.21.8", "1.21.11"}
 SCREENS = PREVIEW_CLASSES | {GAME_API, CONFIRM, CONFIRM + "$1", RESTORE_CONFIRM, RESTORE_CONFIRM + "$1"} | {
     f"{GUI}/{name}" for name in (
+        "ListInput", "ListInput$Row", "TextInputScreen", "GraphicsCapabilities",
         "ScrollText", "ProfileScreen", "InitScreen", "ProfileMenu", "SubMenu", "SubMenu$Line",
         "DeleteConfirmScreen", "RestartConfirmScreen",
     )
@@ -102,7 +103,11 @@ def verify_metadata(jar, platform, entry, props):
             check("pack.mcmeta" in jar.namelist(), "Forge 缺少资源包元数据")
             pack = json.loads(jar.read("pack.mcmeta"))["pack"]
             formats = {"1.21.1": 34, "1.21.4": 46, "1.21.5": 55, "1.21.8": 64}
-            check(pack.get("pack_format") == formats[mc] and pack.get("description"), f"Forge {mc} 资源包声明")
+            if mc == "1.21.11":
+                expected = {"min_format": [75, 0], "max_format": [75, 0]}
+            else:
+                expected = {"pack_format": formats[mc]}
+            check(pack == {"description": "ProfileHub", **expected}, f"Forge {mc} 资源包声明")
             manifest = jar.read("META-INF/MANIFEST.MF").decode().splitlines()
             check(f"MixinConfigs: {MIXINS}" in manifest, "Forge Mixin 清单")
         else:
@@ -330,12 +335,30 @@ def verify(platform, props, path, *, private_gson=False):
         draw = "drawString:(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)I"
         stop = "net/minecraft/client/Minecraft.stop:()V"
     if recent:
+        events = props["minecraft_version"] == "1.21.11"
+        if platform == "fabric" and events:
+            outline = "method_73198:(IIIII)V"
+        if events:
+            key = "net/minecraft/class_11908" if platform == "fabric" else "net/minecraft/client/input/KeyEvent"
+            mouse = "net/minecraft/class_11909" if platform == "fabric" else "net/minecraft/client/input/MouseButtonEvent"
+            key_type, mouse_type = f"(L{key};)Z", f"(L{mouse};Z)Z"
+        else:
+            key_type, mouse_type = "(III)Z", "(DDI)Z"
+        for cls in ("ListInput", "TextInputScreen"):
+            check(f"descriptor: {key_type}" in inspected[f"{GUI}/{cls}"], f"{cls} 键盘输入映射不符")
+        check(f"descriptor: {mouse_type}" in inspected[f"{GUI}/ListInput"], "列表鼠标输入映射不符")
+        row = "IIZF" if events else "IIIIIIIZF"
+        check(f"descriptor: (L{gui};{row})V" in inspected[f"{GUI}/ListInput$Row"], "列表行绘制映射不符")
         draw = draw.removesuffix("I") + "V"
         tooltip = tooltip.replace("renderTooltip:", "setTooltipForNextFrame:")
         for cls in (TITLE, CLIENT, f"{GUI}/ClientCapabilities", f"{GUI}/ProfileMenu"):
             method = "tooltip" if cls == TITLE else "version"
             check(f"{GAME_API}.{method}:" in inspected[cls], f"{cls} 未接入目标接口 {method}")
         check(f"{gui}.{draw}" in inspected[f"{GUI}/PreviewList$Entry"], "非空预览文字映射不符")
+        centered = ("method_35719:(Lnet/minecraft/class_327;Lnet/minecraft/class_5481;III)V"
+                    if platform == "fabric" else
+                    "drawCenteredString:(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)V")
+        check(f"{gui}.{centered}" in inspected[f"{GUI}/PreviewTextScreen"], "非空详情文字映射不符")
         check(f"{gui}.{outline}" in inspected[f"{GUI}/ProfileMenu"], "配置列表边框映射不符")
     verify_confirmation(inspected, stop)
     check(f"value=[class L{title};]" in output, "标题界面映射不符")

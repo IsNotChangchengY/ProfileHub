@@ -85,6 +85,9 @@ public final class OptionsParser {
                 continue;
             }
             String key = trimmed.substring(0, colon);
+            if ("1.21.11".equals(minecraftVersion) && key.equals("graphicsMode")) {
+                continue;
+            }
             if ("26.3".equals(minecraftVersion) && (key.equals("graphicsMode")
                     || key.equals("rawMouseInput") || key.equals("touchscreen"))) {
                 continue;

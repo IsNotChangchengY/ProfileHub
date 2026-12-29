@@ -46,9 +46,7 @@ final class ClientCapabilities {
             }
         }
         values.put("guiScale", scales);
-        var gpu = client.getGpuWarnlistManager();
-        values.put("graphicsMode", gpu.hasWarnings() || gpu.isSkippingFabulous()
-                ? Set.of("0", "1") : Set.of("0", "1", "2"));
+        GraphicsCapabilities.capture(client, values);
         values.put("narrator", client.getNarrator().isActive() ? Set.of("0", "1", "2", "3") : Set.of("0"));
         values.put("rawMouseInput", InputConstants.isRawMouseInputSupported()
                 ? Set.of("false", "true") : Set.of("false"));

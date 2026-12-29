@@ -39,13 +39,24 @@ class RecentTest(unittest.TestCase):
             with self.subTest(mc=mc):
                 self.reject(mc, "fabric", jars.GUI + "/PreviewList$Entry.class",
                             b"Ljava/lang/String;III)V", b"Ljava/lang/String;III)I", "预览文字")
+                self.reject(mc, "fabric", jars.GUI + "/PreviewTextScreen.class",
+                            b"method_35719", b"method_35718", "详情文字")
                 self.reject(mc, "neoforge", jars.GUI + "/ProfileMenu.class",
                             b"renderOutline", b"brokenOutline", "列表边框")
+
+    def test_input_descriptors(self):
+        self.reject("1.21.11", "fabric", jars.GUI + "/ListInput.class",
+                    b"class_11909", b"class_11908", "鼠标输入")
+        self.reject("1.21.11", "neoforge", jars.GUI + "/TextInputScreen.class",
+                    b"KeyEvent", b"BadEvent", "键盘输入")
+        self.reject("1.21.8", "forge", jars.GUI + "/ListInput$Row.class",
+                    b"IIIIIIIZF", b"IIIIIIIFZ", "列表行绘制")
 
     def test_forge_pack_and_event(self):
         for mc in recent.TARGETS:
             with self.subTest(mc=mc):
-                self.reject(mc, "forge", "pack.mcmeta", b"64", b"55", "资源包声明")
+                pack = b"64" if mc == "1.21.8" else b"75"
+                self.reject(mc, "forge", "pack.mcmeta", pack, b"55", "资源包声明")
                 self.reject(mc, "forge", "org/profilehub/forge/ProfileHubForge$Client.class",
                             b"BUS", b"BAD", "总线")
 

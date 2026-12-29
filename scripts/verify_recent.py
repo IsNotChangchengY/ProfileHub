@@ -5,7 +5,7 @@ from pathlib import Path
 
 from verify_early import inspect_target
 
-TARGETS = {"1.21.8": ("58.1.26", "21.8.57")}
+TARGETS = {"1.21.8": ("58.1.26", "21.8.57"), "1.21.11": ("61.2.6", "21.11.48")}
 
 
 def inspect(mc, output=None):
