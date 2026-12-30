@@ -26,7 +26,7 @@ public final class ProfileMenu extends ProfileScreen {
     private boolean failed;
 
     public ProfileMenu(Screen titleScreen) {
-        super(titleScreen, "ProfileHub · 26.3 试验包");
+        super(titleScreen, "ProfileHub · 26.3");
     }
 
     @Override

@@ -8,7 +8,7 @@ import org.profilehub.client.ProfileHubClient;
 import org.profilehub.importer.Comparison;
 import org.profilehub.importer.OptionDiff;
 
-/** 预览和选择保持只读，确认页独立执行计划。试验包没有旧版加载和删除入口。 */
+/** 预览和选择保持只读。应用和删除各有独立的确认页，不提供旧版全量加载。 */
 final class ImportPreviewScreen extends ProfileScreen {
     private final String name;
     private Comparison comparison;
@@ -57,9 +57,12 @@ final class ImportPreviewScreen extends ProfileScreen {
             list.updateSizeAndPosition(width, height - 106, 58);
         }
         addRenderableWidget(list);
-        button("返回", width / 2 - 102, height - 26, 100, this::onClose);
-        review = button("", width / 2 + 2, height - 26, 100, this::review);
+        button("返回", width / 2 - 154, height - 26, 96, this::onClose);
+        review = button("", width / 2 - 54, height - 26, 108, this::review);
         review.setTooltip(Tooltip.create(Component.literal("核对所选项目，确认应用后将退出游戏。")));
+        String sourceHash = comparison.sourceHash();
+        button("删除配置…", width / 2 + 58, height - 26, 96,
+                () -> showScreen(new DeleteConfirmScreen(this, name, sourceHash))).active = sourceHash != null;
         refresh();
     }
 

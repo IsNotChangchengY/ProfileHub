@@ -117,6 +117,29 @@ class ExperimentalDeliveryTest(unittest.TestCase):
             with self.subTest(call=call), self.assertRaises(ValueError):
                 modern.check_client("fabric", entry, {**inspected, preview: inspected[preview] + call})
 
+    def test_delete_must_confirm_preview_hash_once(self):
+        path = self.paths["forge"]
+        entry = "org/profilehub/forge/ProfileHubForge"
+        with ZipFile(path) as jar:
+            classes = [name[:-6] for name in jar.namelist() if name.endswith(".class")]
+        inspected = jars.inspect_classes(path, classes)
+        preview = f"{jars.GUI}/ImportPreviewScreen"
+        delete = modern.DELETE_CONFIRM
+        operation = "ProfileFiles.delete:(Ljava/lang/String;Ljava/lang/String;)V"
+        for cls, call in [(preview, "Comparison.sourceHash:"), (preview, delete),
+                          (delete, "Field sourceHash:"), (delete, operation),
+                          (delete, f"REF_invokeVirtual {delete}.delete:()V")]:
+            with self.subTest(call=call):
+                self.assertIn(call, inspected[cls])
+                with self.assertRaises(ValueError):
+                    modern.check_client("forge", entry, {**inspected, cls: inspected[cls].replace(call, "missing")})
+        for cls, call in [(delete, "ProfileFiles.sourceHash:"), (preview, "ImportService.sourceHash:"),
+                          (delete, "ProfileFiles.compare:"),
+                          (delete, ": invokevirtual " + operation), (delete, "Minecraft.stop:"),
+                          (delete, jars.SELECTIVE), (delete, jars.RESTORE), (entry + "$Client", operation)]:
+            with self.subTest(call=call), self.assertRaises(ValueError):
+                modern.check_client("forge", entry, {**inspected, cls: inspected[cls] + call})
+
     def test_selection_recheck_and_failure_must_guard_exit(self):
         path = self.paths["fabric"]
         entry = "org/profilehub/fabric/ProfileHubFabric"
@@ -124,6 +147,12 @@ class ExperimentalDeliveryTest(unittest.TestCase):
             classes = [name[:-6] for name in jar.namelist() if name.endswith(".class")]
         inspected = jars.inspect_classes(path, classes)
         corruptions = [
+            (f"{jars.GUI}/PreviewTextScreen", "FittingMultiLineTextWidget.setScrollAmount:"),
+            (f"{jars.GUI}/PreviewList", "input/MouseButtonEvent.button:"),
+            (f"{jars.GUI}/PreviewList", "input/KeyEvent.key:"),
+            (f"{jars.GUI}/PreviewList$Entry", "GuiGraphicsExtractor.text:"),
+            (f"{jars.GUI}/PreviewList$Entry", "Checkbox.extractRenderState:"),
+            (f"{jars.GUI}/ClientCapabilities", "Options.graphicsPreset:"),
             (f"{jars.GUI}/ImportPreviewScreen", "PreviewSelection.selectedItems:"),
             (f"{jars.GUI}/ImportPreviewScreen", "ClientCapabilities.capture:"),
             (f"{jars.GUI}/ProfileMenu", "ProfileFiles.lastImport:"),

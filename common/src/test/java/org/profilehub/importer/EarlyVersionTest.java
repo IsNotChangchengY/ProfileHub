@@ -31,6 +31,7 @@ class EarlyVersionTest {
             "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge",
             "1.21.8,4440,fabric", "1.21.8,4440,forge", "1.21.8,4440,neoforge",
             "1.21.11,4671,fabric", "1.21.11,4671,forge", "1.21.11,4671,neoforge",
+            "26.3,5023,fabric", "26.3,5023,forge", "26.3,5023,neoforge",
             "1.21,3953,fabric", "1.21.2,4080,fabric", "1.21.3,4082,fabric"})
     void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
         var env = environment(mc, loader);
@@ -42,7 +43,7 @@ class EarlyVersionTest {
         }
         Path game = Files.createDirectory(temp.resolve("game"));
         Path options = game.resolve("options.txt");
-        String directory = Set.of("1.21.8", "1.21.11").contains(mc) ? "/recent/" : "/early/";
+        String directory = Set.of("1.21.8", "1.21.11", "26.3").contains(mc) ? "/recent/" : "/early/";
         try (var sample = getClass().getResourceAsStream(directory + mc + ".txt")) {
             Files.copy(sample, options);
         }
@@ -51,7 +52,12 @@ class EarlyVersionTest {
         var files = new ProfileFiles(temp.resolve("library"), game, () -> mc);
         files.save("export");
         var exported = files.load("export");
-        assertEquals(mc.equals("1.21.11") ? 70 : 71, exported.all.size());
+        int expected = switch (mc) {
+            case "26.3" -> 68;
+            case "1.21.11" -> 70;
+            default -> 71;
+        };
+        assertEquals(expected, exported.all.size());
         original.lines().skip(1).forEach(line -> {
             String[] pair = line.split(":", 2);
             assertEquals(pair[1], exported.all.get(pair[0]), pair[0]);
@@ -92,7 +98,7 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8", "1.21.11"})
+    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8", "1.21.11", "26.3"})
     void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
         var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
         var file = Files.writeString(temp.resolve("bad.json"), """

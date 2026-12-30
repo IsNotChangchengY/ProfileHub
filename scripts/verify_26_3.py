@@ -11,8 +11,9 @@ import verify_jars as jars
 from verify_jars import CLIENT, CONFIG_CLASSES, GUI, GUIDE, ICON, MIXINS, PLATFORMS, ROOT, TITLE, check
 
 PROJECT = ROOT / "versions/26.3"
+DELETE_CONFIRM = f"{GUI}/DeleteConfirmScreen"
 SCREENS = jars.PREVIEW_CLASSES | {
-    jars.CONFIRM, jars.CONFIRM + "$1", jars.RESTORE_CONFIRM, jars.RESTORE_CONFIRM + "$1",
+    jars.CONFIRM, jars.CONFIRM + "$1", jars.RESTORE_CONFIRM, jars.RESTORE_CONFIRM + "$1", DELETE_CONFIRM,
     f"{GUI}/InitScreen", f"{GUI}/ProfileMenu", f"{GUI}/ProfileScreen",
 }
 
@@ -80,18 +81,40 @@ def check_client(platform, entry, inspected):
     for call in ("GuiGraphicsExtractor.outline:", "ProfileFiles.save:", "ProfileFiles.pendingImport:",
                  "ClientCapabilities.capture:", "ProfileFiles.lastImport:"):
         check(call in menu, f"菜单缺少 {call}")
-    check("net/minecraft/client/input/KeyEvent.key:" in inspected[f"{GUI}/PreviewTextScreen"], "按键映射")
+    for cls, calls in {
+        "PreviewTextScreen": ("net/minecraft/client/input/KeyEvent.key:", "FittingMultiLineTextWidget.setScrollAmount:",
+                              "GuiGraphicsExtractor.centeredText:"),
+        "PreviewList": ("net/minecraft/client/input/KeyEvent.key:", "net/minecraft/client/input/MouseButtonEvent.button:",
+                        "getEntryAtPosition:"),
+        "PreviewList$Entry": ("GuiGraphicsExtractor.text:", "GuiGraphicsExtractor.centeredText:",
+                              "Checkbox.extractRenderState:", "Button.extractRenderState:"),
+        "ClientCapabilities": ("Options.graphicsPreset:", "Options.renderDistance:", "Options.simulationDistance:"),
+    }.items():
+        for call in calls:
+            check(call in inspected[f"{GUI}/{cls}"], f"{cls} 缺少 {call}")
     check("WorldVersion.name:" in inspected[f"{GUI}/ClientCapabilities"], "目标版本必须来自游戏")
     check(f"{GUIDE}.tick:" in inspected[CLIENT] and "gui/Gui.overlay:" in inspected[CLIENT], "首次引导未接入")
     jars.verify_preview(inspected)
-    check("ClientCapabilities.capture:" in inspected[f"{GUI}/ImportPreviewScreen"], "预览必须采集当前能力")
+    preview = inspected[f"{GUI}/ImportPreviewScreen"]
+    check("ClientCapabilities.capture:" in preview, "预览必须采集当前能力")
+    check(f'{DELETE_CONFIRM}."<init>":(L{GUI}/ImportPreviewScreen;Ljava/lang/String;Ljava/lang/String;)V' in preview
+          and "Comparison.sourceHash:" in preview, "删除确认必须来自预览快照")
+    delete = inspected[DELETE_CONFIRM]
+    check(f"REF_invokeVirtual {DELETE_CONFIRM}.delete:()V" in delete, "未绑定删除确认按钮")
+    body = delete.partition("void delete();")[2].split("LineNumberTable:", 1)[0]
+    operation = "ProfileFiles.delete:(Ljava/lang/String;Ljava/lang/String;)V"
+    check("ProfileFiles.compare:" not in delete and 0 <= body.find("Field sourceHash:") < body.find(operation)
+          and sum(": invoke" in line and operation in line for line in delete.splitlines()) == 1,
+          "必须用预览时的摘要确认删除，禁止自动重试")
     client_classes = inspected.keys() - CONFIG_CLASSES
     jars.verify_confirmation(inspected, "net/minecraft/client/Minecraft.stop:()V", screens=client_classes)
     for cls in client_classes:
         block = inspected[cls]
-        for forbidden in ("ProfileFiles.apply:", "ProfileFiles.delete:", "ImportTransaction.",
+        for forbidden in ("ProfileFiles.apply:", "ProfileFiles.sourceHash:", "ImportService.sourceHash:", "ImportTransaction.",
                           "OptionsParser.applyToOptions:", "LastImport$Plan.execute:"):
             check(forbidden not in block, f"试验界面不能调用 {forbidden}")
+        if cls != DELETE_CONFIRM:
+            check("ProfileFiles.delete:" not in block, "仅允许在删除确认页删除配置")
         if cls not in (jars.CONFIRM, jars.RESTORE_CONFIRM):
             check("Minecraft.stop:" not in block, "仅允许确认成功后退出")
         if cls != f"{GUI}/ProfileMenu":
