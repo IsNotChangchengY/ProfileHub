@@ -51,6 +51,12 @@
 - 1.21.11 只开放上方 [MV-2 的 20 键](#mv-2-双版本规则)，对来源值与当前值分别验证类型、范围和本机能力。两种距离都必须满足磁盘唯一 `graphicsPreset:"custom"`、运行时预设为 `custom` 且未超出相应上限。确认时重新采集。缺失、重复、非法、内存与磁盘不符，均跳过距离。禁止为导入距离更改预设。
 - 保持旧七分类，来源版本未知。磁盘版本冲突或重复、运行平台或版本未经验证时拒绝写入。禁用旧版全量加载和模组写入，即使模组 ID、完整版本和 JSON 叶子与 1.21.5 白名单一致。参见[隔离测试](../common/src/test/java/org/profilehub/importer/RecentVersionTest.java)。
 
+## MV-5 26.3 目标
+
+- Fabric、Forge、NeoForge 的原版保存数据版本均为 5023，宿主 Gson 2.14.0。以[实测样本](../common/src/test/resources/recent/26.3.txt)的 68 个导出键逐项核对。与 1.21.11 相比少了 `rawMouseInput`、`touchscreen`。即使旧文件残留这些字段，也不随新配置导出。旧七分类不携带游戏版本。
+- 选择性导入仍限于 [MV-2 的 20 键](#mv-2-双版本规则)。保持对两种距离的双重预设检查和上限检查，不迁移预设。保留实例按键、资源包、`graphicsMode`、`soundCategory_ui`、`preferredGraphicsBackend`、`exclusiveFullscreen` 和模组文件。没有旧版全量加载入口。参见[三端实测](mv-5.md)和[不扩展写入范围的测试](../common/src/test/java/org/profilehub/importer/RecentVersionTest.java)。
+- 删除共享配置与导入分开确认。只传递预览时取得的来源摘要。无法读取摘要时禁用删除，同名内容已变化时保留文件，返回列表重新预览后才能按新内容确认。可读但损坏的配置不能应用。
+
 ## SI-1 实现边界
 
 - `ImportEnvironment` 在 SI-1 的目标游戏版本为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。

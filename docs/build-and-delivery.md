@@ -4,7 +4,7 @@
 
 开发包用于 Minecraft 1.21.5 的隔离测试。原有 [Fabric 1.0 下载](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)和标签保持不变。P1 至 P9 统一面向 `2.0.0`。分支推送、PR 和手动构建只生成测试产物。只有维护者确认后推送的新版本标签会触发[公开发布](#按标签发布)。工作流不创建标签，也不上传到模组平台。
 
-**适用范围**　常规交付和标签流程只对应 1.21.5 三端。26.3 试验包的构建、检查和独立暂存见 [MV-1 双版本复核](#mv-1-双版本复核)。当前工作流只收集一个游戏版本的三个 JAR，尚未实现多版本发布。
+**适用范围**　常规交付和标签流程只对应 1.21.5 三端。26.3 开发包的构建、检查和独立暂存见 [MV-1 双版本复核](#mv-1-双版本复核)和 [MV-5 成品复核](#mv-5-263-成品复核)。当前工作流只收集一个游戏版本的三个 JAR，尚未实现多版本发布。
 
 ## 构建前
 
@@ -65,7 +65,21 @@ python3 scripts/verify_26_3.py --check-dir versions/26.3/build/delivery
 - 26.3 单端输出在 `versions/26.3/<平台>/build/libs/`。三端都完成后才能暂存。[检查脚本](../scripts/verify_26_3.py)检查核心与客户端的字节码主版本 65 和 69、官方名称、事件、客户端入口、资源和归档白名单。Forge 所用 Mixin 0.8.7 的配置保留 `JAVA_21`。暂存只替换 `versions/26.3/build/delivery/`。此目录及其 JAR 不加入 1.21.5 的 Actions 上传或发布清单。
 - 依赖齐备后对两套构建均追加 `--offline --rerun-tasks`，交换版本顺序和三端任务顺序重跑。另用 `git archive <提交>` 导出到空目录复测。每次保存前一版本的 JAR、测试报告和暂存目录的摘要及修改时间，执行另一版本后对比。单端重建也须检查其他端产物。结合[实测记录](compatibility.md#mv-1-公共核心与双版本构建)逐个比对同目标 JAR。
 
-MV-2 起，26.3 复用选择模型和两份确认页。试验包检查验证比较、勾选、环境重采与成功退出分支，拒绝从预览直接写入、旧版全量加载、删除及绕过确认页执行事务。运行 `python3 scripts/verify_26_3_test.py -v` 复核反例。26.3 的独立暂存目录仍不参与分支上传或发布。
+MV-2 起，26.3 复用选择模型和两份确认页。试验包检查验证比较、勾选、环境重采与成功退出分支，拒绝从预览直接写入、旧版全量加载及绕过确认页执行事务。MV-5 增加独立的删除确认页，使用预览快照的来源摘要。运行 `python3 scripts/verify_26_3_test.py -v` 复核键鼠、绘制、预设读取、越权删除和重新取摘要等反例。
+
+## MV-5 26.3 成品复核
+
+**Forge 66.1.13** 使用上面的 JDK 25 和 Wrapper。从仓库根目录单独复核 Forge 时执行以下命令。
+
+```sh
+(cd versions/26.3 && java -jar gradle/wrapper/gradle-wrapper.jar --max-workers=2 -Ploader=forge :forge:build)
+python3 scripts/verify_26_3.py --loader forge
+sha256sum versions/26.3/forge/build/libs/ProfileHub-2.0.0+mc26.3-forge.jar
+```
+
+1. [独立工程](../versions/26.3/build.gradle)使用 Loom no-remap 和官方名称。[Forge 子工程](../versions/26.3/forge/build.gradle)使用 `loom.platform=forge` 和 `forge` 依赖，入口在客户端注册 `ClientTickEvent.Post.BUS`。共同的 Java 21 核心由 `:core` 编译。无需手工合包、ForgeGradle 或额外安装 Architectury API。
+2. 检查 `META-INF/mods.toml` 的 `clientSideOnly` 和两个精确版本，`MANIFEST.MF` 的 `MixinConfigs: profilehub.client.mixins.json`，以及 `pack.mcmeta` 的资源格式 97.1。三端齐备后执行[双版本复核](#mv-1-双版本复核)中的整组命令。单端检查不能代替三端暂存、目录和摘要检查。
+3. 使用官方安装器创建独立的 26.3 Forge 客户端。把 `versions/26.3/build/delivery/ProfileHub-2.0.0+mc26.3-forge.jar` 放在该实例的 `mods/`。核对实际装入的副本与暂存包字节相同。另两端分别安装 [26.3 固定依赖](../versions/26.3/gradle.properties)及对应成品。按[成品回归](multi-version.md#成品回归)执行，隔离游戏目录、HOME 和 JVM `user.home`。26.3 仍不参与常规分支上传或标签发布。
 
 ## MV-3 早期版本复核
 
