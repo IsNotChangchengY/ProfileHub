@@ -24,7 +24,7 @@ final class ProfileValidator {
             "soundCategory_block", "soundCategory_hostile", "soundCategory_neutral", "soundCategory_player",
             "soundCategory_ambient", "soundCategory_voice");
 
-    // 1.21.11 和 26.3 分别能导出 70 和 68 个键。此处仅列核对过含义、编码和值域的交集，不从导出表推导。
+    // 各目标能导出的选项不同。此处仅列核对过含义、编码和值域的交集，不从导出表推导。
     private static final Set<String> VERIFIED_PRESET_KEYS = Set.of(
             "renderDistance", "simulationDistance", "gamma", "maxFps", "guiScale",
             "lang", "autoJump", "mouseSensitivity", "chatOpacity", "soundDevice",

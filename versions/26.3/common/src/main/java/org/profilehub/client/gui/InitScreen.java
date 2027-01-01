@@ -12,7 +12,7 @@ public final class InitScreen extends ProfileScreen {
     @Override
     protected void init() {
         button("管理个人配置", width / 2 - 100, height / 2 + 4, 200,
-                () -> minecraft.gui.setScreen(new ProfileMenu(parent)));
+                () -> showScreen(new ProfileMenu(parent)));
         button("跳过", width / 2 - 100, height / 2 + 28, 200, this::onClose);
     }
 

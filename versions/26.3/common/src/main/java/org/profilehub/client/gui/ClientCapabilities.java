@@ -46,7 +46,7 @@ final class ClientCapabilities {
         }
         values.put("guiScale", scales);
         values.put("narrator", client.getNarrator().isActive() ? Set.of("0", "1", "2", "3") : Set.of("0"));
-        // 26.3 没有旧版 graphicsMode、rawMouseInput、touchscreen，不构造替代值。
+        // 各版本的输入设备选项不同，不为未核验的能力构造替代值。
         return new ImportEnvironment(SharedConstants.getCurrentVersion().name(), loader, mods,
                 upperLimit(client.options.renderDistance()), upperLimit(client.options.simulationDistance()), values,
                 versions, Runtime.getRuntime().availableProcessors());

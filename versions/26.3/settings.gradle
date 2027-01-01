@@ -20,3 +20,18 @@ if (selected != null && !loaders.contains(selected)) {
     throw new GradleException("未知加载器：$selected")
 }
 include(selected == null ? loaders : [selected])
+
+// 默认仍为 26.3。其他版本隔离 Loom 输出、成品和核心测试报告。
+def mc = providers.gradleProperty('modern').orNull
+if (mc != null) {
+    if (!(mc in ['26.1.2', '26.2'])) throw new GradleException("没有该版本的构建配置：${mc}")
+    def target = new Properties()
+    file("targets/${mc}.properties").withInputStream { target.load(it) }
+    target.minecraft_version = mc
+    gradle.projectsLoaded {
+        gradle.rootProject.allprojects { p ->
+            target.each { k, v -> p.ext.set(k, v) }
+            p.layout.buildDirectory = p.rootProject.file("build/${mc}/${p.name}/build")
+        }
+    }
+}

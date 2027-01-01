@@ -3,8 +3,8 @@ plugins {
     id 'dev.architectury.loom-no-remap' version "${architectury_loom_version}" apply false
 }
 
-if (Runtime.version().feature() != 25 || minecraft_version != '26.3') {
-    throw new GradleException('此构建仅用于 Minecraft 26.3 和 JDK 25')
+if (Runtime.version().feature() != 25 || minecraft_version != providers.gradleProperty('modern').getOrElse('26.3')) {
+    throw new GradleException('26.x 构建需要匹配的目标版本与 JDK 25')
 }
 def repo = file('../..')
 def base = new Properties()
@@ -15,7 +15,9 @@ def versions = [
     fabric_loader_version: fabric_loader_version,
     fabric_api_version: fabric_api_version,
     forge_version: forge_version,
-    neoforge_version: neoforge_version
+    neoforge_version: neoforge_version,
+    resource_major: resource_major,
+    resource_minor: resource_minor
 ]
 
 evaluationDependsOn(':core')
@@ -32,6 +34,8 @@ configure(subprojects.findAll { it.name != 'core' }) {
     }
 
     sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+    def screens = minecraft_version == '26.1.2' ? 'minecraft' : 'gui'
+    sourceSets.main.java.srcDir rootProject.file("common/src/${screens}/java")
     compileJava {
         options.release = 25
         options.encoding = 'UTF-8'
@@ -47,7 +51,7 @@ configure(subprojects.findAll { it.name != 'core' }) {
         }
         inputs.properties(versions)
         filteringCharset = 'UTF-8'
-        filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+        filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
             expand(versions)
         }
     }

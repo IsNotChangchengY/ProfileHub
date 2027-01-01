@@ -22,6 +22,8 @@ class RecentVersionTest {
     @ParameterizedTest
     @CsvSource({"1.21.8,4440,fabric", "1.21.8,4440,forge", "1.21.8,4440,neoforge",
             "1.21.11,4671,fabric", "1.21.11,4671,forge", "1.21.11,4671,neoforge",
+            "26.1.2,4790,fabric", "26.1.2,4790,forge", "26.1.2,4790,neoforge",
+            "26.2,4903,fabric", "26.2,4903,forge", "26.2,4903,neoforge",
             "26.3,5023,fabric", "26.3,5023,forge", "26.3,5023,neoforge"})
     void onlySelectedVanillaLeavesChange(String mc, String version, String loader) throws IOException {
         var env = new ImportEnvironment(mc, loader, Set.of("sodium"), 16, 12, Map.of(),
@@ -34,11 +36,17 @@ class RecentVersionTest {
         Path sodium = Files.writeString(config.resolve("sodium-options.json"), json);
         String original = "version:" + version + "\nautoJump:true\ncloudRange:128\nshowNowPlayingToast:false\n"
                 + "musicFrequency:\"DEFAULT\"\nkey_key.quickActions:key.keyboard.g\n";
-        if (mc.equals("1.21.11") || mc.equals("26.3")) {
+        if (!mc.equals("1.21.8")) {
             original += "graphicsMode:1\ngraphicsPreset:\"custom\"\nsoundCategory_ui:0.8\n";
         }
+        if (mc.equals("26.2") || mc.equals("26.3")) {
+            original += "touchscreen:false\n";
+        }
         if (mc.equals("26.3")) {
-            original += "rawMouseInput:true\ntouchscreen:false\npreferredGraphicsBackend:\"default\"\nexclusiveFullscreen:false\n";
+            original += "rawMouseInput:true\n";
+        }
+        if (mc.startsWith("26.")) {
+            original += "preferredGraphicsBackend:\"default\"\nexclusiveFullscreen:false\n";
         }
         Path options = Files.writeString(game.resolve("options.txt"), original);
         Files.writeString(library.resolve("input.json"), """

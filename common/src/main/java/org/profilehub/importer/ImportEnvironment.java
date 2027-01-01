@@ -29,9 +29,18 @@ public record ImportEnvironment(String minecraftVersion, String loader, Set<Stri
     }
 
     // 运行版本由客户端提供。磁盘上的数据版本只能否决不一致的实例，不能替代运行版本。
-    private static final Map<String, String> DATA_VERSIONS = Map.of(
-            "1.21", "3953", "1.21.1", "3955", "1.21.2", "4080", "1.21.3", "4082",
-            "1.21.4", "4189", "1.21.5", "4325", "1.21.8", "4440", "1.21.11", "4671", "26.3", "5023");
+    private static final Map<String, String> DATA_VERSIONS = Map.ofEntries(
+            Map.entry("1.21", "3953"),
+            Map.entry("1.21.1", "3955"),
+            Map.entry("1.21.2", "4080"),
+            Map.entry("1.21.3", "4082"),
+            Map.entry("1.21.4", "4189"),
+            Map.entry("1.21.5", "4325"),
+            Map.entry("1.21.8", "4440"),
+            Map.entry("1.21.11", "4671"),
+            Map.entry("26.1.2", "4790"),
+            Map.entry("26.2", "4903"),
+            Map.entry("26.3", "5023"));
 
     private static final Set<String> FABRIC_ONLY = Set.of("1.21", "1.21.2", "1.21.3");
 
@@ -42,7 +51,8 @@ public record ImportEnvironment(String minecraftVersion, String loader, Set<Stri
     }
 
     boolean usesGraphicsPreset() {
-        return "1.21.11".equals(minecraftVersion) || "26.3".equals(minecraftVersion);
+        return "1.21.11".equals(minecraftVersion) || "26.1.2".equals(minecraftVersion)
+                || "26.2".equals(minecraftVersion) || "26.3".equals(minecraftVersion);
     }
 
     boolean matchesOptions(ProfileReader.Section options) {

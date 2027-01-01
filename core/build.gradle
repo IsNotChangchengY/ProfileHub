@@ -7,7 +7,9 @@ def jdk = Runtime.version().feature()
 if (!(jdk in [21, 25])) {
     throw new GradleException('公共核心测试请使用 JDK 21 或 25')
 }
-layout.buildDirectory = file("build/jdk${jdk}")
+if (!hasProperty('modern')) {
+    layout.buildDirectory = file("build/jdk${jdk}")
+}
 
 sourceSets {
     [main, test].each { sources ->
@@ -26,7 +28,8 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.slf4j:slf4j-api:2.0.16'
     if (jdk == 25) {
-        testRuntimeOnly 'com.google.code.gson:gson:2.14.0'
+        def gson = findProperty('modern') == '26.1.2' ? '2.13.2' : '2.14.0'
+        testRuntimeOnly "com.google.code.gson:gson:${gson}"
     }
     testImplementation platform('org.junit:junit-bom:5.12.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'

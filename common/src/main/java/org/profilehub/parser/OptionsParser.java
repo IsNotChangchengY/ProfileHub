@@ -85,11 +85,7 @@ public final class OptionsParser {
                 continue;
             }
             String key = trimmed.substring(0, colon);
-            if ("1.21.11".equals(minecraftVersion) && key.equals("graphicsMode")) {
-                continue;
-            }
-            if ("26.3".equals(minecraftVersion) && (key.equals("graphicsMode")
-                    || key.equals("rawMouseInput") || key.equals("touchscreen"))) {
+            if (obsolete(key, minecraftVersion)) {
                 continue;
             }
             String category = OptionsCategory.categorize(key);
@@ -98,6 +94,15 @@ public final class OptionsParser {
             }
         }
         return result;
+    }
+
+    private static boolean obsolete(String key, String version) {
+        return switch (version) {
+            case "1.21.11", "26.1.2" -> key.equals("graphicsMode");
+            case "26.2" -> key.equals("graphicsMode") || key.equals("touchscreen");
+            case "26.3" -> key.equals("graphicsMode") || key.equals("touchscreen") || key.equals("rawMouseInput");
+            case null, default -> false;
+        };
     }
 
     private static JsonObject readOptionalFile(Path file) throws IOException {

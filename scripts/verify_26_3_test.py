@@ -24,7 +24,7 @@ class ExperimentalDeliveryTest(unittest.TestCase):
             shutil.copyfile(source, target)
         self.report = self.root / "core/build/jdk25/test-results/test/TEST-core.xml"
         self.report.parent.mkdir(parents=True)
-        self.report.write_text('<testsuite tests="268" failures="0" errors="0" skipped="0"/>')
+        self.report.write_text('<testsuite tests="593" failures="0" errors="0" skipped="0"/>')
         self.output = self.project / "build/delivery"
 
     def stage(self):
@@ -47,7 +47,7 @@ class ExperimentalDeliveryTest(unittest.TestCase):
         baseline.parent.mkdir(parents=True)
         baseline.write_bytes(b"baseline")
         sums, totals = self.stage()
-        self.assertEqual(totals["tests"], 268)
+        self.assertEqual(totals["tests"], 593)
         self.assertEqual(sums, jars.check_delivery(self.output, self.props, modern.verify))
         self.assertEqual(baseline.read_bytes(), b"baseline")
         (self.output / "stale.jar").touch()
@@ -66,7 +66,7 @@ class ExperimentalDeliveryTest(unittest.TestCase):
         self.report.rename(other)
         with self.assertRaisesRegex(ValueError, "JUnit"):
             self.stage()
-        self.report.write_text('<testsuite tests="268" failures="0" errors="0" skipped="1"/>')
+        self.report.write_text('<testsuite tests="593" failures="0" errors="0" skipped="1"/>')
         with self.assertRaisesRegex(ValueError, "测试不完整"):
             self.stage()
 

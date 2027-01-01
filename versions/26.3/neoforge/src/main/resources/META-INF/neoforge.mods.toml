@@ -10,7 +10,7 @@ displayName="ProfileHub"
 displayURL="https://github.com/IsNotChangchengY/ProfileHub"
 logoFile="assets/profilehub/icon.png"
 authors="Lucen"
-description="26.3 试验包，仅供隔离测试。可测试部分原版设置的选择性导入与撤销。"
+description="${minecraft_version} 试验包，仅供隔离测试。可测试部分原版设置的选择性导入与撤销。"
 
 [[mixins]]
 config="profilehub.client.mixins.json"

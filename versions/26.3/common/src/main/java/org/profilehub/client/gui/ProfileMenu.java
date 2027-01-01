@@ -26,7 +26,7 @@ public final class ProfileMenu extends ProfileScreen {
     private boolean failed;
 
     public ProfileMenu(Screen titleScreen) {
-        super(titleScreen, "ProfileHub · 26.3");
+        super(titleScreen, "ProfileHub · " + net.minecraft.SharedConstants.getCurrentVersion().name());
     }
 
     @Override
@@ -107,7 +107,7 @@ public final class ProfileMenu extends ProfileScreen {
         failed = false;
         var pending = ProfileHubClient.profiles().pendingImport();
         if (pending.isPresent()) {
-            minecraft.gui.setScreen(new PreviewTextScreen(this, "请检查上次导入", pending.get()));
+            showScreen(new PreviewTextScreen(this, "请检查上次导入", pending.get()));
             return;
         }
         showScreen(new ImportPreviewScreen(this, name));

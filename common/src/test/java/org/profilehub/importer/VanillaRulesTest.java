@@ -126,7 +126,7 @@ class VanillaRulesTest {
         fields.addProperty(key, desired);
         root.add(category, fields);
         Path profile = Files.writeString(temp.resolve("profile.json"), root.toString());
-        String local = (Set.of("26.3", "1.21.11").contains(environment.minecraftVersion()) ? "graphicsPreset:\"custom\"\n" : "")
+        String local = (Set.of("1.21.11", "26.1.2", "26.2", "26.3").contains(environment.minecraftVersion()) ? "graphicsPreset:\"custom\"\n" : "")
                 + key + ":" + current;
         Path options = Files.writeString(temp.resolve("options.txt"), local);
         Comparison result = ProfileComparator.compare(profile, options, environment);
@@ -185,11 +185,11 @@ class VanillaRulesTest {
         }
     }
 
-    @ParameterizedTest(name = "1.21.11 / 26.3 {0}.{1}")
+    @ParameterizedTest(name = "1.21.11 / 26.x {0}.{1}")
     @MethodSource("examples")
     void modernSubsetDoesNotInheritTheWholeExportTable(String category, String key, String low, String high,
                                                        String below, String above, String policy) throws IOException {
-        for (var version : List.of("1.21.11", "26.3")) {
+        for (var version : List.of("1.21.11", "26.1.2", "26.2", "26.3")) {
             checkPresetRule(version, category, key, low, high, below, above, policy);
         }
     }

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import org.profilehub.client.GameApi;
 import org.profilehub.client.gui.ProfileMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,7 +27,7 @@ public abstract class TitleScreenMixin extends Screen {
             y = height / 4 + 48;
         }
         addRenderableWidget(Button.builder(Component.literal("Profiles"),
-                button -> minecraft.gui.setScreen(new ProfileMenu(this)))
+                button -> GameApi.show(minecraft, new ProfileMenu(this)))
                 .tooltip(Tooltip.create(Component.literal("试验包 · 管理个人配置")))
                 .bounds(x, y, Math.min(60, width - x - 4), 20).build());
     }

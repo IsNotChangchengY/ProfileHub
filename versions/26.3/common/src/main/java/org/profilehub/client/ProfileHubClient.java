@@ -67,20 +67,20 @@ public final class ProfileHubClient {
 
     /** 由平台在客户端 tick 结束时调用，等待启动流程和资源加载都结束。 */
     public static void onEndTick(Minecraft client) {
-        boolean titleReady = client.gui.screen() instanceof TitleScreen && client.level == null
-                && client.isGameLoadFinished() && client.gui.overlay() == null;
+        boolean titleReady = GameApi.current(client) instanceof TitleScreen && client.level == null
+                && client.isGameLoadFinished() && !GameApi.hasOverlay(client);
         if (titleReady && !checkedImports) {
             checkedImports = true;
             var pending = profiles.pendingImport();
             if (pending.isPresent()) {
-                client.gui.setScreen(new PreviewTextScreen(client.gui.screen(), "请检查上次导入", pending.get()));
+                GameApi.show(client, new PreviewTextScreen(GameApi.current(client), "请检查上次导入", pending.get()));
                 return;
             }
         }
         guide.tick(titleReady, () -> {
-            var screen = new InitScreen(client.gui.screen());
-            client.gui.setScreen(screen);
-            return client.gui.screen() == screen;
+            var screen = new InitScreen(GameApi.current(client));
+            GameApi.show(client, screen);
+            return GameApi.current(client) == screen;
         });
     }
 }

@@ -40,6 +40,8 @@ class MultiVersionTest {
             case "1.21.5" -> "4325";
             case "1.21.8" -> "4440";
             case "1.21.11" -> "4671";
+            case "26.1.2" -> "4790";
+            case "26.2" -> "4903";
             case "26.3" -> "5023";
             default -> throw new IllegalArgumentException(version);
         };
@@ -55,8 +57,9 @@ class MultiVersionTest {
 
     private String create(String version, boolean sender) throws IOException {
         String specific = "version:" + dataVersion(version) + "\n" + switch (version) {
+            case "26.2" -> "graphicsPreset:\"custom\"\nrawMouseInput:true\nsoundCategory_ui:0.7\n";
             case "26.3" -> "graphicsPreset:\"custom\"\nexclusiveFullscreen:true\nsoundCategory_ui:0.7\n";
-            case "1.21.11" -> "graphicsPreset:\"custom\"\nsoundCategory_ui:0.7\nrawMouseInput:true\ntouchscreen:false\n";
+            case "1.21.11", "26.1.2" -> "graphicsPreset:\"custom\"\nsoundCategory_ui:0.7\nrawMouseInput:true\ntouchscreen:false\n";
             default -> "graphicsMode:1\nrawMouseInput:true\ntouchscreen:false\n";
         };
         String original = specific + "key_key.jump:key.keyboard.j\nresourcePacks:[\"file/local\"]\n"
@@ -83,7 +86,7 @@ class MultiVersionTest {
     }
 
     static Stream<Arguments> directions() {
-        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.11", "26.3");
+        var versions = List.of("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.11", "26.1.2", "26.2", "26.3");
         return versions.stream().flatMap(from -> versions.stream().filter(to -> !from.equals(to))
                 .map(to -> Arguments.of(from, to)));
     }
@@ -115,7 +118,7 @@ class MultiVersionTest {
         var exported = sender.load("back").all;
         assertEquals("8", exported.get("renderDistance"));
         assertEquals("0.25", exported.get("soundCategory_music"));
-        assertEquals(!Set.of("1.21.11", "26.3").contains(to), exported.containsKey("graphicsMode"));
+        assertEquals(!Set.of("1.21.11", "26.1.2", "26.2", "26.3").contains(to), exported.containsKey("graphicsMode"));
         assertFalse(exported.containsKey("graphicsPreset"));
         var original = BackupManifest.scan(game(to), ImportService.TARGETS, null).latest();
         assertEquals(to, original.minecraftVersion());
@@ -203,7 +206,7 @@ class MultiVersionTest {
     @ValueSource(strings = {"", "graphicsPreset:\"fancy\"\n", "graphicsPreset:\"fast\"\n",
             "graphicsPreset:\"custom\"\ngraphicsPreset:\"custom\"\n", "graphicsPreset:custom\n"})
     void distancesRequireCustomPresetOnDiskAndInMemory(String preset) throws IOException {
-        for (var version : List.of("1.21.11", "26.3")) {
+        for (var version : List.of("1.21.11", "26.1.2", "26.2", "26.3")) {
             checkDistances(version, preset);
         }
     }
@@ -230,14 +233,23 @@ class MultiVersionTest {
         assertFalse(Files.exists(game(version).resolve("profilehub")));
     }
 
-    @Test
-    void modernExportOmitsObsoleteKeysEvenIfPresentAndCannotUseLegacyApply() throws IOException {
-        create("26.3", false);
-        var files = open("26.3");
-        Files.writeString(game("26.3").resolve("options.txt"), "graphicsMode:2\nrawMouseInput:true\ntouchscreen:true\n",
+    @ParameterizedTest
+    @ValueSource(strings = {"26.1.2", "26.2", "26.3"})
+    void modernExportOmitsObsoleteKeysEvenIfPresentAndCannotUseLegacyApply(String version) throws IOException {
+        create(version, false);
+        var files = open(version);
+        String extra = switch (version) {
+            case "26.1.2" -> "";
+            case "26.2" -> "touchscreen:true\n";
+            default -> "rawMouseInput:true\ntouchscreen:true\n";
+        };
+        Files.writeString(game(version).resolve("options.txt"), "graphicsMode:2\n" + extra,
                 java.nio.file.StandardOpenOption.APPEND);
         files.save("test");
-        assertEquals(Set.of("renderDistance", "autoJump", "soundCategory_music"), files.load("test").all.keySet());
+        var keys = new java.util.HashSet<>(Set.of("renderDistance", "autoJump", "soundCategory_music"));
+        if (!version.equals("26.3")) keys.add("rawMouseInput");
+        if (version.equals("26.1.2")) keys.add("touchscreen");
+        assertEquals(keys, files.load("test").all.keySet());
         var before = snapshot();
         assertThrows(IOException.class, () -> files.apply(files.load("test")));
         assertEquals(before, snapshot());
@@ -268,7 +280,7 @@ class MultiVersionTest {
                 """);
         var files = open("26.3");
         var before = snapshot();
-        for (String version : new String[]{null, "", "26.3.0", "26.2", "1.21.5", "26.3-rc1"}) {
+        for (String version : new String[]{null, "", "26.3.0", "26.2.0", "26.2", "1.21.5", "26.3-rc1"}) {
             assertFalse(files.compare("test", env(version)).hasChanges());
         }
         var preview = files.compare("test", env("26.3"));

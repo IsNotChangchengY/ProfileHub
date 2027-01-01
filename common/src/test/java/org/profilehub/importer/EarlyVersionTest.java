@@ -31,6 +31,8 @@ class EarlyVersionTest {
             "1.21.4,4189,fabric", "1.21.4,4189,forge", "1.21.4,4189,neoforge",
             "1.21.8,4440,fabric", "1.21.8,4440,forge", "1.21.8,4440,neoforge",
             "1.21.11,4671,fabric", "1.21.11,4671,forge", "1.21.11,4671,neoforge",
+            "26.1.2,4790,fabric", "26.1.2,4790,forge", "26.1.2,4790,neoforge",
+            "26.2,4903,fabric", "26.2,4903,forge", "26.2,4903,neoforge",
             "26.3,5023,fabric", "26.3,5023,forge", "26.3,5023,neoforge",
             "1.21,3953,fabric", "1.21.2,4080,fabric", "1.21.3,4082,fabric"})
     void matchesClientSampleAndRejectsMismatchedData(String mc, String data, String loader) throws IOException {
@@ -43,7 +45,11 @@ class EarlyVersionTest {
         }
         Path game = Files.createDirectory(temp.resolve("game"));
         Path options = game.resolve("options.txt");
-        String directory = Set.of("1.21.8", "1.21.11", "26.3").contains(mc) ? "/recent/" : "/early/";
+        String directory = switch (mc) {
+            case "1.21.8", "1.21.11", "26.3" -> "/recent/";
+            case "26.1.2", "26.2" -> "/modern/";
+            default -> "/early/";
+        };
         try (var sample = getClass().getResourceAsStream(directory + mc + ".txt")) {
             Files.copy(sample, options);
         }
@@ -52,12 +58,13 @@ class EarlyVersionTest {
         var files = new ProfileFiles(temp.resolve("library"), game, () -> mc);
         files.save("export");
         var exported = files.load("export");
-        int expected = switch (mc) {
+        int count = switch (mc) {
+            case "1.21.11", "26.1.2" -> 70;
+            case "26.2" -> 69;
             case "26.3" -> 68;
-            case "1.21.11" -> 70;
             default -> 71;
         };
-        assertEquals(expected, exported.all.size());
+        assertEquals(count, exported.all.size());
         original.lines().skip(1).forEach(line -> {
             String[] pair = line.split(":", 2);
             assertEquals(pair[1], exported.all.get(pair[0]), pair[0]);
@@ -98,7 +105,7 @@ class EarlyVersionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8", "1.21.11", "26.3"})
+    @ValueSource(strings = {"1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.8", "1.21.11", "26.1.2", "26.2", "26.3"})
     void duplicateAndInvalidLeavesCannotBeSelected(String mc) throws IOException {
         var options = Files.writeString(temp.resolve("options.txt"), "gamma:0.5\nautoJump:true\n");
         var file = Files.writeString(temp.resolve("bad.json"), """
