@@ -129,6 +129,29 @@ python3 scripts/verify_recent_test.py -v
 
 **共享缓存时逐版串行执行。** Loom 的多版官方映射会使用同名的 `loom/mappings/layered+hash.40545` 坐标。若多个工作树并发构建不同游戏版本，须分别设置 `GRADLE_USER_HOME`。出现 `Minecraft.getInstance()` 缺失时，先对照同目标各平台 `mappings-base.tiny` 和实际命名包。若已串版，用空的专用 Gradle 用户目录重新构建。不要修改调用为混淆名。
 
+## MV-6 两个 26.x 目标
+
+从仓库根目录运行。先用 JDK 21 执行 `sh gradlew -p core test`，再切换至 JDK 25。使用 Gradle 9.7.1 和 Architectury Loom no-remap 1.17.495。两个目标共享 `versions/26.3` 的 Wrapper、入口与界面。未提供 `-Pmodern` 时仍构建 26.3。用同一 Gradle 用户目录时串行执行。命令中的 `--stage` 只整理本地测试包。
+
+```sh
+set -eu
+for mc in 26.1.2 26.2; do
+  (
+    cd versions/26.3
+    java -jar gradle/wrapper/gradle-wrapper.jar -Pmodern="$mc" :forge:build :fabric:build :neoforge:build
+  )
+  python3 scripts/verify_modern_test.py "$mc" -v
+  python3 scripts/verify_26_3.py --mc "$mc" --stage
+  delivery="versions/26.3/build/$mc/build/delivery"
+  (cd "$delivery" && sha256sum --strict --check SHA256SUMS)
+  python3 scripts/verify_26_3.py --mc "$mc" --check-dir "$delivery"
+done
+```
+
+单端开发在 Gradle 命令中使用 `-Ploader=forge :forge:build` 替换三个任务，复核使用 `--mc 26.1.2 --loader forge`。其他加载器用对应名称。Forge 使用同一 no-remap 构建的 `jar`，无需运行 ForgeGradle 或再次映射。各目标的 `<加载器>/build/libs` 和 `core/build/test-results/test` 都在 `versions/26.3/build/<游戏版本>/` 下，不借用其他版本的测试报告。常规交付和工作流保持 1.21.5。详见 [MV-6 分阶段验证](mv-6.md)。
+
+复核前保留完整的根工程目录。Fabric 与 NeoForge 复用根目录下的平台入口。只导出 `versions/26.3`、`common` 和 `core` 会缺少两个入口。按 [MV-5 的 Forge 路径](#mv-5-263-成品复核)检查目标精确依赖，并按 [MV-6 实测](mv-6.md)验证删除、重启与恢复。
+
 ## GitHub Actions
 
 [ProfileHub build](https://github.com/IsNotChangchengY/ProfileHub/actions/workflows/build.yml) 监听推送到 `refactor/architectury-1.21.5`、`main` 及以它们为目标的 `pull_request`。只有包含该工作流的版本才能执行。PR 默认检出 GitHub 的合并测试提交。支持 [`workflow_dispatch`](https://docs.github.com/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/manually-running-a-workflow)，但 GitHub 要求工作流已存在于默认分支，届时可在 Actions 页面选择分支手动运行。

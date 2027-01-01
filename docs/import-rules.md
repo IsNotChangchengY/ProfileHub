@@ -57,6 +57,14 @@
 - 选择性导入仍限于 [MV-2 的 20 键](#mv-2-双版本规则)。保持对两种距离的双重预设检查和上限检查，不迁移预设。保留实例按键、资源包、`graphicsMode`、`soundCategory_ui`、`preferredGraphicsBackend`、`exclusiveFullscreen` 和模组文件。没有旧版全量加载入口。参见[三端实测](mv-5.md)和[不扩展写入范围的测试](../common/src/test/java/org/profilehub/importer/RecentVersionTest.java)。
 - 删除共享配置与导入分开确认。只传递预览时取得的来源摘要。无法读取摘要时禁用删除，同名内容已变化时保留文件，返回列表重新预览后才能按新内容确认。可读但损坏的配置不能应用。
 
+## MV-6 目标规则
+
+[26.1.2 样本](../common/src/test/resources/modern/26.1.2.txt)的数据版本为 4790，识别 70 键。[26.2 样本](../common/src/test/resources/modern/26.2.txt)为 4903，识别 69 键。两版均不导出残留的 `graphicsMode`。26.2 还排除 `touchscreen`，保留 `rawMouseInput`。26.3 继续排除这三项。读取历史七分类文件不改动原始值，也不推断来源。
+
+两版只允许 [已核验的 20 键](#mv-2-双版本规则)，沿用相同的选择、能力及值域限制。导入距离前，内存与磁盘都须为自定义预设，且磁盘只出现一次合法的 `graphicsPreset:"custom"`。不补键，不修改预设，不写入模组文件。版本号以客户端报告为准，实例数据版本冲突、重复或异常时拒绝。撤销要求版本相同且已知，冲突覆盖不能绕过版本检查。
+
+删除沿用 [MV-5 的独立确认](#mv-5-263-目标)。同名内容替换后，原预览再次发起删除仍需被拒绝。返回列表重新预览后才可确认新文件。
+
 ## SI-1 实现边界
 
 - `ImportEnvironment` 在 SI-1 的目标游戏版本为 `1.21.5`。两个距离上限分别传入，0 表示未知，原版最高 32。平台名用 `fabric`、`forge`、`neoforge`，模组集合使用实际安装 ID。
