@@ -4,9 +4,9 @@
 
 ## 当前交接点
 
-**[MV-6 扩展 26.x](mv-6.md)已完成分阶段验证，下一步是 [MV-7 全矩阵回归](multi-version.md#mv-7-交接)。** 在 MV-5 交接提交 `ca15f1d` 上，`f500386` 依次适配 26.1.2 和 26.2。两个版本的 Fabric、Forge、NeoForge 均实测删除确认、导入退出、重启保存、冲突撤销和失败回滚。参见[构建与校验](build-and-delivery.md#mv-6-两个-26x-目标)、[目标规则](import-rules.md#mv-6-目标规则)与[兼容记录](compatibility.md#mv-6-2612-和-262-三端适配)。连同 SI-6、[MV-3](mv-3.md)、[MV-4](mv-4.md) 和 [MV-5](mv-5.md)，27 组均有分阶段记录。
+**[MV-7 全矩阵回归](mv-7.md)已通过，下一步是 [MV-8 多版本构建与交付](multi-version.md#mv-8-交接)。** `0559f9f` 的 [27 个候选成品](mv-7.sha256)均在 Linux 演示客户端完成导入、重启保存、冲突撤销及故障回滚。另完成[五条链的 17 跳与十版回传](mv-7.md#多跳互通)、[六次升级降级](mv-7.md#升级与降级)和[五组真实模组](mv-7.md#真实模组)。[Actions #22](https://github.com/IsNotChangchengY/ProfileHub/actions/runs/53145901875) 的 1.21.5 三端回下载结果与本地一致。NeoForge 早期窗口异常再次出现，同实例重试通过，见[异常与边界](mv-7.md#异常与边界)。
 
-1.21 至 1.21.3 使用私有 Gson，保留宿主依赖和严格解析。[早期目标](import-rules.md#mv-3-早期目标)只开放原版选择性导入。[1.21.11](import-rules.md#mv-4-较新目标)、[26.1.2 和 26.2](import-rules.md#mv-6-目标规则) 与 [26.3](import-rules.md#mv-5-263-目标)保持 20 键限制。P1 至 P9 沿用 ProfileHub `2.0.0` 和 [27 组候选](multi-version.md#候选矩阵)。全部候选由同一提交构建并回归仍在 MV-7，MV-8 后进入发布候选验收（RC）。
+1.21 至 1.21.3 使用私有 Gson，保留宿主依赖和严格解析。[早期目标](import-rules.md#mv-3-早期目标)只开放原版选择性导入。[1.21.11](import-rules.md#mv-4-较新目标)、[26.1.2 和 26.2](import-rules.md#mv-6-目标规则) 与 [26.3](import-rules.md#mv-5-263-目标)保持 20 键限制。P1 至 P9 沿用 ProfileHub `2.0.0` 和 [27 组候选](multi-version.md#候选矩阵)。MV-8 需完成全矩阵干净源码离线重建和远端产物比对，通过后进入发布候选验收（RC）。
 
 下表保留历次构建当时的版本名和验收证据。`refactor/architectury-1.21.5` 当前为 `2.0.0`，常规交付仅面向 Minecraft 1.21.5。已配置[按标签发布](build-and-delivery.md#按标签发布)，尚未推送 2.0 标签。正式版仍为 [Fabric 1.0](https://github.com/IsNotChangchengY/ProfileHub/releases/tag/ph1.0%2Bmc1.21)（[4a0bb94](https://github.com/IsNotChangchengY/ProfileHub/commit/4a0bb94da93f4c9235b71dd9894bd491db3744de)）。
 
@@ -28,7 +28,7 @@
 | P8 结果展示与撤销 | **SI-4 已完成** | `e80f908` 接入上次结果与独立撤销确认，`69046d8` 覆盖 T15、T18、T23 的撤销部分。214 项 JUnit、17 项交付测试、三端构建和静态检查通过，详见[SI-4 记录](compatibility.md#si-4-结果展示与撤销) |
 | P8 可选模组适配 | **SI-5 已完成** | `78453e1` 实现三个适配器及多文件事务，`7f803c8` 覆盖 T11、T12 和恢复故障。276 项 JUnit、18 项交付测试。Fabric 三项、NeoForge 两项通过[实测](compatibility.md#si-5-可选模组适配) |
 | P8 三端回归 | **SI-6 限定范围通过** | `4df5aa5` 修复共享配置删错文件及保存误写，`664679c` 补两条选择性互通测试。282 项 JUnit、18 项交付测试。见[三端成品与边界](compatibility.md#si-6-三端成品回归) |
-| P9 多版本兼容 | **MV-6 已完成，MV-7 待回归** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。[MV-1](compatibility.md#mv-1-公共核心与双版本构建)建立双版本构建。`cd70e37` 增加目标规则与恢复保护，`3d4966e` 接入 26.3 试验界面和检查。见 [MV-2 验收](compatibility.md#mv-2-版本识别与配置规则)、[MV-3 验收](mv-3.md)、[MV-4 验收](mv-4.md)、[MV-5 验收](mv-5.md)、[MV-6 验收](mv-6.md)和[九阶段完成条件](multi-version.md#阶段与完成条件) |
+| P9 多版本兼容 | **MV-7 已完成，MV-8 待交付复核** | [候选矩阵](multi-version.md#候选矩阵)含 1.21.x 的 18 组和 26.x 的 9 组。[MV-1](compatibility.md#mv-1-公共核心与双版本构建)建立双版本构建。`cd70e37` 增加目标规则与恢复保护，`3d4966e` 接入 26.3 试验界面和检查。见 [MV-2 验收](compatibility.md#mv-2-版本识别与配置规则)、[MV-3 验收](mv-3.md)、[MV-4 验收](mv-4.md)、[MV-5 验收](mv-5.md)、[MV-6 验收](mv-6.md)、[MV-7 验收](mv-7.md)和[九阶段完成条件](multi-version.md#阶段与完成条件) |
 
 ## P8 智能导入交接
 
